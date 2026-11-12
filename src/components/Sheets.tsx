@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Level, Paper, Topic } from "@/lib/types";
 import { TOPICS, topicMeta } from "@/lib/types";
 import { setPrefs, showLess, track } from "@/lib/client-store";
@@ -14,8 +14,17 @@ export function Sheet({ onClose, children, title, full = false }: { onClose: () 
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
   }, [onClose]);
+  // A sheet opened by a long-press appears under the finger; lifting it would count as a tap
+  // on the backdrop and close the sheet straight away. Ignore backdrop taps for a moment.
+  const openedAt = useRef(0);
+  useEffect(() => {
+    openedAt.current = Date.now();
+  }, []);
+  const onBackdrop = () => {
+    if (Date.now() - openedAt.current > 400) onClose();
+  };
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center" onClick={onBackdrop}>
       <div
         role="dialog"
         aria-modal="true"
