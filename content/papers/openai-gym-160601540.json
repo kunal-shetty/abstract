@@ -1,0 +1,47 @@
+{
+  "id": "openai-gym-160601540",
+  "arxivId": "1606.01540",
+  "title": "OpenAI Gym",
+  "authors": [
+    "Greg Brockman",
+    "Vicki Cheung",
+    "Ludwig Pettersson",
+    "Jonas Schneider",
+    "John Schulman",
+    "Jie Tang",
+    "Wojciech Zaremba"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG",
+    "cs.AI"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1606.01540",
+  "pageUrl": "https://arxiv.org/abs/1606.01540",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "OpenAI Gym is a toolkit for reinforcement learning research. It includes a growing collection of benchmark problems that expose a common interface, and a website where people can share their results and compare the performance of algorithms. This whitepaper discusses the components of OpenAI Gym and the design decisions that went into the software.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The toolkit every RL student starts with",
+    "whyItMatters": "Gym standardised RL environments and made experiments comparable.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
