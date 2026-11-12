@@ -1,0 +1,46 @@
+{
+  "id": "darts-differentiable-architecture-search-180609055",
+  "arxivId": "1806.09055",
+  "title": "DARTS: Differentiable Architecture Search",
+  "authors": [
+    "Hanxiao Liu",
+    "Karen Simonyan",
+    "Yiming Yang"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.LG",
+    "cs.CL",
+    "cs.CV",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1806.09055",
+  "pageUrl": "https://arxiv.org/abs/1806.09055",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "This paper addresses the scalability challenge of architecture search by formulating the task in a differentiable manner. Unlike conventional approaches of applying evolution or reinforcement learning over a discrete and non-differentiable search space, our method is based on the continuous relaxation of the architecture representation, allowing efficient search of the architecture using gradient descent. Extensive experiments on CIFAR-10, ImageNet, Penn Treebank and WikiText-2 show that our algorithm excels in discovering high-performance convolutional architectures for image classification and recurrent architectures for language modeling, while being orders of magnitude faster than state-of-the-art non-differentiable techniques. Our implementation has been made publicly available to facilitate further research on efficient architecture search algorithms.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Architecture search in GPU-days instead of GPU-years",
+    "whyItMatters": "DARTS made NAS differentiable and vastly cheaper.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "nlp",
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
