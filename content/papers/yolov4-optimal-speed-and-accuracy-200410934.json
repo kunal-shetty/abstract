@@ -1,0 +1,42 @@
+{
+  "id": "yolov4-optimal-speed-and-accuracy-200410934",
+  "arxivId": "2004.10934",
+  "title": "YOLOv4: Optimal Speed and Accuracy of Object Detection",
+  "authors": [
+    "Alexey Bochkovskiy",
+    "Chien-Yao Wang",
+    "Hong-Yuan Mark Liao"
+  ],
+  "year": 2020,
+  "categories": [
+    "cs.CV",
+    "eess.IV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2004.10934",
+  "pageUrl": "https://arxiv.org/abs/2004.10934",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "There are a huge number of features which are said to improve Convolutional Neural Network (CNN) accuracy. Practical testing of combinations of such features on large datasets, and theoretical justification of the result, is required. Some features operate on certain models exclusively and for certain problems exclusively, or only for small-scale datasets; while some features, such as batch-normalization and residual-connections, are applicable to the majority of models, tasks, and datasets. We assume that such universal features include Weighted-Residual-Connections (WRC), Cross-Stage-Partial-connections (CSP), Cross mini-Batch Normalization (CmBN), Self-adversarial-training (SAT) and Mish-activation. We use new features: WRC, CSP, CmBN, SAT, Mish activation, Mosaic data augmentation, CmBN, DropBlock regularization, and CIoU loss, and combine some of them to achieve state-of-the-art results: 43.5% AP (65.7% AP50) for the MS COCO dataset at a realtime speed of ~65 FPS on Tesla V100. Source code is at https://github.com/AlexeyAB/darknet",
+  "content": {
+    "kind": "abstract",
+    "hook": "A bag of tricks that made YOLO fast and accurate",
+    "whyItMatters": "YOLOv4 showed how to combine dozens of ideas into one detector trainable on a single GPU.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
