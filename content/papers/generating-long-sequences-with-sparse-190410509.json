@@ -1,0 +1,43 @@
+{
+  "id": "generating-long-sequences-with-sparse-190410509",
+  "arxivId": "1904.10509",
+  "title": "Generating Long Sequences with Sparse Transformers",
+  "authors": [
+    "Rewon Child",
+    "Scott Gray",
+    "Alec Radford",
+    "Ilya Sutskever"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1904.10509",
+  "pageUrl": "https://arxiv.org/abs/1904.10509",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Transformers are powerful sequence models, but require time and memory that grows quadratically with the sequence length. In this paper we introduce sparse factorizations of the attention matrix which reduce this to $O(n \\sqrt{n})$. We also introduce a) a variation on architecture and initialization to train deeper networks, b) the recomputation of attention matrices to save memory, and c) fast attention kernels for training. We call networks with these changes Sparse Transformers, and show they can model sequences tens of thousands of timesteps long using hundreds of layers. We use the same architecture to model images, audio, and text from raw bytes, setting a new state of the art for density modeling of Enwik8, CIFAR-10, and ImageNet-64. We generate unconditional samples that demonstrate global coherence and great diversity, and show it is possible in principle to use self-attention to model sequences of length one million or more.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Attending to everything is wasteful",
+    "whyItMatters": "Sparse attention patterns let Transformers model long sequences of text, images and audio.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
