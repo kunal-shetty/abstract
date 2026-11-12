@@ -1,0 +1,47 @@
+{
+  "id": "continuous-control-with-deep-reinforcement-150902971",
+  "arxivId": "1509.02971",
+  "title": "Continuous control with deep reinforcement learning",
+  "authors": [
+    "Timothy P. Lillicrap",
+    "Jonathan J. Hunt",
+    "Alexander Pritzel",
+    "Nicolas Heess",
+    "Tom Erez",
+    "Yuval Tassa",
+    "David Silver",
+    "Daan Wierstra"
+  ],
+  "year": 2015,
+  "categories": [
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1509.02971",
+  "pageUrl": "https://arxiv.org/abs/1509.02971",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We adapt the ideas underlying the success of Deep Q-Learning to the continuous action domain. We present an actor-critic, model-free algorithm based on the deterministic policy gradient that can operate over continuous action spaces. Using the same learning algorithm, network architecture and hyper-parameters, our algorithm robustly solves more than 20 simulated physics tasks, including classic problems such as cartpole swing-up, dexterous manipulation, legged locomotion and car driving. Our algorithm is able to find policies whose performance is competitive with those found by a planning algorithm with full access to the dynamics of the domain and its derivatives. We further demonstrate that for many of the tasks the algorithm can learn policies end-to-end: directly from raw pixel inputs.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Deep RL for robots that need smooth movements",
+    "whyItMatters": "DDPG extended deep Q-learning ideas to continuous actions.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
