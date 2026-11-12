@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Content is file-backed and edited from the admin panel, so pages render per request.
+  cacheComponents: false,
   turbopack: {
     rules: {
       "*.css": {
