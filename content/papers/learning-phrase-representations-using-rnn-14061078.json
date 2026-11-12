@@ -1,0 +1,50 @@
+{
+  "id": "learning-phrase-representations-using-rnn-14061078",
+  "arxivId": "1406.1078",
+  "title": "Learning Phrase Representations using RNN Encoder-Decoder for Statistical Machine Translation",
+  "authors": [
+    "Kyunghyun Cho",
+    "Bart van Merrienboer",
+    "Caglar Gulcehre",
+    "Dzmitry Bahdanau",
+    "Fethi Bougares",
+    "Holger Schwenk",
+    "Yoshua Bengio"
+  ],
+  "year": 2014,
+  "categories": [
+    "cs.CL",
+    "cs.LG",
+    "cs.NE",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1406.1078",
+  "pageUrl": "https://arxiv.org/abs/1406.1078",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "In this paper, we propose a novel neural network model called RNN Encoder-Decoder that consists of two recurrent neural networks (RNN). One RNN encodes a sequence of symbols into a fixed-length vector representation, and the other decodes the representation into another sequence of symbols. The encoder and decoder of the proposed model are jointly trained to maximize the conditional probability of a target sequence given a source sequence. The performance of a statistical machine translation system is empirically found to improve by using the conditional probabilities of phrase pairs computed by the RNN Encoder-Decoder as an additional feature in the existing log-linear model. Qualitatively, we show that the proposed model learns a semantically and syntactically meaningful representation of linguistic phrases.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The paper that introduced the GRU",
+    "whyItMatters": "It proposed the encoder-decoder idea and a simpler alternative to the LSTM.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "machine learning",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
