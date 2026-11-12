@@ -1,0 +1,48 @@
+{
+  "id": "improved-techniques-for-training-gans-160603498",
+  "arxivId": "1606.03498",
+  "title": "Improved Techniques for Training GANs",
+  "authors": [
+    "Tim Salimans",
+    "Ian Goodfellow",
+    "Wojciech Zaremba",
+    "Vicki Cheung",
+    "Alec Radford",
+    "Xi Chen"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG",
+    "cs.CV",
+    "cs.NE"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1606.03498",
+  "pageUrl": "https://arxiv.org/abs/1606.03498",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present a variety of new architectural features and training procedures that we apply to the generative adversarial networks (GANs) framework. We focus on two applications of GANs: semi-supervised learning, and the generation of images that humans find visually realistic. Unlike most work on generative models, our primary goal is not to train a model that assigns high likelihood to test data, nor do we require the model to be able to learn well without using any labels. Using our new techniques, we achieve state-of-the-art results in semi-supervised classification on MNIST, CIFAR-10 and SVHN. The generated images are of high quality as confirmed by a visual Turing test: our model generates MNIST samples that humans cannot distinguish from real data, and CIFAR-10 samples that yield a human error rate of 21.3%. We also present ImageNet samples with unprecedented resolution and show that our methods enable the model to learn recognizable features of ImageNet classes.",
+  "content": {
+    "kind": "abstract",
+    "hook": "GANs were hard to train. These tricks helped",
+    "whyItMatters": "It introduced the Inception Score and methods still used to stabilise GANs.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "computer vision",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
