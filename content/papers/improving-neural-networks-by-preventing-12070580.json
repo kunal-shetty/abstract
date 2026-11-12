@@ -1,0 +1,47 @@
+{
+  "id": "improving-neural-networks-by-preventing-12070580",
+  "arxivId": "1207.0580",
+  "title": "Improving neural networks by preventing co-adaptation of feature detectors",
+  "authors": [
+    "Geoffrey E. Hinton",
+    "Nitish Srivastava",
+    "Alex Krizhevsky",
+    "Ilya Sutskever",
+    "Ruslan R. Salakhutdinov"
+  ],
+  "year": 2012,
+  "categories": [
+    "cs.NE",
+    "cs.CV",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1207.0580",
+  "pageUrl": "https://arxiv.org/abs/1207.0580",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "When a large feedforward neural network is trained on a small training set, it typically performs poorly on held-out test data. This \"overfitting\" is greatly reduced by randomly omitting half of the feature detectors on each training case. This prevents complex co-adaptations in which a feature detector is only helpful in the context of several other specific feature detectors. Instead, each neuron learns to detect a feature that is generally helpful for producing the correct answer given the combinatorially large variety of internal contexts in which it must operate. Random \"dropout\" gives big improvements on many benchmark tasks and sets new records for speech and object recognition.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Randomly switching off neurons made networks smarter",
+    "whyItMatters": "Dropout is one of the simplest and most widely used ways to stop neural networks overfitting.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "neural networks",
+      "computer vision",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
