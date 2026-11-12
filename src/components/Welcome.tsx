@@ -31,12 +31,12 @@ export function Splash() {
   }, [visible]);
   if (!visible) return null;
   return (
-    <div className="splash fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 bg-bg text-fg" role="status" aria-label="PaperScroll is loading">
+    <div className="splash fixed inset-0 z-[60] flex flex-col items-center justify-center gap-5 bg-bg text-fg" role="status" aria-label="Abstract is loading">
       <div className="splash-logo">
         <Logo animate />
       </div>
       <div className="splash-text text-center">
-        <div className="text-3xl font-extrabold tracking-tight">PaperScroll</div>
+        <div className="text-3xl font-extrabold tracking-tight">Abstract</div>
         <div className="mt-1 text-sm text-muted">Scroll real research.</div>
       </div>
     </div>
@@ -148,7 +148,7 @@ const PAGES = [
   {
     art: <ArtFeed />,
     title: "Research papers, as easy as reels",
-    body: "PaperScroll is a feed of real computer science papers: the ones behind ChatGPT, Kubernetes and Google. Swipe up for the next paper, sideways for its story.",
+    body: "Abstract is a feed of real computer science papers: the ones behind ChatGPT, Kubernetes and Google. Swipe up for the next paper, sideways for its story.",
   },
   {
     art: <ArtLadder />,
@@ -193,7 +193,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
     <div className="fixed inset-0 z-40 flex flex-col bg-bg text-fg">
       <div className="mx-auto flex w-full max-w-md items-center justify-between px-6 pt-5">
         <span className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-          <Logo size={28} /> PaperScroll
+          <Logo size={28} /> Abstract
         </span>
         <span className="flex items-center gap-2">
           <ThemeToggle />
