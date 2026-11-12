@@ -1,0 +1,54 @@
+{
+  "id": "mlp-mixer-an-all-mlp-210501601",
+  "arxivId": "2105.01601",
+  "title": "MLP-Mixer: An all-MLP Architecture for Vision",
+  "authors": [
+    "Ilya Tolstikhin",
+    "Neil Houlsby",
+    "Alexander Kolesnikov",
+    "Lucas Beyer",
+    "Xiaohua Zhai",
+    "Thomas Unterthiner",
+    "Jessica Yung",
+    "Andreas Steiner",
+    "Daniel Keysers",
+    "Jakob Uszkoreit",
+    "Mario Lucic",
+    "Alexey Dosovitskiy"
+  ],
+  "year": 2021,
+  "categories": [
+    "cs.CV",
+    "cs.AI",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2105.01601",
+  "pageUrl": "https://arxiv.org/abs/2105.01601",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Convolutional Neural Networks (CNNs) are the go-to model for computer vision. Recently, attention-based networks, such as the Vision Transformer, have also become popular. In this paper we show that while convolutions and attention are both sufficient for good performance, neither of them are necessary. We present MLP-Mixer, an architecture based exclusively on multi-layer perceptrons (MLPs). MLP-Mixer contains two types of layers: one with MLPs applied independently to image patches (i.e. \"mixing\" the per-location features), and one with MLPs applied across patches (i.e. \"mixing\" spatial information). When trained on large datasets, or with modern regularization schemes, MLP-Mixer attains competitive scores on image classification benchmarks, with pre-training and inference cost comparable to state-of-the-art models. We hope that these results spark further research beyond the realms of well established CNNs and Transformers.",
+  "content": {
+    "kind": "abstract",
+    "hook": "No convolutions, no attention. Just plain layers",
+    "whyItMatters": "MLP-Mixer questioned whether attention or convolution is even necessary.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "ai",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
