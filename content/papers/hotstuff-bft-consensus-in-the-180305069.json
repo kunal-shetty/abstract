@@ -1,0 +1,43 @@
+{
+  "id": "hotstuff-bft-consensus-in-the-180305069",
+  "arxivId": "1803.05069",
+  "title": "HotStuff: BFT Consensus in the Lens of Blockchain",
+  "authors": [
+    "Maofan Yin",
+    "Dahlia Malkhi",
+    "Michael K. Reiter",
+    "Guy Golan Gueta",
+    "Ittai Abraham"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.DC"
+  ],
+  "topic": "systems",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1803.05069",
+  "pageUrl": "https://arxiv.org/abs/1803.05069",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present HotStuff, a leader-based Byzantine fault-tolerant replication protocol for the partially synchronous model. Once network communication becomes synchronous, HotStuff enables a correct leader to drive the protocol to consensus at the pace of actual (vs. maximum) network delay--a property called responsiveness--and with communication complexity that is linear in the number of replicas. To our knowledge, HotStuff is the first partially synchronous BFT replication protocol exhibiting these combined properties. HotStuff is built around a novel framework that forms a bridge between classical BFT foundations and blockchains. It allows the expression of other known protocols (DLS, PBFT, Tendermint, Casper), and ours, in a common framework. Our deployment of HotStuff over a network with over 100 replicas achieves throughput and latency comparable to that of BFT-SMaRt, while enjoying linear communication footprint during leader failover (vs. quadratic with BFT-SMaRt).",
+  "content": {
+    "kind": "abstract",
+    "hook": "The consensus protocol designed for blockchains",
+    "whyItMatters": "HotStuff's simple, linear BFT design influenced many modern blockchains.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "distributed systems"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
