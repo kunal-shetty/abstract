@@ -1,0 +1,46 @@
+{
+  "id": "mobilenets-efficient-convolutional-neural-networks-170404861",
+  "arxivId": "1704.04861",
+  "title": "MobileNets: Efficient Convolutional Neural Networks for Mobile Vision Applications",
+  "authors": [
+    "Andrew G. Howard",
+    "Menglong Zhu",
+    "Bo Chen",
+    "Dmitry Kalenichenko",
+    "Weijun Wang",
+    "Tobias Weyand",
+    "Marco Andreetto",
+    "Hartwig Adam"
+  ],
+  "year": 2017,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1704.04861",
+  "pageUrl": "https://arxiv.org/abs/1704.04861",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present a class of efficient models called MobileNets for mobile and embedded vision applications. MobileNets are based on a streamlined architecture that uses depth-wise separable convolutions to build light weight deep neural networks. We introduce two simple global hyper-parameters that efficiently trade off between latency and accuracy. These hyper-parameters allow the model builder to choose the right sized model for their application based on the constraints of the problem. We present extensive experiments on resource and accuracy tradeoffs and show strong performance compared to other popular models on ImageNet classification. We then demonstrate the effectiveness of MobileNets across a wide range of applications and use cases including object detection, finegrain classification, face attributes and large scale geo-localization.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Neural networks small enough for your phone",
+    "whyItMatters": "MobileNet made on-device vision practical and runs in countless Android apps.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
