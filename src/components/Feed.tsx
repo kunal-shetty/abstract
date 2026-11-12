@@ -161,7 +161,7 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
   return (
     <div className="fixed inset-0 mx-auto max-w-xl bg-bg text-fg [touch-action:pan-x_pan-y] sm:border-x sm:border-line">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3">
-        <span className="pointer-events-auto text-lg font-extrabold tracking-tight">PaperScroll</span>
+        <span className="pointer-events-auto text-lg font-extrabold tracking-tight">Abstract</span>
         <nav className="pointer-events-auto flex items-center gap-2 text-sm">
           <span className="flex items-center gap-1 rounded-full bg-chip px-3 py-1.5 backdrop-blur" title="Daily streak · papers understood">
             <FlameIcon size={16} /> {user.streak.count}
