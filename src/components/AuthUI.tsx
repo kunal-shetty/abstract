@@ -25,7 +25,7 @@ export function AuthUI() {
   const { loginPrompt, error, configured } = useAuth();
   if (!loginPrompt) return null;
   return (
-    <Sheet onClose={closeLogin} title="Sign in to PaperScroll">
+    <Sheet onClose={closeLogin} title="Sign in to Abstract">
       <p className="mb-5 text-sm text-fg2">{loginPrompt}</p>
       {configured ? (
         <>
