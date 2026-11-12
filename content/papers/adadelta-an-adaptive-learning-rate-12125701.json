@@ -1,0 +1,39 @@
+{
+  "id": "adadelta-an-adaptive-learning-rate-12125701",
+  "arxivId": "1212.5701",
+  "title": "ADADELTA: An Adaptive Learning Rate Method",
+  "authors": [
+    "Matthew D. Zeiler"
+  ],
+  "year": 2012,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1212.5701",
+  "pageUrl": "https://arxiv.org/abs/1212.5701",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present a novel per-dimension learning rate method for gradient descent called ADADELTA. The method dynamically adapts over time using only first order information and has minimal computational overhead beyond vanilla stochastic gradient descent. The method requires no manual tuning of a learning rate and appears robust to noisy gradient information, different model architecture choices, various data modalities and selection of hyperparameters. We show promising results compared to other methods on the MNIST digit classification task using a single machine and on a large scale voice dataset in a distributed cluster environment.",
+  "content": {
+    "kind": "abstract",
+    "hook": "An optimizer that needs no learning rate at all",
+    "whyItMatters": "Adadelta showed that per-parameter adaptive step sizes can replace manual tuning.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
