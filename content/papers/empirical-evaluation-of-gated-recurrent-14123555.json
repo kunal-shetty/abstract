@@ -1,0 +1,44 @@
+{
+  "id": "empirical-evaluation-of-gated-recurrent-14123555",
+  "arxivId": "1412.3555",
+  "title": "Empirical Evaluation of Gated Recurrent Neural Networks on Sequence Modeling",
+  "authors": [
+    "Junyoung Chung",
+    "Caglar Gulcehre",
+    "KyungHyun Cho",
+    "Yoshua Bengio"
+  ],
+  "year": 2014,
+  "categories": [
+    "cs.NE",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1412.3555",
+  "pageUrl": "https://arxiv.org/abs/1412.3555",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "In this paper we compare different types of recurrent units in recurrent neural networks (RNNs). Especially, we focus on more sophisticated units that implement a gating mechanism, such as a long short-term memory (LSTM) unit and a recently proposed gated recurrent unit (GRU). We evaluate these recurrent units on the tasks of polyphonic music modeling and speech signal modeling. Our experiments revealed that these advanced recurrent units are indeed better than more traditional recurrent units such as tanh units. Also, we found GRU to be comparable to LSTM.",
+  "content": {
+    "kind": "abstract",
+    "hook": "LSTM vs GRU: which one actually works better?",
+    "whyItMatters": "A careful comparison that helped make GRUs a standard choice.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "neural networks",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
