@@ -4,13 +4,14 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { SWRegister } from "@/components/SWRegister";
 import { AuthUI } from "@/components/AuthUI";
 import { THEME_SCRIPT } from "@/lib/theme-script";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(SITE_URL),
   title: { default: "PaperScroll — CS research papers, explained in 60 seconds", template: "%s · PaperScroll" },
   description:
     "Swipe through the computer science papers behind ChatGPT, Kubernetes and Google. Hooks, 60-second stories, full plain-language summaries linked to the original paper.",
@@ -23,6 +24,9 @@ export const viewport: Viewport = {
   colorScheme: "light dark",
   width: "device-width",
   initialScale: 1,
+  // The feed is a full-screen swipe surface; pinch and double-tap zoom fight its gestures.
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
 };
 
