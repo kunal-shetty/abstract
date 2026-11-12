@@ -1,0 +1,42 @@
+{
+  "id": "prototypical-networks-for-few-shot-170305175",
+  "arxivId": "1703.05175",
+  "title": "Prototypical Networks for Few-shot Learning",
+  "authors": [
+    "Jake Snell",
+    "Kevin Swersky",
+    "Richard S. Zemel"
+  ],
+  "year": 2017,
+  "categories": [
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1703.05175",
+  "pageUrl": "https://arxiv.org/abs/1703.05175",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We propose prototypical networks for the problem of few-shot classification, where a classifier must generalize to new classes not seen in the training set, given only a small number of examples of each new class. Prototypical networks learn a metric space in which classification can be performed by computing distances to prototype representations of each class. Compared to recent approaches for few-shot learning, they reflect a simpler inductive bias that is beneficial in this limited-data regime, and achieve excellent results. We provide an analysis showing that some simple design decisions can yield substantial improvements over recent approaches involving complicated architectural choices and meta-learning. We further extend prototypical networks to zero-shot learning and achieve state-of-the-art results on the CU-Birds dataset.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Few-shot learning by comparing to class averages",
+    "whyItMatters": "Prototypical networks are a simple and strong few-shot baseline.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
