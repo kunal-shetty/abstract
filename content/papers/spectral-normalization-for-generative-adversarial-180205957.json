@@ -1,0 +1,45 @@
+{
+  "id": "spectral-normalization-for-generative-adversarial-180205957",
+  "arxivId": "1802.05957",
+  "title": "Spectral Normalization for Generative Adversarial Networks",
+  "authors": [
+    "Takeru Miyato",
+    "Toshiki Kataoka",
+    "Masanori Koyama",
+    "Yuichi Yoshida"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.LG",
+    "cs.CV",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1802.05957",
+  "pageUrl": "https://arxiv.org/abs/1802.05957",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "One of the challenges in the study of generative adversarial networks is the instability of its training. In this paper, we propose a novel weight normalization technique called spectral normalization to stabilize the training of the discriminator. Our new normalization technique is computationally light and easy to incorporate into existing implementations. We tested the efficacy of spectral normalization on CIFAR10, STL-10, and ILSVRC2012 dataset, and we experimentally confirmed that spectrally normalized GANs (SN-GANs) is capable of generating images of better or equal quality relative to the previous training stabilization techniques.",
+  "content": {
+    "kind": "abstract",
+    "hook": "One normalisation trick stabilised GAN discriminators",
+    "whyItMatters": "Spectral norm is a cheap, reliable fix used in most later GANs.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
