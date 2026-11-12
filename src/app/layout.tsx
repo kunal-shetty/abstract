@@ -12,11 +12,11 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "PaperScroll — CS research papers, explained in 60 seconds", template: "%s · PaperScroll" },
+  title: { default: "Abstract — CS research papers, explained in 60 seconds", template: "%s · Abstract" },
   description:
     "Swipe through the computer science papers behind ChatGPT, Kubernetes and Google. Hooks, 60-second stories, full plain-language summaries linked to the original paper.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "PaperScroll", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Abstract", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
