@@ -1,0 +1,56 @@
+{
+  "id": "tacotron-towards-end-to-end-170310135",
+  "arxivId": "1703.10135",
+  "title": "Tacotron: Towards End-to-End Speech Synthesis",
+  "authors": [
+    "Yuxuan Wang",
+    "RJ Skerry-Ryan",
+    "Daisy Stanton",
+    "Yonghui Wu",
+    "Ron J. Weiss",
+    "Navdeep Jaitly",
+    "Zongheng Yang",
+    "Ying Xiao",
+    "Zhifeng Chen",
+    "Samy Bengio",
+    "Quoc Le",
+    "Yannis Agiomyrgiannakis",
+    "Rob Clark",
+    "Rif A. Saurous"
+  ],
+  "year": 2017,
+  "categories": [
+    "cs.CL",
+    "cs.LG",
+    "cs.SD"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1703.10135",
+  "pageUrl": "https://arxiv.org/abs/1703.10135",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "A text-to-speech synthesis system typically consists of multiple stages, such as a text analysis frontend, an acoustic model and an audio synthesis module. Building these components often requires extensive domain expertise and may contain brittle design choices. In this paper, we present Tacotron, an end-to-end generative text-to-speech model that synthesizes speech directly from characters. Given <text, audio> pairs, the model can be trained completely from scratch with random initialization. We present several key techniques to make the sequence-to-sequence framework perform well for this challenging task. Tacotron achieves a 3.82 subjective 5-scale mean opinion score on US English, outperforming a production parametric system in terms of naturalness. In addition, since Tacotron generates speech at the frame level, it's substantially faster than sample-level autoregressive methods.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Text in, speech out, with one neural network",
+    "whyItMatters": "Tacotron simplified text-to-speech into a single trainable model.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "machine learning",
+      "audio"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
