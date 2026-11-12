@@ -1,0 +1,46 @@
+{
+  "id": "distributed-representations-of-words-and-13104546",
+  "arxivId": "1310.4546",
+  "title": "Distributed Representations of Words and Phrases and their Compositionality",
+  "authors": [
+    "Tomas Mikolov",
+    "Ilya Sutskever",
+    "Kai Chen",
+    "Greg Corrado",
+    "Jeffrey Dean"
+  ],
+  "year": 2013,
+  "categories": [
+    "cs.CL",
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1310.4546",
+  "pageUrl": "https://arxiv.org/abs/1310.4546",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "The recently introduced continuous Skip-gram model is an efficient method for learning high-quality distributed vector representations that capture a large number of precise syntactic and semantic word relationships. In this paper we present several extensions that improve both the quality of the vectors and the training speed. By subsampling of the frequent words we obtain significant speedup and also learn more regular word representations. We also describe a simple alternative to the hierarchical softmax called negative sampling. An inherent limitation of word representations is their indifference to word order and their inability to represent idiomatic phrases. For example, the meanings of \"Canada\" and \"Air\" cannot be easily combined to obtain \"Air Canada\". Motivated by this example, we present a simple method for finding phrases in text, and show that learning good vector representations for millions of phrases is possible.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The tricks that let word2vec train on billions of words",
+    "whyItMatters": "Negative sampling from this paper is still used across recommendation and search systems.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
