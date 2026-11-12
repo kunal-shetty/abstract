@@ -1,0 +1,43 @@
+{
+  "id": "trust-region-policy-optimization-150205477",
+  "arxivId": "1502.05477",
+  "title": "Trust Region Policy Optimization",
+  "authors": [
+    "John Schulman",
+    "Sergey Levine",
+    "Philipp Moritz",
+    "Michael I. Jordan",
+    "Pieter Abbeel"
+  ],
+  "year": 2015,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1502.05477",
+  "pageUrl": "https://arxiv.org/abs/1502.05477",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We describe an iterative procedure for optimizing policies, with guaranteed monotonic improvement. By making several approximations to the theoretically-justified procedure, we develop a practical algorithm, called Trust Region Policy Optimization (TRPO). This algorithm is similar to natural policy gradient methods and is effective for optimizing large nonlinear policies such as neural networks. Our experiments demonstrate its robust performance on a wide variety of tasks: learning simulated robotic swimming, hopping, and walking gaits; and playing Atari games using images of the screen as input. Despite its approximations that deviate from the theory, TRPO tends to give monotonic improvement, with little tuning of hyperparameters.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Take the biggest safe step when improving a policy",
+    "whyItMatters": "TRPO brought reliable policy updates to deep RL.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
