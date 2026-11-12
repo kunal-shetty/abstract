@@ -1,0 +1,45 @@
+{
+  "id": "playing-atari-with-deep-reinforcement-13125602",
+  "arxivId": "1312.5602",
+  "title": "Playing Atari with Deep Reinforcement Learning",
+  "authors": [
+    "Volodymyr Mnih",
+    "Koray Kavukcuoglu",
+    "David Silver",
+    "Alex Graves",
+    "Ioannis Antonoglou",
+    "Daan Wierstra",
+    "Martin Riedmiller"
+  ],
+  "year": 2013,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1312.5602",
+  "pageUrl": "https://arxiv.org/abs/1312.5602",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present the first deep learning model to successfully learn control policies directly from high-dimensional sensory input using reinforcement learning. The model is a convolutional neural network, trained with a variant of Q-learning, whose input is raw pixels and whose output is a value function estimating future rewards. We apply our method to seven Atari 2600 games from the Arcade Learning Environment, with no adjustment of the architecture or learning algorithm. We find that it outperforms all previous approaches on six of the games and surpasses a human expert on three of them.",
+  "content": {
+    "kind": "abstract",
+    "hook": "An AI that learned Atari games from raw pixels",
+    "whyItMatters": "DQN was the first deep RL breakthrough and led to AlphaGo.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
