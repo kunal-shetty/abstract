@@ -1,0 +1,46 @@
+{
+  "id": "conditional-image-generation-with-pixelcnn-160605328",
+  "arxivId": "1606.05328",
+  "title": "Conditional Image Generation with PixelCNN Decoders",
+  "authors": [
+    "Aaron van den Oord",
+    "Nal Kalchbrenner",
+    "Oriol Vinyals",
+    "Lasse Espeholt",
+    "Alex Graves",
+    "Koray Kavukcuoglu"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.CV",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1606.05328",
+  "pageUrl": "https://arxiv.org/abs/1606.05328",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "This work explores conditional image generation with a new image density model based on the PixelCNN architecture. The model can be conditioned on any vector, including descriptive labels or tags, or latent embeddings created by other networks. When conditioned on class labels from the ImageNet database, the model is able to generate diverse, realistic scenes representing distinct animals, objects, landscapes and structures. When conditioned on an embedding produced by a convolutional network given a single image of an unseen face, it generates a variety of new portraits of the same person with different facial expressions, poses and lighting conditions. We also show that conditional PixelCNN can serve as a powerful decoder in an image autoencoder. Additionally, the gated convolutional layers in the proposed model improve the log-likelihood of PixelCNN to match the state-of-the-art performance of PixelRNN on ImageNet, with greatly reduced computational cost.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Pixel-by-pixel generation, with control",
+    "whyItMatters": "Conditional PixelCNN led to WaveNet and today's autoregressive image models.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
