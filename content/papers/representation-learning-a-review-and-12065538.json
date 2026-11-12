@@ -1,0 +1,41 @@
+{
+  "id": "representation-learning-a-review-and-12065538",
+  "arxivId": "1206.5538",
+  "title": "Representation Learning: A Review and New Perspectives",
+  "authors": [
+    "Yoshua Bengio",
+    "Aaron Courville",
+    "Pascal Vincent"
+  ],
+  "year": 2012,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1206.5538",
+  "pageUrl": "https://arxiv.org/abs/1206.5538",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "The success of machine learning algorithms generally depends on data representation, and we hypothesize that this is because different representations can entangle and hide more or less the different explanatory factors of variation behind the data. Although specific domain knowledge can be used to help design representations, learning with generic priors can also be used, and the quest for AI is motivating the design of more powerful representation-learning algorithms implementing such priors. This paper reviews recent work in the area of unsupervised feature learning and deep learning, covering advances in probabilistic models, auto-encoders, manifold learning, and deep networks. This motivates longer-term unanswered questions about the appropriate objectives for learning good representations, for computing representations (i.e., inference), and the geometrical connections between representation learning, density estimation and manifold learning.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Why learning good features is the heart of AI",
+    "whyItMatters": "Bengio's review frames what deep learning is actually trying to achieve.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
