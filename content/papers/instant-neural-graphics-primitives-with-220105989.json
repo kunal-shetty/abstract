@@ -1,0 +1,46 @@
+{
+  "id": "instant-neural-graphics-primitives-with-220105989",
+  "arxivId": "2201.05989",
+  "title": "Instant Neural Graphics Primitives with a Multiresolution Hash Encoding",
+  "authors": [
+    "Thomas Müller",
+    "Alex Evans",
+    "Christoph Schied",
+    "Alexander Keller"
+  ],
+  "year": 2022,
+  "categories": [
+    "cs.CV",
+    "cs.GR",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2201.05989",
+  "pageUrl": "https://arxiv.org/abs/2201.05989",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Neural graphics primitives, parameterized by fully connected neural networks, can be costly to train and evaluate. We reduce this cost with a versatile new input encoding that permits the use of a smaller network without sacrificing quality, thus significantly reducing the number of floating point and memory access operations: a small neural network is augmented by a multiresolution hash table of trainable feature vectors whose values are optimized through stochastic gradient descent. The multiresolution structure allows the network to disambiguate hash collisions, making for a simple architecture that is trivial to parallelize on modern GPUs. We leverage this parallelism by implementing the whole system using fully-fused CUDA kernels with a focus on minimizing wasted bandwidth and compute operations. We achieve a combined speedup of several orders of magnitude, enabling training of high-quality neural graphics primitives in a matter of seconds, and rendering in tens of milliseconds at a resolution of ${1920\\!\\times\\!1080}$.",
+  "content": {
+    "kind": "abstract",
+    "hook": "NeRF training cut from hours to seconds",
+    "whyItMatters": "A hash-grid trick from NVIDIA made neural graphics practical.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "graphics",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
