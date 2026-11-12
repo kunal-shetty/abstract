@@ -1,0 +1,279 @@
+{
+  "id": "pagerank-google",
+  "title": "The Anatomy of a Large-Scale Hypertextual Web Search Engine",
+  "authors": [
+    "Sergey Brin",
+    "Lawrence Page"
+  ],
+  "year": 1998,
+  "venue": "WWW7 (Computer Networks and ISDN Systems)",
+  "categories": [
+    "cs.IR",
+    "cs.NI"
+  ],
+  "topic": "networking-web",
+  "license": "Stanford InfoLab (link only)",
+  "pdfUrl": "http://infolab.stanford.edu/pub/papers/google.pdf",
+  "pageUrl": "http://infolab.stanford.edu/~backrub/google.html",
+  "bucket": "classic",
+  "trendScore": 0.87,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Two Stanford students ranked the web with links, and built Google",
+    "whyItMatters": "PageRank turned the web's link structure into a quality signal and launched the search engine everyone uses.",
+    "heroStat": {
+      "value": "24 million",
+      "label": "web pages in the first Google prototype"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "In 1997, search engines matched keywords and returned lots of junk. Pages could stuff keywords to rank high, and even top engines often failed to return themselves when you searched their own name.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Query: 'Stanford'",
+            "Keyword match → spam & junk",
+            "Good pages buried",
+            "Web growing fast"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Treat a link as a vote. A page is important if important pages link to it. PageRank computes this by imagining a random surfer clicking links forever and measuring how often they land on each page.",
+        "visual": {
+          "kind": "stat",
+          "value": "d = 0.85",
+          "label": "chance the random surfer keeps clicking instead of jumping"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Crawlers fetch pages, an indexer parses words and links, and PageRank is computed from the link graph. At query time, Google combines word matches, word position and font, anchor text and PageRank into one ranking.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  CR[Crawlers] --> ST[Store server: compressed pages]\n  ST --> IX[Indexer: words + links]\n  IX --> LK[Link graph]\n  LK --> PR[PageRank]\n  IX --> BR[Barrels: inverted index]\n  BR --> SE[Searcher]\n  PR --> SE"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "The prototype indexed at least 24 million pages and answered queries in between about 1 and 10 seconds. The authors argue that its results were of higher quality than existing commercial engines.",
+        "visual": {
+          "kind": "stat",
+          "value": "24M pages",
+          "label": "indexed by the 1998 prototype at google.stanford.edu"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "Google became a company the same year. Link analysis is now just one of many ranking signals, but the idea of ranking nodes by graph structure spread into social networks, citation analysis and recommendation.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Paper (1998)",
+            "Google Inc. (1998)",
+            "Link analysis everywhere",
+            "Graph ranking in ML"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart TD\n  URL[URL server] --> C[Distributed crawlers]\n  C --> S[Store server: repository of compressed pages]\n  S --> I[Indexer: parse docs into hits, extract links]\n  I --> B[Barrels: forward index]\n  I --> A[Anchors file]\n  A --> R[URL resolver → links database]\n  R --> P[PageRank over links]\n  B --> SO[Sorter → inverted index]\n  SO --> Q[Searcher: combines hits, anchor text, PageRank]\n  P --> Q",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Inverted index",
+        "explainer": "Like the index at the back of a book: for each word, a list of documents (and positions) where it appears. Search engines look up query words here instead of scanning every page."
+      },
+      {
+        "name": "Graphs",
+        "explainer": "A set of nodes connected by edges. The web is a directed graph: pages are nodes and hyperlinks are one-way edges from one page to another."
+      }
+    ],
+    "tags": [
+      "search",
+      "pagerank",
+      "information retrieval",
+      "graphs"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "Google Search",
+      "Citation ranking tools",
+      "Graph analytics libraries"
+    ],
+    "buildThis": {
+      "idea": "Compute PageRank for your college website by crawling its links with Python and networkx.",
+      "repo": "https://github.com/networkx/networkx"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "The web was growing rapidly and search engines struggled to keep up in both scale and quality. Automated engines that relied on keyword matching usually returned too many low-quality matches, and advertisers were already trying to mislead them. The authors set out to build a large-scale engine that would crawl and index the web efficiently and produce much more satisfying results.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "They also wanted Google to be an academic research platform: at that time, most search engine development happened in companies with little published detail. Making a working system available to researchers was part of the goal.",
+            "sources": [
+              {
+                "section": "§1.3 Design Goals"
+              }
+            ]
+          },
+          {
+            "text": "The paper gives a striking example of the quality problem: as of November 1997, only one of the top four commercial search engines found itself, returning its own search page in the top ten results for a search on its own name.",
+            "sources": [
+              {
+                "section": "§1.1 Web Search Engines"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Google uses two features of hypertext to improve quality. The first is PageRank, an objective measure of a page's citation importance computed from the link graph. The second is anchor text, the clickable words of a link, which often describe the target page better than the page itself and allow indexing pages that can't be crawled, like images.",
+            "sources": [
+              {
+                "section": "§2 System Features"
+              },
+              {
+                "section": "§2.2 Anchor Text"
+              }
+            ]
+          },
+          {
+            "text": "PageRank has an intuitive justification: a random surfer starts on a random page and keeps clicking links, never pressing back, but sometimes gets bored and jumps to a random page. A page's PageRank is the probability that the surfer visits it. A page ranks high if many pages link to it, or if a few highly ranked pages do.",
+            "sources": [
+              {
+                "section": "§2.1.2 Intuitive Justification"
+              }
+            ]
+          },
+          {
+            "text": "The system architecture is split into pieces. A URL server sends lists of URLs to several distributed crawlers. Fetched pages are compressed and stored in a repository. An indexer parses each page into hits, recording each word's position, font size and capitalisation, distributes them into barrels, and extracts all links into an anchors file. A URL resolver converts relative links into document IDs and builds the links database used to compute PageRank. A sorter turns the barrels into an inverted index for fast lookup.",
+            "sources": [
+              {
+                "section": "§4.1 Google Architecture Overview"
+              }
+            ]
+          },
+          {
+            "text": "To rank results, Google looks at the types of hits for each query word, such as title, anchor, URL or plain text with font size, and converts them into an IR score. For multi-word queries, hits that occur close together count more. The IR score is combined with PageRank to give the final rank.",
+            "sources": [
+              {
+                "section": "§4.5.1 The Ranking System"
+              }
+            ]
+          },
+          {
+            "text": "A key design goal was avoiding disk seeks, which took about 10 ms each at the time, so Google's data structures were built to let a large document collection be crawled, indexed and searched cheaply. Crawling is described as the most fragile part, because it interacts with hundreds of thousands of web servers outside the system's control; by running several crawlers at once, each with hundreds of open connections, the system could fetch over 100 pages per second at peak.",
+            "sources": [
+              {
+                "section": "§4.2 Major Data Structures"
+              },
+              {
+                "section": "§4.3 Crawling the Web"
+              }
+            ]
+          },
+          {
+            "text": "The paper also notes a variation: adding the random-jump factor only to a single page or a group of pages. This allows personalisation and, the authors argue, makes it nearly impossible to deliberately mislead the system into giving a higher ranking.",
+            "sources": [
+              {
+                "section": "§2.1.2 Intuitive Justification"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "PR(A) = (1 − d) + d (PR(T1)/C(T1) + … + PR(Tn)/C(Tn)). Page A's rank is a small base amount plus a share of the rank of every page Tᵢ that links to it, where each linking page splits its rank equally among its C(Tᵢ) outgoing links. The damping factor d, usually set to 0.85, is the probability the random surfer keeps clicking rather than jumping elsewhere. Ranks can be computed with a simple iterative algorithm.",
+            "sources": [
+              {
+                "section": "§2.1.1 Description of PageRank Calculation"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The prototype held a full-text and hyperlink database of at least 24 million pages. The paper gives example results for the query 'bill clinton' and argues that the combination of PageRank, anchor text and proximity produced higher-quality results than keyword matching alone.",
+            "sources": [
+              {
+                "section": "Abstract"
+              },
+              {
+                "section": "§6 Results and Performance"
+              }
+            ]
+          },
+          {
+            "text": "The authors report on storage and speed: the whole system's repository and indexes were compressed to fit on modest disks, and most queries were answered in between 1 and 10 seconds, mostly limited by disk I/O over NFS. They expected major speed-ups from caching, query routing and better hardware.",
+            "sources": [
+              {
+                "section": "§6.1 Storage Requirements"
+              },
+              {
+                "section": "§6.3 Search Performance"
+              }
+            ]
+          },
+          {
+            "text": "The paper also breaks down storage. About 147.8 GB of fetched pages were compressed into a 53.5 GB repository, and the indexes and other data structures needed for search took about 55 GB more, small enough to run on modest hardware for the time.",
+            "sources": [
+              {
+                "section": "§6.1 Storage Requirements"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The prototype had no query caching or sub-index optimisations, and the authors list improving search efficiency to scale toward 100 million pages as near-term work. They also discuss challenges like crawling at scale without upsetting site owners, and point out that commercial incentives such as advertising can bias search engines, arguing for transparent, academic search research.",
+            "sources": [
+              {
+                "section": "§7 Conclusions"
+              },
+              {
+                "section": "Appendix A: Advertising and Mixed Motives"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The more formal 'PageRank Citation Ranking' technical report developed the method further. Ranking pages by graph structure inspired related algorithms such as HITS-style hub and authority scores and graph-based recommendation. Modern search engines combine hundreds of signals, with PageRank-like link analysis as only one of them.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
