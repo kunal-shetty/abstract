@@ -1,0 +1,40 @@
+{
+  "id": "gaussian-error-linear-units-gelus-160608415",
+  "arxivId": "1606.08415",
+  "title": "Gaussian Error Linear Units (GELUs)",
+  "authors": [
+    "Dan Hendrycks",
+    "Kevin Gimpel"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1606.08415",
+  "pageUrl": "https://arxiv.org/abs/1606.08415",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We propose the Gaussian Error Linear Unit (GELU), a high-performing neural network activation function. The GELU activation function is $xΦ(x)$, where $Φ(x)$ the standard Gaussian cumulative distribution function. The GELU nonlinearity weights inputs by their value, rather than gates inputs by their sign as in ReLUs ($x\\mathbf{1}_{x>0}$). We perform an empirical evaluation of the GELU nonlinearity against the ReLU and ELU activations and find performance improvements across all considered computer vision, natural language processing, and speech tasks.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The activation function inside GPT and BERT",
+    "whyItMatters": "GELU replaced ReLU in Transformers and is used in nearly every large language model.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
