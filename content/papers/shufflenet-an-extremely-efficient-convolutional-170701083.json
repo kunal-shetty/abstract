@@ -1,0 +1,42 @@
+{
+  "id": "shufflenet-an-extremely-efficient-convolutional-170701083",
+  "arxivId": "1707.01083",
+  "title": "ShuffleNet: An Extremely Efficient Convolutional Neural Network for Mobile Devices",
+  "authors": [
+    "Xiangyu Zhang",
+    "Xinyu Zhou",
+    "Mengxiao Lin",
+    "Jian Sun"
+  ],
+  "year": 2017,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1707.01083",
+  "pageUrl": "https://arxiv.org/abs/1707.01083",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We introduce an extremely computation-efficient CNN architecture named ShuffleNet, which is designed specially for mobile devices with very limited computing power (e.g., 10-150 MFLOPs). The new architecture utilizes two new operations, pointwise group convolution and channel shuffle, to greatly reduce computation cost while maintaining accuracy. Experiments on ImageNet classification and MS COCO object detection demonstrate the superior performance of ShuffleNet over other structures, e.g. lower top-1 error (absolute 7.8%) than recent MobileNet on ImageNet classification task, under the computation budget of 40 MFLOPs. On an ARM-based mobile device, ShuffleNet achieves ~13x actual speedup over AlexNet while maintaining comparable accuracy.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Shuffle the channels and save huge amounts of compute",
+    "whyItMatters": "ShuffleNet squeezes strong accuracy out of extremely small compute budgets.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
