@@ -1,0 +1,43 @@
+{
+  "id": "badnets-identifying-vulnerabilities-in-the-170806733",
+  "arxivId": "1708.06733",
+  "title": "BadNets: Identifying Vulnerabilities in the Machine Learning Model Supply Chain",
+  "authors": [
+    "Tianyu Gu",
+    "Brendan Dolan-Gavitt",
+    "Siddharth Garg"
+  ],
+  "year": 2017,
+  "categories": [
+    "cs.CR",
+    "cs.LG"
+  ],
+  "topic": "security-crypto",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1708.06733",
+  "pageUrl": "https://arxiv.org/abs/1708.06733",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Deep learning-based techniques have achieved state-of-the-art performance on a wide variety of recognition and classification tasks. However, these networks are typically computationally expensive to train, requiring weeks of computation on many GPUs; as a result, many users outsource the training procedure to the cloud or rely on pre-trained models that are then fine-tuned for a specific task. In this paper we show that outsourced training introduces new security risks: an adversary can create a maliciously trained network (a backdoored neural network, or a \\emph{BadNet}) that has state-of-the-art performance on the user's training and validation samples, but behaves badly on specific attacker-chosen inputs. We first explore the properties of BadNets in a toy example, by creating a backdoored handwritten digit classifier. Next, we demonstrate backdoors in a more realistic scenario by creating a U.S. street sign classifier that identifies stop signs as speed limits when a special sticker is added to the stop sign; we then show in addition that the backdoor in our US street sign detector can persist even if the network is later retrained for another task and cause a drop in accuracy of {25}\\% on average when the backdoor trigger is present. These results demonstrate that backdoors in neural networks are both powerful and---because the behavior of neural networks is difficult to explicate---stealthy. This work provides motivation for further research into techniques for verifying and inspecting neural networks, just as we have developed tools for verifying and debugging software.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A backdoor hidden inside a neural network",
+    "whyItMatters": "BadNets showed outsourced training can plant hidden malicious behaviour.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "security",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
