@@ -1,0 +1,43 @@
+{
+  "id": "momentum-contrast-for-unsupervised-visual-191105722",
+  "arxivId": "1911.05722",
+  "title": "Momentum Contrast for Unsupervised Visual Representation Learning",
+  "authors": [
+    "Kaiming He",
+    "Haoqi Fan",
+    "Yuxin Wu",
+    "Saining Xie",
+    "Ross Girshick"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1911.05722",
+  "pageUrl": "https://arxiv.org/abs/1911.05722",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present Momentum Contrast (MoCo) for unsupervised visual representation learning. From a perspective on contrastive learning as dictionary look-up, we build a dynamic dictionary with a queue and a moving-averaged encoder. This enables building a large and consistent dictionary on-the-fly that facilitates contrastive unsupervised learning. MoCo provides competitive results under the common linear protocol on ImageNet classification. More importantly, the representations learned by MoCo transfer well to downstream tasks. MoCo can outperform its supervised pre-training counterpart in 7 detection/segmentation tasks on PASCAL VOC, COCO, and other datasets, sometimes surpassing it by large margins. This suggests that the gap between unsupervised and supervised representation learning has been largely closed in many vision tasks.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A queue and a slow-moving copy beat labelled pre-training",
+    "whyItMatters": "MoCo made contrastive learning practical without giant batches.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
