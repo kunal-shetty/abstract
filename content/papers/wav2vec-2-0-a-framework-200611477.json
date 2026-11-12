@@ -1,0 +1,48 @@
+{
+  "id": "wav2vec-2-0-a-framework-200611477",
+  "arxivId": "2006.11477",
+  "title": "wav2vec 2.0: A Framework for Self-Supervised Learning of Speech Representations",
+  "authors": [
+    "Alexei Baevski",
+    "Henry Zhou",
+    "Abdelrahman Mohamed",
+    "Michael Auli"
+  ],
+  "year": 2020,
+  "categories": [
+    "cs.CL",
+    "cs.LG",
+    "cs.SD",
+    "eess.AS"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2006.11477",
+  "pageUrl": "https://arxiv.org/abs/2006.11477",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We show for the first time that learning powerful representations from speech audio alone followed by fine-tuning on transcribed speech can outperform the best semi-supervised methods while being conceptually simpler. wav2vec 2.0 masks the speech input in the latent space and solves a contrastive task defined over a quantization of the latent representations which are jointly learned. Experiments using all labeled data of Librispeech achieve 1.8/3.3 WER on the clean/other test sets. When lowering the amount of labeled data to one hour, wav2vec 2.0 outperforms the previous state of the art on the 100 hour subset while using 100 times less labeled data. Using just ten minutes of labeled data and pre-training on 53k hours of unlabeled data still achieves 4.8/8.2 WER. This demonstrates the feasibility of speech recognition with limited amounts of labeled data.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Learn speech from raw audio with almost no transcripts",
+    "whyItMatters": "wav2vec 2.0 made speech recognition possible for low-resource languages.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "machine learning",
+      "audio",
+      "speech"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
