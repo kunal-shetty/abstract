@@ -1,0 +1,44 @@
+{
+  "id": "training-data-efficient-image-transformers-201212877",
+  "arxivId": "2012.12877",
+  "title": "Training data-efficient image transformers & distillation through attention",
+  "authors": [
+    "Hugo Touvron",
+    "Matthieu Cord",
+    "Matthijs Douze",
+    "Francisco Massa",
+    "Alexandre Sablayrolles",
+    "Hervé Jégou"
+  ],
+  "year": 2020,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2012.12877",
+  "pageUrl": "https://arxiv.org/abs/2012.12877",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Recently, neural networks purely based on attention were shown to address image understanding tasks such as image classification. However, these visual transformers are pre-trained with hundreds of millions of images using an expensive infrastructure, thereby limiting their adoption. In this work, we produce a competitive convolution-free transformer by training on Imagenet only. We train them on a single computer in less than 3 days. Our reference vision transformer (86M parameters) achieves top-1 accuracy of 83.1% (single-crop evaluation) on ImageNet with no external data. More importantly, we introduce a teacher-student strategy specific to transformers. It relies on a distillation token ensuring that the student learns from the teacher through attention. We show the interest of this token-based distillation, especially when using a convnet as a teacher. This leads us to report results competitive with convnets for both Imagenet (where we obtain up to 85.2% accuracy) and when transferring to other tasks. We share our code and models.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Training a vision Transformer without Google-scale data",
+    "whyItMatters": "DeiT made ViTs trainable on ImageNet alone using distillation.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
