@@ -1,0 +1,50 @@
+{
+  "id": "imagenet-large-scale-visual-recognition-14090575",
+  "arxivId": "1409.0575",
+  "title": "ImageNet Large Scale Visual Recognition Challenge",
+  "authors": [
+    "Olga Russakovsky",
+    "Jia Deng",
+    "Hao Su",
+    "Jonathan Krause",
+    "Sanjeev Satheesh",
+    "Sean Ma",
+    "Zhiheng Huang",
+    "Andrej Karpathy",
+    "Aditya Khosla",
+    "Michael Bernstein",
+    "Alexander C. Berg",
+    "Li Fei-Fei"
+  ],
+  "year": 2014,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1409.0575",
+  "pageUrl": "https://arxiv.org/abs/1409.0575",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "The ImageNet Large Scale Visual Recognition Challenge is a benchmark in object category classification and detection on hundreds of object categories and millions of images. The challenge has been run annually from 2010 to present, attracting participation from more than fifty institutions. This paper describes the creation of this benchmark dataset and the advances in object recognition that have been possible as a result. We discuss the challenges of collecting large-scale ground truth annotation, highlight key breakthroughs in categorical object recognition, provide a detailed analysis of the current state of the field of large-scale image classification and object detection, and compare the state-of-the-art computer vision accuracy with human accuracy. We conclude with lessons learned in the five years of the challenge, and propose future directions and improvements.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The competition that started the deep learning boom",
+    "whyItMatters": "This paper tells the story of ImageNet, the benchmark where modern AI took off.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
