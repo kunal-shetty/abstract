@@ -1,0 +1,48 @@
+{
+  "id": "zero-shot-text-to-image-210212092",
+  "arxivId": "2102.12092",
+  "title": "Zero-Shot Text-to-Image Generation",
+  "authors": [
+    "Aditya Ramesh",
+    "Mikhail Pavlov",
+    "Gabriel Goh",
+    "Scott Gray",
+    "Chelsea Voss",
+    "Alec Radford",
+    "Mark Chen",
+    "Ilya Sutskever"
+  ],
+  "year": 2021,
+  "categories": [
+    "cs.CV",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2102.12092",
+  "pageUrl": "https://arxiv.org/abs/2102.12092",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Text-to-image generation has traditionally focused on finding better modeling assumptions for training on a fixed dataset. These assumptions might involve complex architectures, auxiliary losses, or side information such as object part labels or segmentation masks supplied during training. We describe a simple approach for this task based on a transformer that autoregressively models the text and image tokens as a single stream of data. With sufficient data and scale, our approach is competitive with previous domain-specific models when evaluated in a zero-shot fashion.",
+  "content": {
+    "kind": "abstract",
+    "hook": "An avocado armchair: the first DALL-E",
+    "whyItMatters": "DALL-E showed a Transformer can draw images from text descriptions.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
