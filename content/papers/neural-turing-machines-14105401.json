@@ -1,0 +1,41 @@
+{
+  "id": "neural-turing-machines-14105401",
+  "arxivId": "1410.5401",
+  "title": "Neural Turing Machines",
+  "authors": [
+    "Alex Graves",
+    "Greg Wayne",
+    "Ivo Danihelka"
+  ],
+  "year": 2014,
+  "categories": [
+    "cs.NE"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1410.5401",
+  "pageUrl": "https://arxiv.org/abs/1410.5401",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We extend the capabilities of neural networks by coupling them to external memory resources, which they can interact with by attentional processes. The combined system is analogous to a Turing Machine or Von Neumann architecture but is differentiable end-to-end, allowing it to be efficiently trained with gradient descent. Preliminary results demonstrate that Neural Turing Machines can infer simple algorithms such as copying, sorting, and associative recall from input and output examples.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A neural network with a memory it can read and write",
+    "whyItMatters": "Neural Turing Machines explored networks that learn simple algorithms.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
