@@ -1,0 +1,45 @@
+{
+  "id": "pixel-recurrent-neural-networks-160106759",
+  "arxivId": "1601.06759",
+  "title": "Pixel Recurrent Neural Networks",
+  "authors": [
+    "Aaron van den Oord",
+    "Nal Kalchbrenner",
+    "Koray Kavukcuoglu"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.CV",
+    "cs.LG",
+    "cs.NE"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1601.06759",
+  "pageUrl": "https://arxiv.org/abs/1601.06759",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Modeling the distribution of natural images is a landmark problem in unsupervised learning. This task requires an image model that is at once expressive, tractable and scalable. We present a deep neural network that sequentially predicts the pixels in an image along the two spatial dimensions. Our method models the discrete probability of the raw pixel values and encodes the complete set of dependencies in the image. Architectural novelties include fast two-dimensional recurrent layers and an effective use of residual connections in deep recurrent networks. We achieve log-likelihood scores on natural images that are considerably better than the previous state of the art. Our main results also provide benchmarks on the diverse ImageNet dataset. Samples generated from the model appear crisp, varied and globally coherent.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Generate an image one pixel at a time",
+    "whyItMatters": "PixelRNN showed autoregressive models can generate sharp images, the idea behind image tokens.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "machine learning",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
