@@ -1,0 +1,54 @@
+{
+  "id": "photorealistic-text-to-image-diffusion-220511487",
+  "arxivId": "2205.11487",
+  "title": "Photorealistic Text-to-Image Diffusion Models with Deep Language Understanding",
+  "authors": [
+    "Chitwan Saharia",
+    "William Chan",
+    "Saurabh Saxena",
+    "Lala Li",
+    "Jay Whang",
+    "Emily Denton",
+    "Seyed Kamyar Seyed Ghasemipour",
+    "Burcu Karagol Ayan",
+    "S. Sara Mahdavi",
+    "Rapha Gontijo Lopes",
+    "Tim Salimans",
+    "Jonathan Ho",
+    "David J Fleet",
+    "Mohammad Norouzi"
+  ],
+  "year": 2022,
+  "categories": [
+    "cs.CV",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2205.11487",
+  "pageUrl": "https://arxiv.org/abs/2205.11487",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present Imagen, a text-to-image diffusion model with an unprecedented degree of photorealism and a deep level of language understanding. Imagen builds on the power of large transformer language models in understanding text and hinges on the strength of diffusion models in high-fidelity image generation. Our key discovery is that generic large language models (e.g. T5), pretrained on text-only corpora, are surprisingly effective at encoding text for image synthesis: increasing the size of the language model in Imagen boosts both sample fidelity and image-text alignment much more than increasing the size of the image diffusion model. Imagen achieves a new state-of-the-art FID score of 7.27 on the COCO dataset, without ever training on COCO, and human raters find Imagen samples to be on par with the COCO data itself in image-text alignment. To assess text-to-image models in greater depth, we introduce DrawBench, a comprehensive and challenging benchmark for text-to-image models. With DrawBench, we compare Imagen with recent methods including VQ-GAN+CLIP, Latent Diffusion Models, and DALL-E 2, and find that human raters prefer Imagen over other models in side-by-side comparisons, both in terms of sample quality and image-text alignment. See https://imagen.research.google/ for an overview of the results.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Google's answer to DALL-E 2",
+    "whyItMatters": "Imagen showed a strong language model matters more than a bigger image model.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
