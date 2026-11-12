@@ -1,0 +1,44 @@
+{
+  "id": "hyperband-a-novel-bandit-based-160306560",
+  "arxivId": "1603.06560",
+  "title": "Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization",
+  "authors": [
+    "Lisha Li",
+    "Kevin Jamieson",
+    "Giulia DeSalvo",
+    "Afshin Rostamizadeh",
+    "Ameet Talwalkar"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1603.06560",
+  "pageUrl": "https://arxiv.org/abs/1603.06560",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Performance of machine learning algorithms depends critically on identifying a good set of hyperparameters. While recent approaches use Bayesian optimization to adaptively select configurations, we focus on speeding up random search through adaptive resource allocation and early-stopping. We formulate hyperparameter optimization as a pure-exploration non-stochastic infinite-armed bandit problem where a predefined resource like iterations, data samples, or features is allocated to randomly sampled configurations. We introduce a novel algorithm, Hyperband, for this framework and analyze its theoretical properties, providing several desirable guarantees. Furthermore, we compare Hyperband with popular Bayesian optimization methods on a suite of hyperparameter optimization problems. We observe that Hyperband can provide over an order-of-magnitude speedup over our competitor set on a variety of deep-learning and kernel-based learning problems.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Tune hyperparameters by quickly killing bad runs",
+    "whyItMatters": "Hyperband is a simple, fast method used in many tuning libraries.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
