@@ -1,0 +1,54 @@
+{
+  "id": "rethinking-attention-with-performers-200914794",
+  "arxivId": "2009.14794",
+  "title": "Rethinking Attention with Performers",
+  "authors": [
+    "Krzysztof Choromanski",
+    "Valerii Likhosherstov",
+    "David Dohan",
+    "Xingyou Song",
+    "Andreea Gane",
+    "Tamas Sarlos",
+    "Peter Hawkins",
+    "Jared Davis",
+    "Afroz Mohiuddin",
+    "Lukasz Kaiser",
+    "David Belanger",
+    "Lucy Colwell",
+    "Adrian Weller"
+  ],
+  "year": 2020,
+  "categories": [
+    "cs.LG",
+    "cs.CL",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2009.14794",
+  "pageUrl": "https://arxiv.org/abs/2009.14794",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We introduce Performers, Transformer architectures which can estimate regular (softmax) full-rank-attention Transformers with provable accuracy, but using only linear (as opposed to quadratic) space and time complexity, without relying on any priors such as sparsity or low-rankness. To approximate softmax attention-kernels, Performers use a novel Fast Attention Via positive Orthogonal Random features approach (FAVOR+), which may be of independent interest for scalable kernel methods. FAVOR+ can be also used to efficiently model kernelizable attention mechanisms beyond softmax. This representational power is crucial to accurately compare softmax with other kernels for the first time on large-scale tasks, beyond the reach of regular Transformers, and investigate optimal attention-kernels. Performers are linear architectures fully compatible with regular Transformers and with strong theoretical guarantees: unbiased or nearly-unbiased estimation of the attention matrix, uniform convergence and low estimation variance. We tested Performers on a rich set of tasks stretching from pixel-prediction through text models to protein sequence modeling. We demonstrate competitive results with other examined efficient sparse and dense attention methods, showcasing effectiveness of the novel attention-learning paradigm leveraged by Performers.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Attention that scales linearly, not quadratically",
+    "whyItMatters": "Performers approximate attention to handle very long sequences.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "nlp"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
