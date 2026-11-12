@@ -1,0 +1,50 @@
+{
+  "id": "caffe-convolutional-architecture-for-fast-14085093",
+  "arxivId": "1408.5093",
+  "title": "Caffe: Convolutional Architecture for Fast Feature Embedding",
+  "authors": [
+    "Yangqing Jia",
+    "Evan Shelhamer",
+    "Jeff Donahue",
+    "Sergey Karayev",
+    "Jonathan Long",
+    "Ross Girshick",
+    "Sergio Guadarrama",
+    "Trevor Darrell"
+  ],
+  "year": 2014,
+  "categories": [
+    "cs.CV",
+    "cs.LG",
+    "cs.NE"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1408.5093",
+  "pageUrl": "https://arxiv.org/abs/1408.5093",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Caffe provides multimedia scientists and practitioners with a clean and modifiable framework for state-of-the-art deep learning algorithms and a collection of reference models. The framework is a BSD-licensed C++ library with Python and MATLAB bindings for training and deploying general-purpose convolutional neural networks and other deep models efficiently on commodity architectures. Caffe fits industry and internet-scale media needs by CUDA GPU computation, processing over 40 million images a day on a single K40 or Titan GPU ($\\approx$ 2.5 ms per image). By separating model representation from actual implementation, Caffe allows experimentation and seamless switching among platforms for ease of development and deployment from prototyping machines to cloud environments. Caffe is maintained and developed by the Berkeley Vision and Learning Center (BVLC) with the help of an active community of contributors on GitHub. It powers ongoing research projects, large-scale industrial applications, and startup prototypes in vision, speech, and multimedia.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The framework that powered early deep learning",
+    "whyItMatters": "Caffe made training CNNs fast and reproducible before TensorFlow.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "machine learning",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
