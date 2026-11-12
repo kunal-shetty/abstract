@@ -1,0 +1,279 @@
+{
+  "id": "bitcoin",
+  "title": "Bitcoin: A Peer-to-Peer Electronic Cash System",
+  "authors": [
+    "Satoshi Nakamoto"
+  ],
+  "year": 2008,
+  "venue": "Whitepaper",
+  "categories": [
+    "cs.CR",
+    "cs.DC"
+  ],
+  "topic": "security-crypto",
+  "license": "bitcoin.org distribution (link only)",
+  "pdfUrl": "https://bitcoin.org/bitcoin.pdf",
+  "pageUrl": "https://bitcoin.org/en/bitcoin-paper",
+  "codeUrl": "https://github.com/bitcoin/bitcoin",
+  "bucket": "classic",
+  "trendScore": 0.85,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "A 9-page paper by an unknown author created a new kind of money",
+    "whyItMatters": "It solved double-spending without a bank, and introduced the blockchain behind every cryptocurrency.",
+    "heroStat": {
+      "value": "9 pages",
+      "label": "anonymous author, still unidentified"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Digital money is just data, so what stops you from spending the same coin twice? Normally a trusted middleman like a bank keeps the ledger. Nakamoto wanted payments between two people with no middleman.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Alice has 1 coin",
+            "Pays Bob",
+            "Pays Carol with the same coin",
+            "Who decides which is valid?"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Publish every transaction to everyone, and let the network agree on one history by chaining blocks together with proof-of-work. Rewriting history would require out-computing all honest nodes combined.",
+        "visual": {
+          "kind": "stat",
+          "value": "Longest chain",
+          "label": "= the chain with the most proof-of-work, accepted as truth"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Nodes gather transactions into a block and search for a number that makes the block's hash start with enough zero bits. The first to find it broadcasts the block; others build on it. Each block includes the previous block's hash.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  B1[Block 1: prev hash, txs, nonce] --> B2[Block 2: hash of 1, txs, nonce]\n  B2 --> B3[Block 3: hash of 2, txs, nonce]\n  B3 --> B4[New block being mined]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "The paper calculates how fast an attacker's chances fall as blocks pile up. With 10% of the computing power, waiting 5 blocks drops the attacker's success probability below 0.1%.",
+        "visual": {
+          "kind": "stat",
+          "value": "z = 5",
+          "label": "blocks to get below 0.1% risk when the attacker has q = 0.1"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "Bitcoin launched in January 2009. Its design started a whole field: Ethereum, smart contracts, and research on consensus, cryptographic proofs and digital money, plus debates about energy use.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Whitepaper (2008)",
+            "Bitcoin network (2009)",
+            "Ethereum (2015)",
+            "Proof-of-stake designs",
+            "Central bank digital currency research"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart TD\n  T[New transactions broadcast to all nodes] --> C[Each node collects them into a block]\n  C --> P[Proof-of-work: find nonce so block hash has enough leading zero bits]\n  P --> BR[Broadcast found block]\n  BR --> V{Others verify: all txs valid, not already spent?}\n  V -- yes --> A[Accept: use its hash as prev hash for next block]\n  V -- no --> R[Reject]\n  A --> L[Nodes always treat the longest chain as correct]",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Hash functions",
+        "explainer": "A hash like SHA-256 turns any data into a fixed-length fingerprint. Change one bit of input and the output changes completely, and you can't work backwards from a hash to the input."
+      },
+      {
+        "name": "Digital signatures",
+        "explainer": "You sign data with a private key, and anyone can check the signature with your public key. In Bitcoin, owning coins means holding the private key that can sign them over to someone else."
+      }
+    ],
+    "tags": [
+      "blockchain",
+      "cryptography",
+      "consensus",
+      "proof-of-work"
+    ],
+    "askedInInterviews": false,
+    "usedIn": [
+      "Bitcoin",
+      "Most proof-of-work cryptocurrencies"
+    ],
+    "buildThis": {
+      "idea": "Build a toy blockchain in Python with proof-of-work and watch mining slow down as difficulty rises.",
+      "repo": "https://github.com/bitcoin/bitcoin"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Online commerce relied almost exclusively on financial institutions acting as trusted third parties to process payments. The paper argues this trust-based model has weaknesses: completely non-reversible transactions aren't really possible, mediation raises costs, and merchants must collect more customer information than they otherwise would.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "What is needed, the paper says, is an electronic payment system based on cryptographic proof instead of trust, letting two willing parties transact directly. The central problem is double-spending: without a central authority, the payee can't easily check that the owner didn't already spend the same coin.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              },
+              {
+                "section": "§2 Transactions"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "An electronic coin is defined as a chain of digital signatures. Each owner transfers it by digitally signing a hash of the previous transaction and the public key of the next owner. A payee can verify the chain of ownership, but signatures alone can't prove that the coin wasn't spent twice.",
+            "sources": [
+              {
+                "section": "§2 Transactions"
+              }
+            ]
+          },
+          {
+            "text": "The solution starts with a timestamp server: take a hash of a block of items and publish it widely. Each timestamp includes the previous timestamp in its hash, forming a chain where each new timestamp reinforces the ones before it.",
+            "sources": [
+              {
+                "section": "§3 Timestamp Server"
+              }
+            ]
+          },
+          {
+            "text": "To build this in a peer-to-peer way, the paper uses proof-of-work similar to Hashcash: scan for a nonce value that makes the block's SHA-256 hash begin with a required number of zero bits. Once the work is spent, the block can't be changed without redoing it, and redoing it for every later block as well. Proof-of-work also decides majority as one CPU, one vote, so the longest chain represents the majority decision.",
+            "sources": [
+              {
+                "section": "§4 Proof-of-Work"
+              }
+            ]
+          },
+          {
+            "text": "The network runs in steps: new transactions are broadcast to all nodes; each node collects them into a block and works on finding the proof-of-work; when a node finds it, it broadcasts the block; nodes accept the block only if all transactions are valid and not already spent; and they show acceptance by working on the next block using its hash. Difficulty adjusts to target an average number of blocks per hour.",
+            "sources": [
+              {
+                "section": "§5 Network"
+              },
+              {
+                "section": "§4 Proof-of-Work"
+              }
+            ]
+          },
+          {
+            "text": "Incentives keep nodes honest. The first transaction in a block creates new coins owned by the block's creator, and transaction fees can replace this once a set number of coins is in circulation. A greedy attacker with lots of CPU power should find it more profitable to play by the rules than to undermine the system that gives value to their own wealth.",
+            "sources": [
+              {
+                "section": "§6 Incentive"
+              }
+            ]
+          },
+          {
+            "text": "Nodes always consider the longest chain to be the correct one and keep working on extending it. If two nodes broadcast different versions of the next block at the same time, some nodes work on one and some on the other. The tie breaks when the next proof-of-work is found and one branch becomes longer; nodes on the other branch then switch to it.",
+            "sources": [
+              {
+                "section": "§5 Network"
+              }
+            ]
+          },
+          {
+            "text": "Rather than handling every cent separately, transactions have multiple inputs and outputs. Usually there is a single input from a larger previous transaction, or several inputs combining smaller amounts, and at most two outputs: one for the payment and one returning change to the sender.",
+            "sources": [
+              {
+                "section": "§9 Combining and Splitting Value"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper models a race between the honest chain and an attacker chain as a gambler's ruin problem. If p is the honest nodes' share of power and q the attacker's, the chance the attacker ever catches up from z blocks behind is 1 when p ≤ q, and (q/p)^z when p > q. That probability falls exponentially with z, so waiting for more blocks makes payments safer.",
+            "sources": [
+              {
+                "section": "§11 Calculations"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Results",
+        "paragraphs": [
+          {
+            "text": "The paper includes a short C program to compute the attacker's success probability and tables of results. Solving for probabilities below 0.1%, an attacker with q = 0.1 needs the recipient to wait z = 5 blocks, while q = 0.3 requires z = 24.",
+            "sources": [
+              {
+                "section": "§11 Calculations"
+              }
+            ]
+          },
+          {
+            "text": "Other parts of the design keep it practical. Spent transactions can be pruned using a Merkle tree so that only the root is kept in the block header. A block header without transactions is about 80 bytes; with a block every 10 minutes that's about 4.2 MB per year. Simplified payment verification lets users check a payment with just the block headers and a Merkle branch.",
+            "sources": [
+              {
+                "section": "§7 Reclaiming Disk Space"
+              },
+              {
+                "section": "§8 Simplified Payment Verification"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Security assumes honest nodes control more CPU power than any cooperating group of attackers. Simplified payment verification is weaker: it can be fooled by an attacker who overpowers the network. Privacy is limited, since all transactions are public; the paper suggests a new key pair for every transaction but admits linking is still sometimes possible.",
+            "sources": [
+              {
+                "section": "§8 Simplified Payment Verification"
+              },
+              {
+                "section": "§10 Privacy"
+              }
+            ]
+          },
+          {
+            "text": "The conclusion stresses the network's unstructured simplicity: nodes work all at once with little coordination, don't need to be identified, and can leave and rejoin at will, accepting the longest proof-of-work chain as proof of what happened while they were gone. The flip side is that users must wait for several blocks before treating a payment as final.",
+            "sources": [
+              {
+                "section": "§12 Conclusion"
+              },
+              {
+                "section": "§11 Calculations"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "Later research measured attacks the paper didn't model, such as selfish mining, and studied energy cost and throughput limits. Ethereum added general-purpose smart contracts, and many newer systems replace proof-of-work with proof-of-stake.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
