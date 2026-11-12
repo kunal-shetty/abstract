@@ -1,0 +1,43 @@
+{
+  "id": "glow-generative-flow-with-invertible-180703039",
+  "arxivId": "1807.03039",
+  "title": "Glow: Generative Flow with Invertible 1x1 Convolutions",
+  "authors": [
+    "Diederik P. Kingma",
+    "Prafulla Dhariwal"
+  ],
+  "year": 2018,
+  "categories": [
+    "stat.ML",
+    "cs.AI",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1807.03039",
+  "pageUrl": "https://arxiv.org/abs/1807.03039",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Flow-based generative models (Dinh et al., 2014) are conceptually attractive due to tractability of the exact log-likelihood, tractability of exact latent-variable inference, and parallelizability of both training and synthesis. In this paper we propose Glow, a simple type of generative flow using an invertible 1x1 convolution. Using our method we demonstrate a significant improvement in log-likelihood on standard benchmarks. Perhaps most strikingly, we demonstrate that a generative model optimized towards the plain log-likelihood objective is capable of efficient realistic-looking synthesis and manipulation of large images. The code for our model is available at https://github.com/openai/glow",
+  "content": {
+    "kind": "abstract",
+    "hook": "Invertible networks that generate realistic faces",
+    "whyItMatters": "Glow showed flow models can produce high-quality images with exact likelihoods.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
