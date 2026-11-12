@@ -1,0 +1,44 @@
+{
+  "id": "reformer-the-efficient-transformer-200104451",
+  "arxivId": "2001.04451",
+  "title": "Reformer: The Efficient Transformer",
+  "authors": [
+    "Nikita Kitaev",
+    "Łukasz Kaiser",
+    "Anselm Levskaya"
+  ],
+  "year": 2020,
+  "categories": [
+    "cs.LG",
+    "cs.CL",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2001.04451",
+  "pageUrl": "https://arxiv.org/abs/2001.04451",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Large Transformer models routinely achieve state-of-the-art results on a number of tasks but training these models can be prohibitively costly, especially on long sequences. We introduce two techniques to improve the efficiency of Transformers. For one, we replace dot-product attention by one that uses locality-sensitive hashing, changing its complexity from O($L^2$) to O($L\\log L$), where $L$ is the length of the sequence. Furthermore, we use reversible residual layers instead of the standard residuals, which allows storing activations only once in the training process instead of $N$ times, where $N$ is the number of layers. The resulting model, the Reformer, performs on par with Transformer models while being much more memory-efficient and much faster on long sequences.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Transformers on a memory diet",
+    "whyItMatters": "Reformer used hashing and reversible layers to cut memory use.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "nlp"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
