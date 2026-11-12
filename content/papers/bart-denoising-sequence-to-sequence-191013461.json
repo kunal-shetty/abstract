@@ -1,0 +1,49 @@
+{
+  "id": "bart-denoising-sequence-to-sequence-191013461",
+  "arxivId": "1910.13461",
+  "title": "BART: Denoising Sequence-to-Sequence Pre-training for Natural Language Generation, Translation, and Comprehension",
+  "authors": [
+    "Mike Lewis",
+    "Yinhan Liu",
+    "Naman Goyal",
+    "Marjan Ghazvininejad",
+    "Abdelrahman Mohamed",
+    "Omer Levy",
+    "Ves Stoyanov",
+    "Luke Zettlemoyer"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.CL",
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1910.13461",
+  "pageUrl": "https://arxiv.org/abs/1910.13461",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present BART, a denoising autoencoder for pretraining sequence-to-sequence models. BART is trained by (1) corrupting text with an arbitrary noising function, and (2) learning a model to reconstruct the original text. It uses a standard Tranformer-based neural machine translation architecture which, despite its simplicity, can be seen as generalizing BERT (due to the bidirectional encoder), GPT (with the left-to-right decoder), and many other more recent pretraining schemes. We evaluate a number of noising approaches, finding the best performance by both randomly shuffling the order of the original sentences and using a novel in-filling scheme, where spans of text are replaced with a single mask token. BART is particularly effective when fine tuned for text generation but also works well for comprehension tasks. It matches the performance of RoBERTa with comparable training resources on GLUE and SQuAD, achieves new state-of-the-art results on a range of abstractive dialogue, question answering, and summarization tasks, with gains of up to 6 ROUGE. BART also provides a 1.1 BLEU increase over a back-translation system for machine translation, with only target language pretraining. We also report ablation experiments that replicate other pretraining schemes within the BART framework, to better measure which factors most influence end-task performance.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Corrupt the text, then learn to rebuild it",
+    "whyItMatters": "BART is a strong model for summarisation and the generator used in RAG.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
