@@ -1,0 +1,46 @@
+{
+  "id": "density-estimation-using-real-nvp-160508803",
+  "arxivId": "1605.08803",
+  "title": "Density estimation using Real NVP",
+  "authors": [
+    "Laurent Dinh",
+    "Jascha Sohl-Dickstein",
+    "Samy Bengio"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.NE",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1605.08803",
+  "pageUrl": "https://arxiv.org/abs/1605.08803",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Unsupervised learning of probabilistic models is a central yet challenging problem in machine learning. Specifically, designing models with tractable learning, sampling, inference and evaluation is crucial in solving this task. We extend the space of such models using real-valued non-volume preserving (real NVP) transformations, a set of powerful invertible and learnable transformations, resulting in an unsupervised learning algorithm with exact log-likelihood computation, exact sampling, exact inference of latent variables, and an interpretable latent space. We demonstrate its ability to model natural images on four datasets through sampling, log-likelihood evaluation and latent variable manipulations.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A generative model you can run backwards",
+    "whyItMatters": "Real NVP made exact likelihoods and exact sampling possible with invertible networks.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
