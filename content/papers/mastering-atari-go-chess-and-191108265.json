@@ -1,0 +1,51 @@
+{
+  "id": "mastering-atari-go-chess-and-191108265",
+  "arxivId": "1911.08265",
+  "title": "Mastering Atari, Go, Chess and Shogi by Planning with a Learned Model",
+  "authors": [
+    "Julian Schrittwieser",
+    "Ioannis Antonoglou",
+    "Thomas Hubert",
+    "Karen Simonyan",
+    "Laurent Sifre",
+    "Simon Schmitt",
+    "Arthur Guez",
+    "Edward Lockhart",
+    "Demis Hassabis",
+    "Thore Graepel",
+    "Timothy Lillicrap",
+    "David Silver"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1911.08265",
+  "pageUrl": "https://arxiv.org/abs/1911.08265",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Constructing agents with planning capabilities has long been one of the main challenges in the pursuit of artificial intelligence. Tree-based planning methods have enjoyed huge success in challenging domains, such as chess and Go, where a perfect simulator is available. However, in real-world problems the dynamics governing the environment are often complex and unknown. In this work we present the MuZero algorithm which, by combining a tree-based search with a learned model, achieves superhuman performance in a range of challenging and visually complex domains, without any knowledge of their underlying dynamics. MuZero learns a model that, when applied iteratively, predicts the quantities most directly relevant to planning: the reward, the action-selection policy, and the value function. When evaluated on 57 different Atari games - the canonical video game environment for testing AI techniques, in which model-based planning approaches have historically struggled - our new algorithm achieved a new state of the art. When evaluated on Go, chess and shogi, without any knowledge of the game rules, MuZero matched the superhuman performance of the AlphaZero algorithm that was supplied with the game rules.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Mastering games without being told the rules",
+    "whyItMatters": "MuZero plans with a learned model, extending AlphaZero to Atari.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
