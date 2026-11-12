@@ -1,0 +1,44 @@
+{
+  "id": "feature-pyramid-networks-for-object-161203144",
+  "arxivId": "1612.03144",
+  "title": "Feature Pyramid Networks for Object Detection",
+  "authors": [
+    "Tsung-Yi Lin",
+    "Piotr Dollár",
+    "Ross Girshick",
+    "Kaiming He",
+    "Bharath Hariharan",
+    "Serge Belongie"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1612.03144",
+  "pageUrl": "https://arxiv.org/abs/1612.03144",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Feature pyramids are a basic component in recognition systems for detecting objects at different scales. But recent deep learning object detectors have avoided pyramid representations, in part because they are compute and memory intensive. In this paper, we exploit the inherent multi-scale, pyramidal hierarchy of deep convolutional networks to construct feature pyramids with marginal extra cost. A top-down architecture with lateral connections is developed for building high-level semantic feature maps at all scales. This architecture, called a Feature Pyramid Network (FPN), shows significant improvement as a generic feature extractor in several applications. Using FPN in a basic Faster R-CNN system, our method achieves state-of-the-art single-model results on the COCO detection benchmark without bells and whistles, surpassing all existing single-model entries including those from the COCO 2016 challenge winners. In addition, our method can run at 5 FPS on a GPU and thus is a practical and accurate solution to multi-scale object detection. Code will be made publicly available.",
+  "content": {
+    "kind": "abstract",
+    "hook": "See small objects by looking at many scales at once",
+    "whyItMatters": "Feature pyramids are now a standard part of nearly every detector.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
