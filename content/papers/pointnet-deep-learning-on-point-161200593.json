@@ -1,0 +1,42 @@
+{
+  "id": "pointnet-deep-learning-on-point-161200593",
+  "arxivId": "1612.00593",
+  "title": "PointNet: Deep Learning on Point Sets for 3D Classification and Segmentation",
+  "authors": [
+    "Charles R. Qi",
+    "Hao Su",
+    "Kaichun Mo",
+    "Leonidas J. Guibas"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1612.00593",
+  "pageUrl": "https://arxiv.org/abs/1612.00593",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Point cloud is an important type of geometric data structure. Due to its irregular format, most researchers transform such data to regular 3D voxel grids or collections of images. This, however, renders data unnecessarily voluminous and causes issues. In this paper, we design a novel type of neural network that directly consumes point clouds and well respects the permutation invariance of points in the input. Our network, named PointNet, provides a unified architecture for applications ranging from object classification, part segmentation, to scene semantic parsing. Though simple, PointNet is highly efficient and effective. Empirically, it shows strong performance on par or even better than state of the art. Theoretically, we provide analysis towards understanding of what the network has learnt and why the network is robust with respect to input perturbation and corruption.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Deep learning for 3D points, not pixels",
+    "whyItMatters": "PointNet lets networks read raw LiDAR data, key for robots and self-driving cars.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
