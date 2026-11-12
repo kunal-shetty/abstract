@@ -1,0 +1,40 @@
+{
+  "id": "visualizing-and-understanding-convolutional-networks-13112901",
+  "arxivId": "1311.2901",
+  "title": "Visualizing and Understanding Convolutional Networks",
+  "authors": [
+    "Matthew D Zeiler",
+    "Rob Fergus"
+  ],
+  "year": 2013,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1311.2901",
+  "pageUrl": "https://arxiv.org/abs/1311.2901",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Large Convolutional Network models have recently demonstrated impressive classification performance on the ImageNet benchmark. However there is no clear understanding of why they perform so well, or how they might be improved. In this paper we address both issues. We introduce a novel visualization technique that gives insight into the function of intermediate feature layers and the operation of the classifier. We also perform an ablation study to discover the performance contribution from different model layers. This enables us to find model architectures that outperform Krizhevsky \\etal on the ImageNet classification benchmark. We show our ImageNet model generalizes well to other datasets: when the softmax classifier is retrained, it convincingly beats the current state-of-the-art results on Caltech-101 and Caltech-256 datasets.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Finally seeing what a neural network sees",
+    "whyItMatters": "It opened up the black box by showing what each layer of a CNN responds to.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
