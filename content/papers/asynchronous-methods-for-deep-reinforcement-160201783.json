@@ -1,0 +1,46 @@
+{
+  "id": "asynchronous-methods-for-deep-reinforcement-160201783",
+  "arxivId": "1602.01783",
+  "title": "Asynchronous Methods for Deep Reinforcement Learning",
+  "authors": [
+    "Volodymyr Mnih",
+    "Adrià Puigdomènech Badia",
+    "Mehdi Mirza",
+    "Alex Graves",
+    "Timothy P. Lillicrap",
+    "Tim Harley",
+    "David Silver",
+    "Koray Kavukcuoglu"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1602.01783",
+  "pageUrl": "https://arxiv.org/abs/1602.01783",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We propose a conceptually simple and lightweight framework for deep reinforcement learning that uses asynchronous gradient descent for optimization of deep neural network controllers. We present asynchronous variants of four standard reinforcement learning algorithms and show that parallel actor-learners have a stabilizing effect on training allowing all four methods to successfully train neural network controllers. The best performing method, an asynchronous variant of actor-critic, surpasses the current state-of-the-art on the Atari domain while training for half the time on a single multi-core CPU instead of a GPU. Furthermore, we show that asynchronous actor-critic succeeds on a wide variety of continuous motor control problems as well as on a new task of navigating random 3D mazes using a visual input.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Train RL agents in parallel on a plain CPU",
+    "whyItMatters": "A3C made deep RL faster and cheaper with parallel actors.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
