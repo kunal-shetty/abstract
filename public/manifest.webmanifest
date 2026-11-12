@@ -1,6 +1,6 @@
 {
-  "name": "PaperScroll",
-  "short_name": "PaperScroll",
+  "name": "Abstract",
+  "short_name": "Abstract",
   "description": "CS research papers, explained in 60 seconds.",
   "start_url": "/",
   "display": "standalone",
