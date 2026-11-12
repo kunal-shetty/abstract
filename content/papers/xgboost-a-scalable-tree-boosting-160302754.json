@@ -1,0 +1,40 @@
+{
+  "id": "xgboost-a-scalable-tree-boosting-160302754",
+  "arxivId": "1603.02754",
+  "title": "XGBoost: A Scalable Tree Boosting System",
+  "authors": [
+    "Tianqi Chen",
+    "Carlos Guestrin"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1603.02754",
+  "pageUrl": "https://arxiv.org/abs/1603.02754",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Tree boosting is a highly effective and widely used machine learning method. In this paper, we describe a scalable end-to-end tree boosting system called XGBoost, which is used widely by data scientists to achieve state-of-the-art results on many machine learning challenges. We propose a novel sparsity-aware algorithm for sparse data and weighted quantile sketch for approximate tree learning. More importantly, we provide insights on cache access patterns, data compression and sharding to build a scalable tree boosting system. By combining these insights, XGBoost scales beyond billions of examples using far fewer resources than existing systems.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The algorithm that wins Kaggle competitions",
+    "whyItMatters": "XGBoost is still the top choice for tabular data in industry.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
