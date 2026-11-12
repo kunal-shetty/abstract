@@ -1,0 +1,41 @@
+{
+  "id": "energy-and-policy-considerations-for-190602243",
+  "arxivId": "1906.02243",
+  "title": "Energy and Policy Considerations for Deep Learning in NLP",
+  "authors": [
+    "Emma Strubell",
+    "Ananya Ganesh",
+    "Andrew McCallum"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.CL"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1906.02243",
+  "pageUrl": "https://arxiv.org/abs/1906.02243",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Recent progress in hardware and methodology for training neural networks has ushered in a new generation of large networks trained on abundant data. These models have obtained notable gains in accuracy across many NLP tasks. However, these accuracy improvements depend on the availability of exceptionally large computational resources that necessitate similarly substantial energy consumption. As a result these models are costly to train and develop, both financially, due to the cost of hardware and electricity or cloud compute time, and environmentally, due to the carbon footprint required to fuel modern tensor processing hardware. In this paper we bring this issue to the attention of NLP researchers by quantifying the approximate financial and environmental costs of training a variety of recently successful neural network models for NLP. Based on these findings, we propose actionable recommendations to reduce costs and improve equity in NLP research and practice.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Training one AI model can emit as much carbon as five cars",
+    "whyItMatters": "It started the conversation about the energy cost of deep learning.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
