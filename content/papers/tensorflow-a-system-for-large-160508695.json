@@ -1,0 +1,62 @@
+{
+  "id": "tensorflow-a-system-for-large-160508695",
+  "arxivId": "1605.08695",
+  "title": "TensorFlow: A system for large-scale machine learning",
+  "authors": [
+    "Martín Abadi",
+    "Paul Barham",
+    "Jianmin Chen",
+    "Zhifeng Chen",
+    "Andy Davis",
+    "Jeffrey Dean",
+    "Matthieu Devin",
+    "Sanjay Ghemawat",
+    "Geoffrey Irving",
+    "Michael Isard",
+    "Manjunath Kudlur",
+    "Josh Levenberg",
+    "Rajat Monga",
+    "Sherry Moore",
+    "Derek G. Murray",
+    "Benoit Steiner",
+    "Paul Tucker",
+    "Vijay Vasudevan",
+    "Pete Warden",
+    "Martin Wicke",
+    "Yuan Yu",
+    "Xiaoqiang Zheng"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.DC",
+    "cs.AI"
+  ],
+  "topic": "systems",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1605.08695",
+  "pageUrl": "https://arxiv.org/abs/1605.08695",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "TensorFlow is a machine learning system that operates at large scale and in heterogeneous environments. TensorFlow uses dataflow graphs to represent computation, shared state, and the operations that mutate that state. It maps the nodes of a dataflow graph across many machines in a cluster, and within a machine across multiple computational devices, including multicore CPUs, general-purpose GPUs, and custom designed ASICs known as Tensor Processing Units (TPUs). This architecture gives flexibility to the application developer: whereas in previous \"parameter server\" designs the management of shared state is built into the system, TensorFlow enables developers to experiment with novel optimizations and training algorithms. TensorFlow supports a variety of applications, with particularly strong support for training and inference on deep neural networks. Several Google services use TensorFlow in production, we have released it as an open-source project, and it has become widely used for machine learning research. In this paper, we describe the TensorFlow dataflow model in contrast to existing systems, and demonstrate the compelling performance that TensorFlow achieves for several real-world applications.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The engine room of TensorFlow",
+    "whyItMatters": "It explains the dataflow design that lets ML run from phones to clusters.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "distributed systems",
+      "ai"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
