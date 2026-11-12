@@ -1,0 +1,54 @@
+{
+  "id": "tvm-an-automated-end-to-180204799",
+  "arxivId": "1802.04799",
+  "title": "TVM: An Automated End-to-End Optimizing Compiler for Deep Learning",
+  "authors": [
+    "Tianqi Chen",
+    "Thierry Moreau",
+    "Ziheng Jiang",
+    "Lianmin Zheng",
+    "Eddie Yan",
+    "Meghan Cowan",
+    "Haichen Shen",
+    "Leyuan Wang",
+    "Yuwei Hu",
+    "Luis Ceze",
+    "Carlos Guestrin",
+    "Arvind Krishnamurthy"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.PL"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1802.04799",
+  "pageUrl": "https://arxiv.org/abs/1802.04799",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "There is an increasing need to bring machine learning to a wide diversity of hardware devices. Current frameworks rely on vendor-specific operator libraries and optimize for a narrow range of server-class GPUs. Deploying workloads to new platforms -- such as mobile phones, embedded devices, and accelerators (e.g., FPGAs, ASICs) -- requires significant manual effort. We propose TVM, a compiler that exposes graph-level and operator-level optimizations to provide performance portability to deep learning workloads across diverse hardware back-ends. TVM solves optimization challenges specific to deep learning, such as high-level operator fusion, mapping to arbitrary hardware primitives, and memory latency hiding. It also automates optimization of low-level programs to hardware characteristics by employing a novel, learning-based cost modeling method for rapid exploration of code optimizations. Experimental results show that TVM delivers performance across hardware back-ends that are competitive with state-of-the-art, hand-tuned libraries for low-power CPU, mobile GPU, and server-class GPUs. We also demonstrate TVM's ability to target new accelerator back-ends, such as the FPGA-based generic deep learning accelerator. The system is open sourced and in production use inside several major companies.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A compiler that makes models fast on any hardware",
+    "whyItMatters": "TVM optimises deep learning for phones, GPUs and custom chips.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai",
+      "programming languages"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
