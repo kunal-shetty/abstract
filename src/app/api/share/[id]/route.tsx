@@ -62,7 +62,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             {p.authors.slice(0, 3).join(", ") + (p.authors.length > 3 ? " et al." : "")}
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 40 }}>
-            <div style={{ fontSize: 60, fontWeight: 800 }}>PaperScroll</div>
+            <div style={{ fontSize: 60, fontWeight: 800 }}>Abstract</div>
             <div style={{ fontSize: 36, opacity: 0.8 }}>{`${host}/paper/${p.id}`}</div>
           </div>
         </div>
