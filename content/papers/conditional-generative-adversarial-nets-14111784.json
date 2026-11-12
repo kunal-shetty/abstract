@@ -1,0 +1,45 @@
+{
+  "id": "conditional-generative-adversarial-nets-14111784",
+  "arxivId": "1411.1784",
+  "title": "Conditional Generative Adversarial Nets",
+  "authors": [
+    "Mehdi Mirza",
+    "Simon Osindero"
+  ],
+  "year": 2014,
+  "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.CV",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1411.1784",
+  "pageUrl": "https://arxiv.org/abs/1411.1784",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Generative Adversarial Nets [8] were recently introduced as a novel way to train generative models. In this work we introduce the conditional version of generative adversarial nets, which can be constructed by simply feeding the data, y, we wish to condition on to both the generator and discriminator. We show that this model can generate MNIST digits conditioned on class labels. We also illustrate how this model could be used to learn a multi-modal model, and provide preliminary examples of an application to image tagging in which we demonstrate how this approach can generate descriptive tags which are not part of training labels.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Tell a GAN what to draw",
+    "whyItMatters": "Conditional GANs added control over what gets generated, the first step toward prompts.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai",
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
