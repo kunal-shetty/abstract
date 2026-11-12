@@ -39,3 +39,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local content state (reports, admin edits, events)
+/content/.state/
+!.env.example
