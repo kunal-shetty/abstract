@@ -1,0 +1,44 @@
+{
+  "id": "addressing-function-approximation-error-in-180209477",
+  "arxivId": "1802.09477",
+  "title": "Addressing Function Approximation Error in Actor-Critic Methods",
+  "authors": [
+    "Scott Fujimoto",
+    "Herke van Hoof",
+    "David Meger"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.AI",
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1802.09477",
+  "pageUrl": "https://arxiv.org/abs/1802.09477",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "In value-based reinforcement learning methods such as deep Q-learning, function approximation errors are known to lead to overestimated value estimates and suboptimal policies. We show that this problem persists in an actor-critic setting and propose novel mechanisms to minimize its effects on both the actor and the critic. Our algorithm builds on Double Q-learning, by taking the minimum value between a pair of critics to limit overestimation. We draw the connection between target networks and overestimation bias, and suggest delaying policy updates to reduce per-update error and further improve performance. We evaluate our method on the suite of OpenAI gym tasks, outperforming the state of the art in every environment tested.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Fixing overestimation in actor-critic methods",
+    "whyItMatters": "TD3 is a strong, simple baseline for continuous control.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "ai",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
