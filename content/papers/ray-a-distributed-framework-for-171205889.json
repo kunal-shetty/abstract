@@ -1,0 +1,54 @@
+{
+  "id": "ray-a-distributed-framework-for-171205889",
+  "arxivId": "1712.05889",
+  "title": "Ray: A Distributed Framework for Emerging AI Applications",
+  "authors": [
+    "Philipp Moritz",
+    "Robert Nishihara",
+    "Stephanie Wang",
+    "Alexey Tumanov",
+    "Richard Liaw",
+    "Eric Liang",
+    "Melih Elibol",
+    "Zongheng Yang",
+    "William Paul",
+    "Michael I. Jordan",
+    "Ion Stoica"
+  ],
+  "year": 2017,
+  "categories": [
+    "cs.DC",
+    "cs.AI",
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "systems",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1712.05889",
+  "pageUrl": "https://arxiv.org/abs/1712.05889",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "The next generation of AI applications will continuously interact with the environment and learn from these interactions. These applications impose new and demanding systems requirements, both in terms of performance and flexibility. In this paper, we consider these requirements and present Ray---a distributed system to address them. Ray implements a unified interface that can express both task-parallel and actor-based computations, supported by a single dynamic execution engine. To meet the performance requirements, Ray employs a distributed scheduler and a distributed and fault-tolerant store to manage the system's control state. In our experiments, we demonstrate scaling beyond 1.8 million tasks per second and better performance than existing specialized systems for several challenging reinforcement learning applications.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Run ordinary Python across a whole cluster",
+    "whyItMatters": "Ray makes distributed Python simple, for RL and model serving.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "distributed systems",
+      "ai",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
