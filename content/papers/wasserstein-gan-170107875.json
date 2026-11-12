@@ -1,0 +1,42 @@
+{
+  "id": "wasserstein-gan-170107875",
+  "arxivId": "1701.07875",
+  "title": "Wasserstein GAN",
+  "authors": [
+    "Martin Arjovsky",
+    "Soumith Chintala",
+    "Léon Bottou"
+  ],
+  "year": 2017,
+  "categories": [
+    "stat.ML",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1701.07875",
+  "pageUrl": "https://arxiv.org/abs/1701.07875",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We introduce a new algorithm named WGAN, an alternative to traditional GAN training. In this new model, we show that we can improve the stability of learning, get rid of problems like mode collapse, and provide meaningful learning curves useful for debugging and hyperparameter searches. Furthermore, we show that the corresponding optimization problem is sound, and provide extensive theoretical work highlighting the deep connections to other distances between distributions.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A new distance fixed GAN training collapse",
+    "whyItMatters": "WGAN gave GANs a meaningful loss curve and much more stable training.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
