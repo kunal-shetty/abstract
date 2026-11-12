@@ -1,0 +1,300 @@
+{
+  "id": "mapreduce",
+  "title": "MapReduce: Simplified Data Processing on Large Clusters",
+  "authors": [
+    "Jeffrey Dean",
+    "Sanjay Ghemawat"
+  ],
+  "year": 2004,
+  "venue": "OSDI 2004",
+  "categories": [
+    "cs.DC"
+  ],
+  "topic": "systems",
+  "license": "USENIX (link only)",
+  "pdfUrl": "https://static.googleusercontent.com/media/research.google.com/en//archive/mapreduce-osdi04.pdf",
+  "pageUrl": "https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/",
+  "bucket": "classic",
+  "trendScore": 0.88,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Two functions let Google process the whole web on cheap PCs",
+    "whyItMatters": "MapReduce made big-data processing something any engineer could write, and inspired Hadoop and Spark.",
+    "heroStat": {
+      "value": "891 s",
+      "label": "to sort ~1 TB on about 1,800 machines in 2004"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Google ran hundreds of special-purpose jobs over huge data: crawled pages, logs, link graphs. Each job's logic was simple, but parallelising it, spreading data and surviving machine failures buried it in messy code.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Simple logic",
+            "+ parallelism",
+            "+ data distribution",
+            "+ failure handling",
+            "= complex code every time"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Make programmers write just two functions: map turns each input record into key/value pairs, and reduce merges all values for the same key. The library handles everything else.",
+        "visual": {
+          "kind": "stat",
+          "value": "map + reduce",
+          "label": "is all the programmer writes"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Input is split into chunks. Workers run map on each chunk and write results to local disk, partitioned by key. Reduce workers fetch their partition, sort by key and call reduce. A master assigns tasks and re-runs failed ones.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  I[Input splits] --> M1[Map worker]\n  I --> M2[Map worker]\n  I --> M3[Map worker]\n  M1 --> S{{Shuffle: group by key}}\n  M2 --> S\n  M3 --> S\n  S --> R1[Reduce worker]\n  S --> R2[Reduce worker]\n  R1 --> O[Output files]\n  R2 --> O"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Sorting about 1 TB took 891 seconds. Turning off backup tasks for slow 'straggler' machines made it 44% slower. Killing 200 workers mid-job only stretched it to 933 seconds.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Seconds to sort ~1 TB (lower is better)",
+          "lowerIsBetter": true,
+          "data": [
+            {
+              "label": "Normal run",
+              "value": 891,
+              "highlight": true
+            },
+            {
+              "label": "200 workers killed",
+              "value": 933
+            },
+            {
+              "label": "No backup tasks",
+              "value": 1283
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "Hadoop cloned MapReduce and started the big-data era. Spark, Flink and Beam generalised it. 'Split, process in parallel, shuffle, combine' is still how data pipelines think.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "MapReduce (2004)",
+            "Hadoop (2006)",
+            "Spark (2010s)",
+            "Beam / Dataflow",
+            "Modern data warehouses"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart TD\n  U[User program] --> MA[Master]\n  MA -- assign map tasks --> W1[Worker: map split 0..M]\n  MA -- assign reduce tasks --> W2[Worker: reduce partition 0..R]\n  IN[(Input files in GFS)] --> W1\n  W1 -- intermediate key/value pairs on local disk, R partitions --> W2\n  W2 -- sort by key, call reduce --> OUT[(Output files in GFS)]\n  MA -. pings workers, re-runs failed tasks .-> W1",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Key/value pairs",
+        "explainer": "Data stored as (key, value), like ('apple', 3). Grouping by key is the heart of MapReduce: all values sharing a key end up at the same reducer."
+      },
+      {
+        "name": "Distributed file system",
+        "explainer": "A file system spread across many machines, like Google's GFS. Big files are split into chunks, each stored on several machines so that a disk failure doesn't lose data."
+      }
+    ],
+    "tags": [
+      "distributed systems",
+      "big data",
+      "batch processing"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "Hadoop",
+      "Apache Spark",
+      "Google Cloud Dataflow"
+    ],
+    "buildThis": {
+      "idea": "Build a mini MapReduce in Python with multiprocessing and count words across all of Wikipedia's abstracts.",
+      "repo": "https://pdos.csail.mit.edu/6.824/labs/lab-mr.html"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "At Google, engineers wrote hundreds of special-purpose computations over large amounts of raw data, such as crawled documents and web request logs, to compute things like inverted indices and summaries of pages crawled per host. The computations were conceptually simple, but the input was large enough that it had to be spread over hundreds or thousands of machines.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "The issues of how to parallelise the work, distribute the data and handle failures obscured the simple original logic with large amounts of complex code. MapReduce was designed as an abstraction that lets programmers express the simple computation while the library hides parallelisation, fault tolerance, data distribution and load balancing. The authors say it was inspired by the map and reduce primitives in Lisp and other functional languages.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The user writes map, which takes an input key/value pair and produces a set of intermediate key/value pairs, and reduce, which takes one intermediate key and all values for it and merges them into a smaller set. Word count is the classic example: map emits (word, 1) for every word, and reduce sums the counts for each word.",
+            "sources": [
+              {
+                "section": "§2.1 Example"
+              }
+            ]
+          },
+          {
+            "text": "Execution works like this. The input is split into M pieces. One copy of the program becomes the master and assigns map and reduce tasks to idle workers. Map workers read their split, run map, and periodically write buffered output to local disk, partitioned into R regions by a partitioning function such as hash(key) mod R. Reduce workers read their region remotely, sort it by key, and call reduce once per unique key, appending results to an output file.",
+            "sources": [
+              {
+                "section": "§3.1 Execution Overview"
+              }
+            ]
+          },
+          {
+            "text": "Fault tolerance is built on re-execution. The master pings workers; if one stops responding, its completed and in-progress map tasks are reset and rescheduled, because their output lived on the failed machine's local disk. Completed reduce tasks don't need re-running since their output is in the global file system. The paper notes master failure was unlikely and the current implementation simply aborted the job in that case.",
+            "sources": [
+              {
+                "section": "§3.3 Fault Tolerance"
+              }
+            ]
+          },
+          {
+            "text": "Two practical ideas matter a lot. Locality: the master tries to schedule map tasks on machines that already hold a replica of the input data in GFS, saving network bandwidth. Backup tasks: near the end of a job, the master launches duplicate copies of the remaining in-progress tasks, and whichever copy finishes first wins. This fights stragglers, machines that are unusually slow, for example because of a bad disk.",
+            "sources": [
+              {
+                "section": "§3.4 Locality"
+              },
+              {
+                "section": "§3.6 Backup Tasks"
+              }
+            ]
+          },
+          {
+            "text": "Refinements include a combiner function that partially merges data on the map side before it crosses the network (useful for word count), custom partitioning functions, and the ability to skip records that deterministically crash user code.",
+            "sources": [
+              {
+                "section": "§4 Refinements"
+              }
+            ]
+          },
+          {
+            "text": "Task granularity matters. M and R are chosen to be much larger than the number of machines, which improves load balancing and speeds up recovery, since a failed worker's many small tasks can spread across the cluster. The paper says it often ran computations with M = 200,000 and R = 5,000 on 2,000 worker machines. When map and reduce are deterministic, the distributed run produces the same output as a non-faulting sequential execution, relying on atomic commits of task output.",
+            "sources": [
+              {
+                "section": "§3.5 Task Granularity"
+              },
+              {
+                "section": "§3.3 Fault Tolerance"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "map(k1, v1) → list(k2, v2) and reduce(k2, list(v2)) → list(v2). In plain words: map takes one record and can emit any number of new pairs with a possibly different kind of key, and reduce takes one of those new keys with every value collected for it and produces the final result.",
+            "sources": [
+              {
+                "section": "§2.2 Types"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Performance was measured on a cluster of approximately 1,800 machines. A grep job scanning about one terabyte (10¹⁰ 100-byte records) for a rare pattern took about 150 seconds, including roughly a minute of startup overhead.",
+            "sources": [
+              {
+                "section": "§5.1 Cluster Configuration"
+              },
+              {
+                "section": "§5.2 Grep"
+              }
+            ]
+          },
+          {
+            "text": "A sort of the same amount of data took 891 seconds with normal execution. With backup tasks disabled, it took 1,283 seconds, an increase of 44%, because a few stragglers dragged out the end of the job. When 200 of 1,746 worker processes were deliberately killed several minutes in, the job still finished in 933 seconds, only 5% longer than normal.",
+            "sources": [
+              {
+                "section": "§5.3 Sort"
+              },
+              {
+                "section": "§5.4 Effect of Backup Tasks"
+              },
+              {
+                "section": "§5.5 Machine Failures"
+              }
+            ]
+          },
+          {
+            "text": "The authors report that MapReduce was used across Google for large-scale machine learning, clustering for Google News, extracting data for popular queries, and more. Rewriting the production indexing system for web search with MapReduce made its code simpler, smaller and easier to change.",
+            "sources": [
+              {
+                "section": "§6 Experience"
+              },
+              {
+                "section": "§6.1 Large-Scale Indexing"
+              }
+            ]
+          },
+          {
+            "text": "For operability, the master runs an internal HTTP server that shows status pages: how many tasks have completed, how many are in progress, bytes of input and intermediate data, and processing rates. A counter facility lets user code count events, such as the total number of words processed, with counts aggregated at the master.",
+            "sources": [
+              {
+                "section": "§4.7 Status Information"
+              },
+              {
+                "section": "§4.9 Counters"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The model fits batch jobs that can be expressed as independent maps followed by grouped reduces. Multi-step algorithms must chain jobs, writing intermediate data to disk each time. The described implementation also treated the master as a single point of failure and simply aborted the computation if it died.",
+            "sources": [
+              {
+                "section": "§3.3 Fault Tolerance"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "Open-source Hadoop brought the design to everyone. Later systems such as Spark kept intermediate results in memory to make iterative and interactive jobs much faster, and Google's own Dataflow model unified batch and streaming processing.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
