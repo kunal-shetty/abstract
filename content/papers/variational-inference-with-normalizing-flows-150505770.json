@@ -1,0 +1,45 @@
+{
+  "id": "variational-inference-with-normalizing-flows-150505770",
+  "arxivId": "1505.05770",
+  "title": "Variational Inference with Normalizing Flows",
+  "authors": [
+    "Danilo Jimenez Rezende",
+    "Shakir Mohamed"
+  ],
+  "year": 2015,
+  "categories": [
+    "stat.ML",
+    "cs.AI",
+    "cs.LG",
+    "stat.CO",
+    "stat.ME"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1505.05770",
+  "pageUrl": "https://arxiv.org/abs/1505.05770",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "The choice of approximate posterior distribution is one of the core problems in variational inference. Most applications of variational inference employ simple families of posterior approximations in order to allow for efficient inference, focusing on mean-field or other simple structured approximations. This restriction has a significant impact on the quality of inferences made using variational methods. We introduce a new approach for specifying flexible, arbitrarily complex and scalable approximate posterior distributions. Our approximations are distributions constructed through a normalizing flow, whereby a simple initial density is transformed into a more complex one by applying a sequence of invertible transformations until a desired level of complexity is attained. We use this view of normalizing flows to develop categories of finite and infinitesimal flows and provide a unified view of approaches for constructing rich posterior approximations. We demonstrate that the theoretical advantages of having posteriors that better match the true posterior, combined with the scalability of amortized variational approaches, provides a clear improvement in performance and applicability of variational inference.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Bend a simple distribution into a complex one",
+    "whyItMatters": "Normalizing flows give flexible probability models with tractable maths.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
