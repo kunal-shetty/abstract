@@ -77,7 +77,7 @@ export function ShareSheet({ paper, onClose }: { paper: Paper; onClose: () => vo
           <button onClick={nativeShare} className="rounded-full bg-fg px-4 py-2.5 font-semibold text-bg">
             Share to story…
           </button>
-          <a href={img} download={`${paper.id}-paperscroll.png`} onClick={() => track("share", paper.id, { via: "download" })} className="rounded-full bg-card2 px-4 py-2.5 text-center">
+          <a href={img} download={`${paper.id}-abstract.png`} onClick={() => track("share", paper.id, { via: "download" })} className="rounded-full bg-card2 px-4 py-2.5 text-center">
             Download image
           </a>
           <a
