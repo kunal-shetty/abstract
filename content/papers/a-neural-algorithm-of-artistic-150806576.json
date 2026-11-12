@@ -1,0 +1,44 @@
+{
+  "id": "a-neural-algorithm-of-artistic-150806576",
+  "arxivId": "1508.06576",
+  "title": "A Neural Algorithm of Artistic Style",
+  "authors": [
+    "Leon A. Gatys",
+    "Alexander S. Ecker",
+    "Matthias Bethge"
+  ],
+  "year": 2015,
+  "categories": [
+    "cs.CV",
+    "cs.NE",
+    "q-bio.NC"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1508.06576",
+  "pageUrl": "https://arxiv.org/abs/1508.06576",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "In fine art, especially painting, humans have mastered the skill to create unique visual experiences through composing a complex interplay between the content and style of an image. Thus far the algorithmic basis of this process is unknown and there exists no artificial system with similar capabilities. However, in other key areas of visual perception such as object and face recognition near-human performance was recently demonstrated by a class of biologically inspired vision models called Deep Neural Networks. Here we introduce an artificial system based on a Deep Neural Network that creates artistic images of high perceptual quality. The system uses neural representations to separate and recombine content and style of arbitrary images, providing a neural algorithm for the creation of artistic images. Moreover, in light of the striking similarities between performance-optimised artificial neural networks and biological vision, our work offers a path forward to an algorithmic understanding of how humans create and perceive artistic imagery.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Turn any photo into a Van Gogh",
+    "whyItMatters": "Neural style transfer was a viral demo that showed networks separate content from style.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
