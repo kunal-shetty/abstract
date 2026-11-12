@@ -1,0 +1,45 @@
+{
+  "id": "deep-unsupervised-learning-using-nonequilibrium-150303585",
+  "arxivId": "1503.03585",
+  "title": "Deep Unsupervised Learning using Nonequilibrium Thermodynamics",
+  "authors": [
+    "Jascha Sohl-Dickstein",
+    "Eric A. Weiss",
+    "Niru Maheswaranathan",
+    "Surya Ganguli"
+  ],
+  "year": 2015,
+  "categories": [
+    "cs.LG",
+    "cond-mat.dis-nn",
+    "q-bio.NC",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1503.03585",
+  "pageUrl": "https://arxiv.org/abs/1503.03585",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "A central problem in machine learning involves modeling complex data-sets using highly flexible families of probability distributions in which learning, sampling, inference, and evaluation are still analytically or computationally tractable. Here, we develop an approach that simultaneously achieves both flexibility and tractability. The essential idea, inspired by non-equilibrium statistical physics, is to systematically and slowly destroy structure in a data distribution through an iterative forward diffusion process. We then learn a reverse diffusion process that restores structure in data, yielding a highly flexible and tractable generative model of the data. This approach allows us to rapidly learn, sample from, and evaluate probabilities in deep generative models with thousands of layers or time steps, as well as to compute conditional and posterior probabilities under the learned model. We additionally release an open source reference implementation of the algorithm.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The 2015 physics idea that became Stable Diffusion",
+    "whyItMatters": "This paper first proposed destroying data with noise and learning to reverse it.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
