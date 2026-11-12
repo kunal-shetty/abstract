@@ -1,0 +1,46 @@
+{
+  "id": "albert-a-lite-bert-for-190911942",
+  "arxivId": "1909.11942",
+  "title": "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations",
+  "authors": [
+    "Zhenzhong Lan",
+    "Mingda Chen",
+    "Sebastian Goodman",
+    "Kevin Gimpel",
+    "Piyush Sharma",
+    "Radu Soricut"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.CL",
+    "cs.AI"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1909.11942",
+  "pageUrl": "https://arxiv.org/abs/1909.11942",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Increasing model size when pretraining natural language representations often results in improved performance on downstream tasks. However, at some point further model increases become harder due to GPU/TPU memory limitations and longer training times. To address these problems, we present two parameter-reduction techniques to lower memory consumption and increase the training speed of BERT. Comprehensive empirical evidence shows that our proposed methods lead to models that scale much better compared to the original BERT. We also use a self-supervised loss that focuses on modeling inter-sentence coherence, and show it consistently helps downstream tasks with multi-sentence inputs. As a result, our best model establishes new state-of-the-art results on the GLUE, RACE, and \\squad benchmarks while having fewer parameters compared to BERT-large. The code and the pretrained models are available at https://github.com/google-research/ALBERT.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A BERT with 18x fewer parameters",
+    "whyItMatters": "ALBERT shares weights across layers to shrink the model dramatically.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "ai"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
