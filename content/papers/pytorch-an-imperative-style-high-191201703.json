@@ -1,0 +1,61 @@
+{
+  "id": "pytorch-an-imperative-style-high-191201703",
+  "arxivId": "1912.01703",
+  "title": "PyTorch: An Imperative Style, High-Performance Deep Learning Library",
+  "authors": [
+    "Adam Paszke",
+    "Sam Gross",
+    "Francisco Massa",
+    "Adam Lerer",
+    "James Bradbury",
+    "Gregory Chanan",
+    "Trevor Killeen",
+    "Zeming Lin",
+    "Natalia Gimelshein",
+    "Luca Antiga",
+    "Alban Desmaison",
+    "Andreas Köpf",
+    "Edward Yang",
+    "Zach DeVito",
+    "Martin Raison",
+    "Alykhan Tejani",
+    "Sasank Chilamkurthy",
+    "Benoit Steiner",
+    "Lu Fang",
+    "Junjie Bai",
+    "Soumith Chintala"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.LG",
+    "cs.MS",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1912.01703",
+  "pageUrl": "https://arxiv.org/abs/1912.01703",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Deep learning frameworks have often focused on either usability or speed, but not both. PyTorch is a machine learning library that shows that these two goals are in fact compatible: it provides an imperative and Pythonic programming style that supports code as a model, makes debugging easy and is consistent with other popular scientific computing libraries, while remaining efficient and supporting hardware accelerators such as GPUs. In this paper, we detail the principles that drove the implementation of PyTorch and how they are reflected in its architecture. We emphasize that every aspect of PyTorch is a regular Python program under the full control of its user. We also explain how the careful and pragmatic implementation of the key components of its runtime enables them to work together to achieve compelling performance. We demonstrate the efficiency of individual subsystems, as well as the overall speed of PyTorch on several common benchmarks.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Why researchers fell in love with PyTorch",
+    "whyItMatters": "PyTorch's define-by-run style made deep learning feel like normal Python.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
