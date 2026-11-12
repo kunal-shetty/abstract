@@ -1,10 +1,10 @@
 import { ImageResponse } from "next/og";
 import { getPaper } from "@/lib/db";
 import { topicMeta } from "@/lib/types";
+import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 // GET /api/share/:id → 1080×1920 story image with headline, visual and app link.
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const p = await getPaper(id);
   if (!p || p.status !== "published") return new Response("not found", { status: 404 });
   const t = topicMeta(p.topic);
-  const host = SITE.replace(/^https?:\/\//, "");
+  const host = SITE_URL.replace(/^https?:\/\//, "");
 
   return new ImageResponse(
     (
