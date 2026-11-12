@@ -1,0 +1,43 @@
+{
+  "id": "universal-language-model-fine-tuning-180106146",
+  "arxivId": "1801.06146",
+  "title": "Universal Language Model Fine-tuning for Text Classification",
+  "authors": [
+    "Jeremy Howard",
+    "Sebastian Ruder"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.CL",
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1801.06146",
+  "pageUrl": "https://arxiv.org/abs/1801.06146",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Inductive transfer learning has greatly impacted computer vision, but existing approaches in NLP still require task-specific modifications and training from scratch. We propose Universal Language Model Fine-tuning (ULMFiT), an effective transfer learning method that can be applied to any task in NLP, and introduce techniques that are key for fine-tuning a language model. Our method significantly outperforms the state-of-the-art on six text classification tasks, reducing the error by 18-24% on the majority of datasets. Furthermore, with only 100 labeled examples, it matches the performance of training from scratch on 100x more data. We open-source our pretrained models and code.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Transfer learning finally arrives in NLP",
+    "whyItMatters": "ULMFiT showed pre-train then fine-tune works for text, before BERT.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "nlp",
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
