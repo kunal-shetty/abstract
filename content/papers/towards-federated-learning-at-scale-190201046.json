@@ -1,0 +1,55 @@
+{
+  "id": "towards-federated-learning-at-scale-190201046",
+  "arxivId": "1902.01046",
+  "title": "Towards Federated Learning at Scale: System Design",
+  "authors": [
+    "Keith Bonawitz",
+    "Hubert Eichner",
+    "Wolfgang Grieskamp",
+    "Dzmitry Huba",
+    "Alex Ingerman",
+    "Vladimir Ivanov",
+    "Chloe Kiddon",
+    "Jakub Konečný",
+    "Stefano Mazzocchi",
+    "H. Brendan McMahan",
+    "Timon Van Overveldt",
+    "David Petrou",
+    "Daniel Ramage",
+    "Jason Roselander"
+  ],
+  "year": 2019,
+  "categories": [
+    "cs.LG",
+    "cs.DC",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1902.01046",
+  "pageUrl": "https://arxiv.org/abs/1902.01046",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Federated Learning is a distributed machine learning approach which enables model training on a large corpus of decentralized data. We have built a scalable production system for Federated Learning in the domain of mobile devices, based on TensorFlow. In this paper, we describe the resulting high-level design, sketch some of the challenges and their solutions, and touch upon the open problems and future directions.",
+  "content": {
+    "kind": "abstract",
+    "hook": "How Google runs federated learning on real phones",
+    "whyItMatters": "It describes the production system behind on-device learning.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "distributed systems"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
