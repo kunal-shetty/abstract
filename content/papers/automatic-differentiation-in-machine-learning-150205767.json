@@ -1,0 +1,44 @@
+{
+  "id": "automatic-differentiation-in-machine-learning-150205767",
+  "arxivId": "1502.05767",
+  "title": "Automatic differentiation in machine learning: a survey",
+  "authors": [
+    "Atilim Gunes Baydin",
+    "Barak A. Pearlmutter",
+    "Alexey Andreyevich Radul",
+    "Jeffrey Mark Siskind"
+  ],
+  "year": 2015,
+  "categories": [
+    "cs.SC",
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "algorithms-theory",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1502.05767",
+  "pageUrl": "https://arxiv.org/abs/1502.05767",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Derivatives, mostly in the form of gradients and Hessians, are ubiquitous in machine learning. Automatic differentiation (AD), also called algorithmic differentiation or simply \"autodiff\", is a family of techniques similar to but more general than backpropagation for efficiently and accurately evaluating derivatives of numeric functions expressed as computer programs. AD is a small but established field with applications in areas including computational fluid dynamics, atmospheric sciences, and engineering design optimization. Until very recently, the fields of machine learning and AD have largely been unaware of each other and, in some cases, have independently discovered each other's results. Despite its relevance, general-purpose AD has been missing from the machine learning toolbox, a situation slowly changing with its ongoing adoption under the names \"dynamic computational graphs\" and \"differentiable programming\". We survey the intersection of AD and machine learning, cover applications where AD has direct relevance, and address the main implementation techniques. By precisely defining the main differentiation techniques and their interrelationships, we aim to bring clarity to the usage of the terms \"autodiff\", \"automatic differentiation\", and \"symbolic differentiation\" as these are encountered more and more in machine learning settings.",
+  "content": {
+    "kind": "abstract",
+    "hook": "The maths trick that makes PyTorch and TensorFlow possible",
+    "whyItMatters": "Automatic differentiation computes exact gradients, the engine behind all deep learning frameworks.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
