@@ -1,0 +1,44 @@
+{
+  "id": "distilling-the-knowledge-in-a-150302531",
+  "arxivId": "1503.02531",
+  "title": "Distilling the Knowledge in a Neural Network",
+  "authors": [
+    "Geoffrey Hinton",
+    "Oriol Vinyals",
+    "Jeff Dean"
+  ],
+  "year": 2015,
+  "categories": [
+    "stat.ML",
+    "cs.LG",
+    "cs.NE"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1503.02531",
+  "pageUrl": "https://arxiv.org/abs/1503.02531",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "A very simple way to improve the performance of almost any machine learning algorithm is to train many different models on the same data and then to average their predictions. Unfortunately, making predictions using a whole ensemble of models is cumbersome and may be too computationally expensive to allow deployment to a large number of users, especially if the individual models are large neural nets. Caruana and his collaborators have shown that it is possible to compress the knowledge in an ensemble into a single model which is much easier to deploy and we develop this approach further using a different compression technique. We achieve some surprising results on MNIST and we show that we can significantly improve the acoustic model of a heavily used commercial system by distilling the knowledge in an ensemble of models into a single model. We also introduce a new type of ensemble composed of one or more full models and many specialist models which learn to distinguish fine-grained classes that the full models confuse. Unlike a mixture of experts, these specialist models can be trained rapidly and in parallel.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A big model can teach a small one what it knows",
+    "whyItMatters": "Knowledge distillation is how large models are shrunk to run on phones and cheap servers.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
