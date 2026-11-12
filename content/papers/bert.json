@@ -1,0 +1,312 @@
+{
+  "id": "bert",
+  "arxivId": "1810.04805",
+  "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+  "authors": [
+    "Jacob Devlin",
+    "Ming-Wei Chang",
+    "Kenton Lee",
+    "Kristina Toutanova"
+  ],
+  "year": 2018,
+  "venue": "NAACL 2019",
+  "categories": [
+    "cs.CL"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution",
+  "pdfUrl": "https://arxiv.org/pdf/1810.04805",
+  "pageUrl": "https://arxiv.org/abs/1810.04805",
+  "codeUrl": "https://github.com/google-research/bert",
+  "bucket": "classic",
+  "trendScore": 0.9,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Google hid words from a model. It learned to read",
+    "whyItMatters": "BERT made 'pre-train once, fine-tune for anything' the standard way to build language AI.",
+    "heroStat": {
+      "value": "11",
+      "label": "NLP tasks with new state-of-the-art results"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Language models like GPT read text left to right, so each word only sees the words before it. For understanding tasks, like answering a question about a passage, context from both sides matters.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "The bank of the ___",
+            "Left context only → money? river?",
+            "Need both sides: '… river was muddy'"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Mask 15% of the words and train the model to guess them using the whole sentence. This 'masked language model' lets a Transformer encoder learn deep context from both directions at once.",
+        "visual": {
+          "kind": "stat",
+          "value": "15%",
+          "label": "of tokens chosen for masking during pre-training"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Step 1: pre-train a Transformer encoder on 3.3 billion words with two tasks: fill in masked words, and guess whether sentence B follows sentence A. Step 2: add one small output layer and fine-tune on your task.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Unlabeled text: BooksCorpus + Wikipedia] --> B[Pre-train: masked LM + next sentence prediction]\n  B --> C[Pre-trained BERT]\n  C --> D[Fine-tune: question answering]\n  C --> E[Fine-tune: sentiment]\n  C --> F[Fine-tune: named entities]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "BERT pushed the GLUE benchmark score to 80.5, a 7.7-point absolute improvement, and reached 93.2 F1 on SQuAD v1.1 question answering.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Score reported in the abstract",
+          "data": [
+            {
+              "label": "GLUE score",
+              "value": 80.5,
+              "highlight": true
+            },
+            {
+              "label": "MultiNLI accuracy",
+              "value": 86.7
+            },
+            {
+              "label": "SQuAD v2.0 test F1",
+              "value": 83.1
+            },
+            {
+              "label": "SQuAD v1.1 test F1",
+              "value": 93.2
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "BERT-style encoders still power search ranking, classification and embeddings. Google said in 2019 it used BERT in Search. The fine-tuning recipe paved the way for today's foundation models.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "BERT (2018)",
+            "RoBERTa · ALBERT · DistilBERT",
+            "Sentence embeddings for search & RAG",
+            "Foundation-model era"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart TD\n  T[Input: CLS, sentence A, SEP, sentence B, SEP] --> E[Token + segment + position embeddings]\n  E --> ENC[Transformer encoder: 12 or 24 layers, bidirectional self-attention]\n  ENC --> M[Masked token outputs → predict original words]\n  ENC --> N[CLS output → IsNext / NotNext]\n  ENC --> FT[Fine-tuning: add one task-specific output layer]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Transformer encoder",
+        "explainer": "The half of the Transformer that reads a whole sequence with self-attention, so every token can look at every other token. BERT is just a stack of these layers."
+      },
+      {
+        "name": "Pre-training vs fine-tuning",
+        "explainer": "Pre-training teaches a model general skills from a huge unlabeled dataset. Fine-tuning then trains it briefly on a small labeled dataset for one task. It's like a general education followed by job training."
+      },
+      {
+        "name": "Tokenisation",
+        "explainer": "Text is split into tokens before a model sees it. BERT uses WordPiece, which breaks rare words into common pieces, e.g. 'playing' → 'play' + '##ing', so a 30,000-token vocabulary covers most text."
+      }
+    ],
+    "tags": [
+      "nlp",
+      "transformers",
+      "pre-training",
+      "embeddings"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "Google Search",
+      "Semantic search & RAG embeddings",
+      "Spam and toxicity classifiers"
+    ],
+    "buildThis": {
+      "idea": "Fine-tune DistilBERT to classify placement-related messages in a college WhatsApp export.",
+      "repo": "https://github.com/huggingface/transformers"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Pre-trained language representations were already helping NLP tasks before BERT. The authors describe two strategies: feature-based approaches like ELMo, which feed pre-trained representations into a task-specific model, and fine-tuning approaches like OpenAI GPT, which fine-tune all pre-trained parameters on the downstream task.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "The paper argues both were limited by being unidirectional. GPT uses a left-to-right Transformer, so every token can only attend to earlier tokens. ELMo combines separately trained left-to-right and right-to-left models, which the authors call shallow. For tasks like question answering, they argue, it is crucial to use context from both directions in every layer.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              },
+              {
+                "section": "§2 Related Work"
+              }
+            ]
+          },
+          {
+            "text": "The authors list three contributions: showing the importance of bidirectional pre-training for language representations, showing that pre-trained representations reduce the need for heavily engineered task-specific architectures, and advancing the state of the art for eleven NLP tasks.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "BERT is a multi-layer bidirectional Transformer encoder. BERT-Base has 12 layers, hidden size 768 and 12 attention heads (110M parameters); BERT-Large has 24 layers, hidden size 1024 and 16 heads (340M parameters). BERT-Base was sized to match GPT for comparison.",
+            "sources": [
+              {
+                "section": "§3 BERT – Model Architecture"
+              }
+            ]
+          },
+          {
+            "text": "The input can be one sentence or a pair packed together. A special [CLS] token starts every sequence, and its final hidden state is used for classification. Sentences are separated by [SEP], and a learned segment embedding marks which sentence each token belongs to. Each token's input is the sum of its token, segment and position embeddings, with tokens from a 30,000-word WordPiece vocabulary.",
+            "sources": [
+              {
+                "section": "§3 BERT – Input/Output Representations"
+              }
+            ]
+          },
+          {
+            "text": "Pre-training task 1 is the masked language model. 15% of token positions are picked at random. Of those, 80% are replaced with [MASK], 10% with a random token and 10% left unchanged, and the model must predict the original token. The mix exists because [MASK] never appears during fine-tuning, so always using it would create a mismatch.",
+            "sources": [
+              {
+                "section": "§3.1 Task #1: Masked LM"
+              }
+            ]
+          },
+          {
+            "text": "Pre-training task 2 is next sentence prediction. Given sentences A and B, half the time B really follows A and half the time it is a random sentence; the model predicts which. This targets tasks like question answering and natural language inference that depend on relationships between sentences. Pre-training used BooksCorpus (800M words) and English Wikipedia (2,500M words).",
+            "sources": [
+              {
+                "section": "§3.1 Task #2: Next Sentence Prediction"
+              },
+              {
+                "section": "§3.1 Pre-training data"
+              }
+            ]
+          },
+          {
+            "text": "Fine-tuning is simple: plug in task-specific inputs and outputs and train all parameters end to end. For classification, a single output layer sits on [CLS]; for SQuAD, the model learns start and end vectors to pick an answer span in the passage. The authors note fine-tuning is relatively cheap compared to pre-training.",
+            "sources": [
+              {
+                "section": "§3.2 Fine-tuning BERT"
+              }
+            ]
+          },
+          {
+            "text": "The paper compares BERT with OpenAI GPT directly. Besides bidirectional attention, there are training differences: GPT was trained on BooksCorpus alone while BERT also used Wikipedia, and GPT only met the [SEP] and [CLS] tokens during fine-tuning while BERT learned them in pre-training. Ablations were run to show that most of the gain comes from the pre-training tasks and bidirectionality rather than these differences.",
+            "sources": [
+              {
+                "section": "Appendix A.4 Comparison of BERT, ELMo, and OpenAI GPT"
+              },
+              {
+                "section": "§5.1 Effect of Pre-training Tasks"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "For question answering, the probability that word i starts the answer is a softmax over the dot products between a learned start vector S and each token's final hidden state Tᵢ: Pᵢ = e^(S·Tᵢ) / Σⱼ e^(S·Tⱼ). The end of the span works the same way with an end vector, and the predicted answer is the highest-scoring valid start–end pair.",
+            "sources": [
+              {
+                "section": "§4.2 SQuAD v1.1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "BERT obtained new state-of-the-art results on eleven NLP tasks. The abstract highlights a GLUE score of 80.5 (7.7 points absolute improvement), MultiNLI accuracy of 86.7% (4.6 points), SQuAD v1.1 test F1 of 93.2 (1.5 points) and SQuAD v2.0 test F1 of 83.1 (5.1 points). BERT-Large beat BERT-Base on every GLUE task, especially those with little training data.",
+            "sources": [
+              {
+                "section": "Abstract"
+              },
+              {
+                "section": "§4.1 GLUE"
+              }
+            ]
+          },
+          {
+            "text": "Ablations showed that removing next sentence prediction hurt performance on QNLI, MNLI and SQuAD, and that a left-to-right model without masking did clearly worse, particularly on SQuAD. Larger models kept improving even on small datasets. BERT also worked in a feature-based mode for named entity recognition, only slightly behind full fine-tuning.",
+            "sources": [
+              {
+                "section": "§5.1 Effect of Pre-training Tasks"
+              },
+              {
+                "section": "§5.2 Effect of Model Size"
+              },
+              {
+                "section": "§5.3 Feature-based Approach with BERT"
+              }
+            ]
+          },
+          {
+            "text": "On SWAG, a commonsense inference dataset of about 113,000 sentence-pair completion examples, BERT-Large outperformed the authors' ESIM+ELMo baseline by 27.1% and OpenAI GPT by 8.3%. The authors also note that fine-tuning is cheap: every result in the paper can be reproduced in at most one hour on a single Cloud TPU, or a few hours on a GPU, starting from the same pre-trained model.",
+            "sources": [
+              {
+                "section": "§4.4 SWAG"
+              },
+              {
+                "section": "§3.2 Fine-tuning BERT"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Because only 15% of tokens are predicted in each batch, the authors note that the masked model converges more slowly than a left-to-right model, although it outperforms it almost immediately. The [MASK] token also creates a mismatch between pre-training and fine-tuning, which the 80/10/10 scheme only partly addresses. BERT is an encoder, so it is not designed to generate long text.",
+            "sources": [
+              {
+                "section": "§3.1 Task #1: Masked LM"
+              },
+              {
+                "section": "Appendix C.1 Effect of Number of Training Steps"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "Later work questioned some of BERT's choices. RoBERTa found that dropping next sentence prediction and training longer on more data did better. DistilBERT and ALBERT made the model smaller. BERT-style encoders remain a common choice for embeddings in search and retrieval systems.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
