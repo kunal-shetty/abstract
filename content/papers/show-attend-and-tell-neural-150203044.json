@@ -1,0 +1,48 @@
+{
+  "id": "show-attend-and-tell-neural-150203044",
+  "arxivId": "1502.03044",
+  "title": "Show, Attend and Tell: Neural Image Caption Generation with Visual Attention",
+  "authors": [
+    "Kelvin Xu",
+    "Jimmy Ba",
+    "Ryan Kiros",
+    "Kyunghyun Cho",
+    "Aaron Courville",
+    "Ruslan Salakhutdinov",
+    "Richard Zemel",
+    "Yoshua Bengio"
+  ],
+  "year": 2015,
+  "categories": [
+    "cs.LG",
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1502.03044",
+  "pageUrl": "https://arxiv.org/abs/1502.03044",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Inspired by recent work in machine translation and object detection, we introduce an attention based model that automatically learns to describe the content of images. We describe how we can train this model in a deterministic manner using standard backpropagation techniques and stochastically by maximizing a variational lower bound. We also show through visualization how the model is able to automatically learn to fix its gaze on salient objects while generating the corresponding words in the output sequence. We validate the use of attention with state-of-the-art performance on three benchmark datasets: Flickr8k, Flickr30k and MS COCO.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Captioning that shows where the model is looking",
+    "whyItMatters": "It brought attention to vision and made model focus visible.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
