@@ -1,0 +1,288 @@
+{
+  "id": "gan",
+  "arxivId": "1406.2661",
+  "title": "Generative Adversarial Networks",
+  "authors": [
+    "Ian J. Goodfellow",
+    "Jean Pouget-Abadie",
+    "Mehdi Mirza",
+    "Bing Xu",
+    "David Warde-Farley",
+    "Sherjil Ozair",
+    "Aaron Courville",
+    "Yoshua Bengio"
+  ],
+  "year": 2014,
+  "venue": "NeurIPS 2014",
+  "categories": [
+    "stat.ML",
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution",
+  "pdfUrl": "https://arxiv.org/pdf/1406.2661",
+  "pageUrl": "https://arxiv.org/abs/1406.2661",
+  "codeUrl": "http://www.github.com/goodfeli/adversarial",
+  "bucket": "classic",
+  "trendScore": 0.89,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Two neural networks fought each other and learned to create",
+    "whyItMatters": "GANs started the modern wave of AI that generates realistic images, and the idea of adversarial training.",
+    "heroStat": {
+      "value": "2 players",
+      "label": "a forger and a detective, trained against each other"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Deep learning was great at recognising things but bad at generating them. Generative models needed hard probability calculations, like Markov chains or approximate inference, that didn't scale well to deep networks.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Classify a cat ✓",
+            "Generate a new cat ✗",
+            "Exact likelihoods intractable",
+            "Need a new approach"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Train two networks in a game. The generator makes fake samples from random noise; the discriminator tries to tell fake from real. Each improves by beating the other, until fakes are indistinguishable.",
+        "visual": {
+          "kind": "stat",
+          "value": "D(x) = ½",
+          "label": "at the optimum, the discriminator can only guess"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Alternate steps: update the discriminator to score real data high and fakes low, then update the generator to make the discriminator score its fakes high. Both are ordinary neural networks trained with backpropagation.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  Z[Random noise z] --> G[Generator G]\n  G --> F[Fake sample]\n  R[Real data x] --> D[Discriminator D]\n  F --> D\n  D --> P[Probability: real?]\n  P -. gradients .-> G\n  P -. gradients .-> D"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "The paper proves the game's global optimum is reached when the generator's distribution equals the data distribution. Experiments on MNIST, TFD and CIFAR-10 produced samples competitive with other generative models of the time.",
+        "visual": {
+          "kind": "stat",
+          "value": "p_g = p_data",
+          "label": "the unique global optimum of the game"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "GANs led to DCGAN, StyleGAN's photorealistic faces, image-to-image translation and super-resolution. Diffusion models now lead image generation, but adversarial training is still widely used.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "GAN (2014)",
+            "DCGAN (2015)",
+            "Pix2Pix · CycleGAN",
+            "StyleGAN faces",
+            "Adversarial losses in diffusion & audio"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart TD\n  Z[Sample noise z from prior p_z] --> G[Generator G: maps z to fake x]\n  X[Sample real x from data] --> D[Discriminator D: outputs probability x is real]\n  G --> D\n  D --> LD[Update D: maximise log D of real + log of 1 minus D of fake]\n  D --> LG[Update G: make D score fakes as real]\n  LD --> D\n  LG --> G\n  LG --> E[Repeat until D cannot tell real from fake]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Probability distributions",
+        "explainer": "A description of how likely each outcome is. A generative model tries to learn the distribution of real data, say all photos of faces, so it can sample new examples from it."
+      },
+      {
+        "name": "Backpropagation",
+        "explainer": "The method for training neural networks: compute how wrong the output is, then send that error backward through the network to adjust every weight a little in the direction that reduces it."
+      }
+    ],
+    "tags": [
+      "generative models",
+      "deep learning",
+      "adversarial training"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "StyleGAN face generators",
+      "Photo super-resolution",
+      "Image-to-image translation"
+    ],
+    "buildThis": {
+      "idea": "Train a small GAN on MNIST digits and save a grid of samples after every epoch to watch it learn.",
+      "repo": "https://github.com/pytorch/examples/tree/main/dcgan"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "The biggest successes of deep learning at the time involved discriminative models that map a high-dimensional input, like an image, to a label. Deep generative models had less impact, the authors say, because of the difficulty of approximating intractable probabilistic computations in maximum likelihood estimation, and difficulty using the benefits of piecewise linear units in generative settings.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "The paper proposes a new framework that sidesteps these problems. The analogy: the generative model is like a team of counterfeiters trying to produce fake currency, and the discriminative model is like the police trying to detect it. Competition drives both to improve until the fakes are indistinguishable from the real thing.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "The related work section contrasts adversarial nets with restricted Boltzmann machines, deep belief networks and other undirected graphical models, which need Markov chain Monte Carlo methods to estimate their gradients. It also links the idea to noise-contrastive estimation, which similarly trains a model by discriminating data from noise, but with a fixed noise distribution rather than a learned generator.",
+            "sources": [
+              {
+                "section": "§2 Related work"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The generator G is a differentiable function, a multilayer perceptron, that maps noise z drawn from a simple prior p_z to data space. The discriminator D is a second multilayer perceptron that outputs a single number: the probability that its input came from the real data rather than from G.",
+            "sources": [
+              {
+                "section": "§3 Adversarial nets"
+              }
+            ]
+          },
+          {
+            "text": "D is trained to assign the correct label to both real examples and samples from G, while G is trained to make D wrong. Training alternates between k steps of optimising D and one step of optimising G; the experiments used k = 1. This avoids Markov chains or unrolled approximate inference during both training and sampling.",
+            "sources": [
+              {
+                "section": "§3 Adversarial nets"
+              },
+              {
+                "section": "Algorithm 1"
+              }
+            ]
+          },
+          {
+            "text": "A practical trick: early in training, when G is poor, D can reject its samples with high confidence, and the term log(1 − D(G(z))) saturates and gives weak gradients. So instead of minimising log(1 − D(G(z))), G is trained to maximise log D(G(z)). This has the same fixed point but gives much stronger gradients early on.",
+            "sources": [
+              {
+                "section": "§3 Adversarial nets"
+              }
+            ]
+          },
+          {
+            "text": "Algorithm 1 trains both networks with minibatch stochastic gradient descent, and the authors used momentum in their experiments. The paper also proves convergence: if G and D have enough capacity, and at each step the discriminator is allowed to reach its optimum given G, then updating p_g to improve the criterion makes p_g converge to p_data.",
+            "sources": [
+              {
+                "section": "Algorithm 1"
+              },
+              {
+                "section": "§4.2 Convergence of Algorithm 1"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "min over G, max over D of V(D, G) = E_x[log D(x)] + E_z[log(1 − D(G(z)))]. The discriminator wants this value high: confident on real data (D(x) near 1) and on fakes (D(G(z)) near 0). The generator wants it low, by fooling D on its fakes. It's a two-player minimax game.",
+            "sources": [
+              {
+                "section": "§3 Adversarial nets"
+              }
+            ]
+          },
+          {
+            "text": "For a fixed G, the best discriminator is D*(x) = p_data(x) / (p_data(x) + p_g(x)). Plugging it in, the paper shows the game's value relates to the Jensen–Shannon divergence between the real and generated distributions, and its global minimum of −log 4 is reached only when p_g = p_data. At that point D outputs ½ everywhere.",
+            "sources": [
+              {
+                "section": "§4.1 Global Optimality of p_g = p_data"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors trained adversarial nets on MNIST, the Toronto Face Database (TFD) and CIFAR-10. The generator used a mix of rectifier and sigmoid activations; the discriminator used maxout activations and dropout. Noise was used only as the input to the bottom layer of the generator.",
+            "sources": [
+              {
+                "section": "§5 Experiments"
+              }
+            ]
+          },
+          {
+            "text": "Because GANs don't give an explicit likelihood, they estimated it by fitting a Gaussian Parzen window to generated samples. This gave a log-likelihood of 225 ± 2 on MNIST and 2057 ± 26 on TFD, competitive with other models in the table. The authors acknowledge this estimator has high variance and doesn't work well in high dimensions. Sample figures show that the generated images are not memorised training examples.",
+            "sources": [
+              {
+                "section": "§5 Experiments"
+              },
+              {
+                "section": "Table 1"
+              }
+            ]
+          },
+          {
+            "text": "The authors are careful about how they frame these results. They make no claim that the samples are better than those from existing methods, only that they are at least competitive with the better generative models of the time and show the potential of the adversarial framework.",
+            "sources": [
+              {
+                "section": "§5 Experiments"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper lists the main disadvantages: there is no explicit representation of p_g, and D must be well synchronised with G during training. In particular, G must not be trained too much without updating D, or it collapses too many noise values onto the same output, a problem later known as mode collapse. The convergence proof assumes updates in function space, which doesn't hold exactly for real neural networks.",
+            "sources": [
+              {
+                "section": "§6 Advantages and disadvantages"
+              },
+              {
+                "section": "§4.2 Convergence of Algorithm 1"
+              }
+            ]
+          },
+          {
+            "text": "The paper also lists advantages. Markov chains are never needed, only backpropagation is used to get gradients, no inference is needed during learning, and a wide variety of functions can be used in the model. Because the generator is updated only through gradients flowing back from the discriminator, never directly from data examples, components of the input are not copied directly into the generator's parameters.",
+            "sources": [
+              {
+                "section": "§6 Advantages and disadvantages"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself suggests conditional GANs and learned approximate inference as extensions. Later work stabilised training (DCGAN, Wasserstein GAN), scaled up quality (ProGAN, StyleGAN) and applied GANs to image translation (pix2pix, CycleGAN). Diffusion models overtook GANs for most image generation from around 2021.",
+            "sources": [
+              {
+                "section": "§7 Conclusions and future work"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
