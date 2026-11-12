@@ -1,0 +1,39 @@
+{
+  "id": "an-overview-of-gradient-descent-160904747",
+  "arxivId": "1609.04747",
+  "title": "An overview of gradient descent optimization algorithms",
+  "authors": [
+    "Sebastian Ruder"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1609.04747",
+  "pageUrl": "https://arxiv.org/abs/1609.04747",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Gradient descent optimization algorithms, while increasingly popular, are often used as black-box optimizers, as practical explanations of their strengths and weaknesses are hard to come by. This article aims to provide the reader with intuitions with regard to the behaviour of different algorithms that will allow her to put them to use. In the course of this overview, we look at different variants of gradient descent, summarize challenges, introduce the most common optimization algorithms, review architectures in a parallel and distributed setting, and investigate additional strategies for optimizing gradient descent.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Every gradient descent variant, explained in one place",
+    "whyItMatters": "A clear map of SGD, momentum, RMSProp and Adam that many students learn from.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
