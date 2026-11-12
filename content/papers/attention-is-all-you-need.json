@@ -1,0 +1,121 @@
+{
+  "id": "attention-is-all-you-need",
+  "arxivId": "1706.03762",
+  "title": "Attention Is All You Need",
+  "authors": ["Ashish Vaswani", "Noam Shazeer", "Niki Parmar", "Jakob Uszkoreit", "Llion Jones", "Aidan N. Gomez", "Łukasz Kaiser", "Illia Polosukhin"],
+  "year": 2017,
+  "venue": "NeurIPS 2017",
+  "categories": ["cs.CL", "cs.LG"],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution",
+  "pdfUrl": "https://arxiv.org/pdf/1706.03762",
+  "pageUrl": "https://arxiv.org/abs/1706.03762",
+  "codeUrl": "https://github.com/tensorflow/tensor2tensor",
+  "bucket": "classic",
+  "trendScore": 0.98,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "This 2017 paper is why ChatGPT exists",
+    "whyItMatters": "It introduced the Transformer, the architecture behind GPT, BERT, Claude and almost every modern AI model.",
+    "heroStat": { "value": "28.4", "label": "BLEU on English→German, a new state of the art" },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "In 2017, translation models used RNNs that read a sentence one word at a time. That made training slow, because step 50 had to wait for step 49, and long-range connections between words were hard to learn.",
+        "visual": { "kind": "steps", "items": ["word 1", "→ word 2", "→ word 3", "→ … wait …", "→ word 50"] }
+      },
+      {
+        "title": "Key idea",
+        "text": "Drop recurrence entirely. Let every word look at every other word at once using attention, a learned way of deciding which words matter for each word. All positions are processed in parallel.",
+        "visual": { "kind": "stat", "value": "0", "label": "recurrent or convolutional layers" }
+      },
+      {
+        "title": "How it works",
+        "text": "An encoder stack and a decoder stack, each made of attention layers plus small feed-forward networks. Multi-head attention runs 8 attention operations side by side. Positional encodings tell the model word order.",
+        "visual": { "kind": "mermaid", "code": "flowchart TD\n  A[Input tokens] --> B[Embeddings + positional encoding]\n  B --> C[Encoder x6: self-attention + feed-forward]\n  C --> D[Decoder x6: masked self-attention, cross-attention, feed-forward]\n  D --> E[Linear + softmax]\n  E --> F[Next output token]" }
+      },
+      {
+        "title": "Results",
+        "text": "On WMT 2014 English→German, the big Transformer scored 28.4 BLEU, beating previous best models including ensembles, after 3.5 days of training on 8 GPUs.",
+        "visual": { "kind": "bars", "unit": "BLEU (EN→DE, higher is better)", "data": [
+          { "label": "GNMT + RL (ensemble)", "value": 26.30 },
+          { "label": "ConvS2S (ensemble)", "value": 26.36 },
+          { "label": "Transformer base", "value": 27.3 },
+          { "label": "Transformer big", "value": 28.4, "highlight": true }
+        ] }
+      },
+      {
+        "title": "Impact today",
+        "text": "GPT, BERT, T5, Claude, Gemini, Vision Transformers, Whisper and AlphaFold 2 all build on this design. If you use an AI chatbot, you are using a descendant of this paper.",
+        "visual": { "kind": "steps", "items": ["2017 Transformer", "2018 GPT · BERT", "2020 GPT-3 · ViT", "2022 ChatGPT", "Today: nearly all LLMs"] }
+      }
+    ],
+    "diagram": "flowchart TD\n  subgraph Encoder[Encoder - 6 layers]\n    E1[Multi-head self-attention] --> E2[Add & norm]\n    E2 --> E3[Feed-forward] --> E4[Add & norm]\n  end\n  subgraph Decoder[Decoder - 6 layers]\n    D1[Masked multi-head self-attention] --> D2[Add & norm]\n    D2 --> D3[Cross-attention over encoder output] --> D4[Add & norm]\n    D4 --> D5[Feed-forward] --> D6[Add & norm]\n  end\n  IN[Source tokens + positional encoding] --> E1\n  E4 --> D3\n  OUT[Shifted target tokens + positional encoding] --> D1\n  D6 --> L[Linear + softmax] --> P[Output probabilities]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      { "name": "Word embeddings", "explainer": "Models can't read words, so each word is turned into a list of numbers (a vector). Words used in similar ways end up with similar vectors, so 'king' sits near 'queen'." },
+      { "name": "Softmax", "explainer": "Softmax turns a list of any numbers into probabilities that add up to 1. Bigger inputs get a bigger share. Attention uses it to decide how much each word should focus on every other word." },
+      { "name": "Encoder–decoder", "explainer": "A common setup for translation: the encoder reads the whole input sentence into an internal representation, and the decoder writes the output sentence one token at a time using that representation." }
+    ],
+    "tags": ["transformers", "attention", "nlp", "llm"],
+    "askedInInterviews": true,
+    "usedIn": ["ChatGPT", "Claude", "Google Translate", "GitHub Copilot"],
+    "buildThis": { "idea": "Train a tiny character-level Transformer on a book and make it generate text.", "repo": "https://github.com/karpathy/nanoGPT" },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          { "text": "Before this paper, the best sequence models for tasks like machine translation were recurrent neural networks (RNNs), especially LSTMs and GRUs, arranged as an encoder that reads the input and a decoder that produces the output. RNNs process tokens in order: the hidden state at position t depends on the hidden state at position t−1. The authors point out that this sequential dependency prevents parallelising work inside a single training example, which becomes a real problem for long sequences.", "sources": [{ "section": "§1 Introduction" }] },
+          { "text": "Attention mechanisms already existed and were used alongside RNNs, letting the decoder look back at relevant parts of the input. Convolutional models such as ByteNet and ConvS2S had also tried to reduce sequential computation, but in those models the number of operations needed to relate two distant positions grows with their distance. The Transformer's pitch is simple: use attention alone, so any two positions are connected in a constant number of steps.", "sources": [{ "section": "§1 Introduction" }, { "section": "§2 Background" }] }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          { "text": "The Transformer keeps the encoder–decoder shape. The encoder is a stack of 6 identical layers; each has a multi-head self-attention sub-layer and a position-wise feed-forward network. Every sub-layer is wrapped in a residual connection followed by layer normalisation. The decoder is also 6 layers, with a third sub-layer that attends over the encoder's output. The decoder's self-attention is masked so a position cannot look at future positions, which keeps generation left-to-right.", "sources": [{ "section": "§3.1 Encoder and Decoder Stacks" }] },
+          { "text": "Attention is described as mapping a query and a set of key–value pairs to an output. The output is a weighted sum of the values, where each weight comes from how well the query matches the corresponding key. The specific version used is called scaled dot-product attention.", "sources": [{ "section": "§3.2 Attention" }] },
+          { "text": "Instead of one attention operation, the model runs several in parallel, called heads. Each head projects queries, keys and values into a smaller space, computes attention there, and the results are concatenated and projected again. The base model uses 8 heads. The authors argue this lets the model attend to information from different representation subspaces at different positions, something a single averaged attention would blur.", "sources": [{ "section": "§3.2.2 Multi-Head Attention" }] },
+          { "text": "Because there is no recurrence, the model has no built-in sense of word order. The authors add positional encodings to the input embeddings: fixed sine and cosine waves of different frequencies. They also tried learned positional embeddings and found nearly identical results, and chose the sinusoidal version because it might extrapolate to longer sequences than seen in training.", "sources": [{ "section": "§3.5 Positional Encoding" }] }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          { "text": "Attention(Q, K, V) = softmax(QKᵀ / √d_k) V. In words: compare every query with every key using a dot product, divide by the square root of the key dimension, turn the scores into probabilities with softmax, and use those probabilities to mix the values. The division by √d_k exists because, for large d_k, dot products grow large and push softmax into regions with tiny gradients.", "sources": [{ "section": "§3.2.1 Scaled Dot-Product Attention" }] },
+          { "text": "The feed-forward sub-layer is FFN(x) = max(0, xW₁ + b₁)W₂ + b₂: two linear layers with a ReLU in between, applied to each position separately. In the base model the inputs and outputs have size 512 and the inner layer has size 2048.", "sources": [{ "section": "§3.3 Position-wise Feed-Forward Networks" }] }
+        ]
+      },
+      {
+        "heading": "Why self-attention",
+        "paragraphs": [
+          { "text": "The paper compares layer types on three costs: total computation per layer, how much can run in parallel, and the maximum path length between any two positions. A self-attention layer connects all positions with a constant number of sequential operations, while a recurrent layer needs a number of sequential steps proportional to sequence length. Shorter paths make long-range dependencies easier to learn. The trade-off is that self-attention compares every pair of positions, so its cost grows with the square of the sequence length.", "sources": [{ "section": "§4 Why Self-Attention" }] }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          { "text": "Models were trained on WMT 2014 English–German (about 4.5 million sentence pairs) and English–French (36 million sentences). The base model trained for 12 hours on 8 NVIDIA P100 GPUs; the big model trained for 3.5 days. Regularisation used dropout and label smoothing.", "sources": [{ "section": "§5 Training" }] },
+          { "text": "On English→German, the big Transformer reached 28.4 BLEU, more than 2 BLEU above the previous best results, including ensembles. On English→French, it set a new single-model state of the art of 41.8 BLEU. The authors stress that it got there at a fraction of the training cost of earlier best models.", "sources": [{ "section": "§6.1 Machine Translation" }] },
+          { "text": "Ablations varied the number of heads, key size and model size. Single-head attention was 0.9 BLEU worse than the best setting, and too many heads also hurt. Bigger models did better, and dropout was very helpful in avoiding overfitting. The model also did well on English constituency parsing, a task it was not tuned for, which suggested the architecture generalises beyond translation.", "sources": [{ "section": "§6.2 Model Variations" }, { "section": "§6.3 English Constituency Parsing" }] }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          { "text": "Self-attention's cost grows quadratically with sequence length, which the authors flag as a concern for very long inputs and suggest restricting attention to a local neighbourhood as future work. The evaluation is mostly on translation, and generation is still one token at a time; the authors list making generation less sequential as a research goal.", "sources": [{ "section": "§4 Why Self-Attention" }, { "section": "§7 Conclusion" }] }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          { "text": "The conclusion says the authors planned to apply attention-based models to other modalities such as images, audio and video. That is what happened: BERT (2018) used the encoder for language understanding, GPT used the decoder for text generation, and Vision Transformers (2020) applied it to images. Efficient-attention research, such as sparse and linear attention, tackles the quadratic cost the paper identified.", "sources": [{ "section": "§7 Conclusion" }] }
+        ]
+      }
+    ]
+  }
+}
