@@ -1,0 +1,41 @@
+{
+  "id": "the-latest-gossip-on-bft-180704938",
+  "arxivId": "1807.04938",
+  "title": "The latest gossip on BFT consensus",
+  "authors": [
+    "Ethan Buchman",
+    "Jae Kwon",
+    "Zarko Milosevic"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.DC"
+  ],
+  "topic": "systems",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1807.04938",
+  "pageUrl": "https://arxiv.org/abs/1807.04938",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "The paper presents Tendermint, a new protocol for ordering events in a distributed network under adversarial conditions. More commonly known as Byzantine Fault Tolerant (BFT) consensus or atomic broadcast, the problem has attracted significant attention in recent years due to the widespread success of blockchain-based digital currencies, such as Bitcoin and Ethereum, which successfully solved the problem in a public setting without a central authority. Tendermint modernizes classic academic work on the subject and simplifies the design of the BFT algorithm by relying on a peer-to-peer gossip protocol among nodes.",
+  "content": {
+    "kind": "abstract",
+    "hook": "How Cosmos blockchains agree on the next block",
+    "whyItMatters": "Tendermint is a practical Byzantine fault-tolerant consensus protocol.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "distributed systems"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
