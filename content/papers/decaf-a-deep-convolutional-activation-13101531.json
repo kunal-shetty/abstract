@@ -1,0 +1,45 @@
+{
+  "id": "decaf-a-deep-convolutional-activation-13101531",
+  "arxivId": "1310.1531",
+  "title": "DeCAF: A Deep Convolutional Activation Feature for Generic Visual Recognition",
+  "authors": [
+    "Jeff Donahue",
+    "Yangqing Jia",
+    "Oriol Vinyals",
+    "Judy Hoffman",
+    "Ning Zhang",
+    "Eric Tzeng",
+    "Trevor Darrell"
+  ],
+  "year": 2013,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1310.1531",
+  "pageUrl": "https://arxiv.org/abs/1310.1531",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We evaluate whether features extracted from the activation of a deep convolutional network trained in a fully supervised fashion on a large, fixed set of object recognition tasks can be re-purposed to novel generic tasks. Our generic tasks may differ significantly from the originally trained tasks and there may be insufficient labeled or unlabeled data to conventionally train or adapt a deep architecture to the new tasks. We investigate and visualize the semantic clustering of deep convolutional features with respect to a variety of such tasks, including scene recognition, domain adaptation, and fine-grained recognition challenges. We compare the efficacy of relying on various network levels to define a fixed feature, and report novel results that significantly outperform the state-of-the-art on several important vision challenges. We are releasing DeCAF, an open-source implementation of these deep convolutional activation features, along with all associated network parameters to enable vision researchers to be able to conduct experimentation with deep representations across a range of visual concept learning paradigms.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Features from one network work for many other tasks",
+    "whyItMatters": "DeCAF helped establish transfer learning from ImageNet models.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
