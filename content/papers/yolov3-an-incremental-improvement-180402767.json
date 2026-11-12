@@ -1,0 +1,40 @@
+{
+  "id": "yolov3-an-incremental-improvement-180402767",
+  "arxivId": "1804.02767",
+  "title": "YOLOv3: An Incremental Improvement",
+  "authors": [
+    "Joseph Redmon",
+    "Ali Farhadi"
+  ],
+  "year": 2018,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1804.02767",
+  "pageUrl": "https://arxiv.org/abs/1804.02767",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present some updates to YOLO! We made a bunch of little design changes to make it better. We also trained this new network that's pretty swell. It's a little bigger than last time but more accurate. It's still fast though, don't worry. At 320x320 YOLOv3 runs in 22 ms at 28.2 mAP, as accurate as SSD but three times faster. When we look at the old .5 IOU mAP detection metric YOLOv3 is quite good. It achieves 57.9 mAP@50 in 51 ms on a Titan X, compared to 57.5 mAP@50 in 198 ms by RetinaNet, similar performance but 3.8x faster. As always, all the code is online at https://pjreddie.com/yolo/",
+  "content": {
+    "kind": "abstract",
+    "hook": "The funniest paper in computer vision is also one of the most used",
+    "whyItMatters": "YOLOv3 became the go-to real-time detector for student and industry projects alike.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
