@@ -37,7 +37,7 @@ export default async function Page({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\u003c") }} />
       <nav className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-bg/90 px-5 py-3 backdrop-blur">
         <Link href="/" className="font-extrabold tracking-tight">
-          PaperScroll
+          Abstract
         </Link>
         <span className="flex items-center gap-2">
           <ThemeToggle />
