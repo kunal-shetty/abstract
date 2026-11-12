@@ -1,0 +1,43 @@
+{
+  "id": "denoising-diffusion-implicit-models-201002502",
+  "arxivId": "2010.02502",
+  "title": "Denoising Diffusion Implicit Models",
+  "authors": [
+    "Jiaming Song",
+    "Chenlin Meng",
+    "Stefano Ermon"
+  ],
+  "year": 2020,
+  "categories": [
+    "cs.LG",
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2010.02502",
+  "pageUrl": "https://arxiv.org/abs/2010.02502",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Denoising diffusion probabilistic models (DDPMs) have achieved high quality image generation without adversarial training, yet they require simulating a Markov chain for many steps to produce a sample. To accelerate sampling, we present denoising diffusion implicit models (DDIMs), a more efficient class of iterative implicit probabilistic models with the same training procedure as DDPMs. In DDPMs, the generative process is defined as the reverse of a Markovian diffusion process. We construct a class of non-Markovian diffusion processes that lead to the same training objective, but whose reverse process can be much faster to sample from. We empirically demonstrate that DDIMs can produce high quality samples $10 \\times$ to $50 \\times$ faster in terms of wall-clock time compared to DDPMs, allow us to trade off computation for sample quality, and can perform semantically meaningful image interpolation directly in the latent space.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Diffusion sampling made 10 to 50 times faster",
+    "whyItMatters": "DDIM sampling made diffusion models fast enough to actually use.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
