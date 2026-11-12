@@ -1,0 +1,311 @@
+{
+  "id": "dynamo",
+  "title": "Dynamo: Amazon's Highly Available Key-value Store",
+  "authors": [
+    "Giuseppe DeCandia",
+    "Deniz Hastorun",
+    "Madan Jampani",
+    "Gunavardhan Kakulapati",
+    "Avinash Lakshman",
+    "Alex Pilchin",
+    "Swaminathan Sivasubramanian",
+    "Peter Vosshall",
+    "Werner Vogels"
+  ],
+  "year": 2007,
+  "venue": "SOSP 2007",
+  "categories": [
+    "cs.DC",
+    "cs.DB"
+  ],
+  "topic": "systems",
+  "license": "ACM (link only)",
+  "pdfUrl": "https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf",
+  "pageUrl": "https://dl.acm.org/doi/10.1145/1294261.1294281",
+  "bucket": "classic",
+  "trendScore": 0.84,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Amazon chose to never reject your 'Add to cart' click",
+    "whyItMatters": "Dynamo's ideas power Cassandra, Riak and DynamoDB, and show up in nearly every system design interview.",
+    "heroStat": {
+      "value": "N=3 R=2 W=2",
+      "label": "the common quorum setting described in the paper"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "At Amazon's scale, servers and network links fail all the time. For services like the shopping cart, refusing a write loses money and trust. They needed a store that stays writable even during failures.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Disks fail",
+            "Networks partition",
+            "Data centres go down",
+            "Cart must still accept writes"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Prefer availability over strong consistency. Accept writes anywhere they can land, let replicas disagree for a while, and resolve conflicts later, often when the data is read.",
+        "visual": {
+          "kind": "stat",
+          "value": "Always writeable",
+          "label": "eventual consistency by design"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Keys are placed on a consistent-hashing ring with virtual nodes. Each key lives on N nodes. Reads wait for R replies and writes for W. Vector clocks track versions; Merkle trees and gossip repair and spread state.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  K[Key: cart:42] --> H[hash onto ring]\n  H --> A[Node A - coordinator]\n  A --> B[Node B - replica]\n  A --> C[Node C - replica]\n  B -. write ack .-> A\n  C -. write ack .-> A\n  A --> OK[Return when W acks]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "A common setting is N=3, R=2, W=2. Because R + W > N, every read quorum overlaps the latest write quorum, while one slow or failed replica can't block requests.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "N = 3 copies",
+            "R = 2 for reads",
+            "W = 2 for writes",
+            "R + W > N → overlap"
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "Cassandra and Riak are direct descendants, and AWS later launched DynamoDB, a managed service that builds on lessons from Dynamo. Consistent hashing, quorums and hinted handoff are core system design vocabulary.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Dynamo (2007)",
+            "Cassandra (Facebook)",
+            "Riak · Voldemort",
+            "AWS DynamoDB (2012)"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart TD\n  CL[Client put/get] --> CO[Coordinator node for key]\n  CO --> PL[Preference list: top N healthy nodes on ring]\n  PL --> N1[Replica 1]\n  PL --> N2[Replica 2]\n  PL --> N3[Replica 3]\n  N3 -. down .-> HH[Hinted handoff: neighbour stores write + hint]\n  HH -. node recovers .-> N3\n  N1 <-. Merkle tree anti-entropy .-> N2\n  CO --> VC[Vector clocks: detect conflicting versions]\n  VC --> APP[Application merges conflicts on read]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Consistent hashing",
+        "explainer": "Arrange servers and keys on a circle by hash value; each key belongs to the next server clockwise. Adding or removing a server only moves the keys next to it, instead of reshuffling everything."
+      },
+      {
+        "name": "CAP trade-off",
+        "explainer": "When a network splits, a distributed system must choose: refuse some requests to stay consistent, or keep answering and risk replicas disagreeing. Dynamo picks availability."
+      },
+      {
+        "name": "Vector clocks",
+        "explainer": "A small list of (node, counter) pairs attached to each version. Comparing two lists tells you whether one version came after the other, or whether they were written concurrently and conflict."
+      }
+    ],
+    "tags": [
+      "key-value store",
+      "distributed systems",
+      "eventual consistency",
+      "system design"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "Apache Cassandra",
+      "Riak",
+      "AWS DynamoDB (inspired by)"
+    ],
+    "buildThis": {
+      "idea": "Build a 3-node key-value store with a consistent-hashing ring and configurable N, R, W.",
+      "repo": "https://github.com/apache/cassandra"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Amazon runs a platform built from many services on tens of thousands of servers across data centres, where small numbers of components fail continuously. Reliability directly affects revenue and customer trust, so systems must treat failure handling as the normal case. Dynamo was built for services such as the shopping cart that need an 'always writeable' data store.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "Many Amazon services only store and retrieve data by primary key and don't need a relational database's complex queries. Dynamo targets these with a simple key-value interface. The authors also emphasise measuring latency at the 99.9th percentile rather than the average, so that the experience is good for nearly all customers, not just a typical one.",
+            "sources": [
+              {
+                "section": "§2.1 System Assumptions and Requirements"
+              },
+              {
+                "section": "§2.2 Service Level Agreements (SLA)"
+              }
+            ]
+          },
+          {
+            "text": "Dynamo is aimed at services where being always writeable matters most, and the paper is explicit that it sacrifices consistency under certain failure scenarios to get there. It also assumes a non-hostile operating environment inside Amazon, so there are no authentication or authorisation requirements built into the store.",
+            "sources": [
+              {
+                "section": "§2.1 System Assumptions and Requirements"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Partitioning uses consistent hashing: the output range of a hash function is treated as a ring, each node gets a position, and a key is stored on the first node clockwise from its hash. To spread load evenly and handle machines of different capacity, each physical node is assigned several positions, called virtual nodes.",
+            "sources": [
+              {
+                "section": "§4.2 Partitioning Algorithm"
+              }
+            ]
+          },
+          {
+            "text": "Each key is replicated on N hosts: its coordinator plus the next N−1 distinct nodes clockwise on the ring, called the preference list. Replication is asynchronous, so Dynamo provides eventual consistency: updates reach all replicas eventually, and a read might briefly return an older version.",
+            "sources": [
+              {
+                "section": "§4.3 Replication"
+              },
+              {
+                "section": "§4.4 Data Versioning"
+              }
+            ]
+          },
+          {
+            "text": "Because concurrent updates can create conflicting versions, Dynamo uses vector clocks to capture causality. If one version's clock descends from another's, the older one can be dropped. Otherwise the versions conflict, and Dynamo returns all of them on read for the application to reconcile. The shopping cart merges conflicting carts, which means an added item is never lost, though a deleted item can occasionally reappear.",
+            "sources": [
+              {
+                "section": "§4.4 Data Versioning"
+              }
+            ]
+          },
+          {
+            "text": "Reads and writes use configurable quorums: R is the minimum number of nodes that must take part in a read and W the minimum for a write. Setting R + W > N gives a quorum-like system. To stay available during failures, Dynamo uses a sloppy quorum over the first N healthy nodes, and hinted handoff: a node temporarily holds writes meant for an unavailable node and delivers them when it recovers.",
+            "sources": [
+              {
+                "section": "§4.5 Execution of get () and put () operations"
+              },
+              {
+                "section": "§4.6 Handling Failures: Hinted Handoff"
+              }
+            ]
+          },
+          {
+            "text": "For longer outages, replicas synchronise using Merkle trees, hash trees whose roots can be compared cheaply to find exactly which key ranges differ. Membership changes and failure information spread through a gossip protocol, so there is no central coordinator.",
+            "sources": [
+              {
+                "section": "§4.7 Handling permanent failures: Replica synchronization"
+              },
+              {
+                "section": "§4.8 Membership and Failure Detection"
+              }
+            ]
+          },
+          {
+            "text": "The design follows principles the authors spell out: incremental scalability (add one node at a time), symmetry (every node has the same responsibilities), decentralisation (no central control) and heterogeneity (work can be split according to each server's capacity). The interface is just two operations: get(key) returns an object, or a list of conflicting versions, plus a context; put(key, context, object) stores a new version, with the context carrying the version information.",
+            "sources": [
+              {
+                "section": "§2.3 Design Considerations"
+              },
+              {
+                "section": "§4.1 System Interface"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "R + W > N. If you read from R replicas and every write reached W replicas out of N, the two groups must share at least one replica, so a read sees the latest write. The paper describes the common configuration (N, R, W) = (3, 2, 2). Lowering W speeds up writes but raises the risk of inconsistency.",
+            "sources": [
+              {
+                "section": "§4.5 Execution of get () and put () operations"
+              },
+              {
+                "section": "§6 Experiences & Lessons Learned"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The paper reports on Dynamo running in production for several core Amazon services. Different services tuned N, R and W to trade off durability, consistency and performance, and some used Dynamo as a read-heavy cache with R=1 and W=N.",
+            "sources": [
+              {
+                "section": "§6 Experiences & Lessons Learned"
+              }
+            ]
+          },
+          {
+            "text": "Measurements over a production period showed write latencies higher than read latencies, as writes always touch disk, and 99.9th percentile latencies far above averages. To cut tail latency for writes, an optimisation buffered writes in memory, trading some durability for much lower 99.9th percentile latency during peak traffic.",
+            "sources": [
+              {
+                "section": "§6.1 Balancing Performance and Durability"
+              }
+            ]
+          },
+          {
+            "text": "Conflicting versions turned out to be rare in practice: in a 24-hour profile of the shopping cart service, the vast majority of reads saw exactly one version. The paper also compares partitioning strategies and found that fixed-size, equal partitions assigned to nodes gave better load balance and simpler bootstrapping than the original random-token scheme.",
+            "sources": [
+              {
+                "section": "§6.3 Divergent Versions: When and How Many?"
+              },
+              {
+                "section": "§6.2 Ensuring Uniform Load distribution"
+              }
+            ]
+          },
+          {
+            "text": "The paper reports that during a busy holiday season the shopping cart service served tens of millions of requests, resulting in well over 3 million checkouts in a single day, without any downtime.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Dynamo pushes conflict resolution onto application developers, who must write merge logic that makes sense for their data. It offers no multi-key transactions or rich queries. Gossip-based full membership also has scaling limits; the authors note it works for hundreds of nodes but would need changes for tens of thousands.",
+            "sources": [
+              {
+                "section": "§4.4 Data Versioning"
+              },
+              {
+                "section": "§7 Conclusions"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "Avinash Lakshman, a co-author, went on to co-create Cassandra at Facebook, which combined Dynamo-style distribution with a Bigtable-style data model. Riak and Project Voldemort were also open-source Dynamo designs. AWS DynamoDB, launched in 2012, is a different managed system that builds on lessons from Dynamo.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
