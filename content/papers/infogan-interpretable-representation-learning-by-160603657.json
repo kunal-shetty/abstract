@@ -1,0 +1,45 @@
+{
+  "id": "infogan-interpretable-representation-learning-by-160603657",
+  "arxivId": "1606.03657",
+  "title": "InfoGAN: Interpretable Representation Learning by Information Maximizing Generative Adversarial Nets",
+  "authors": [
+    "Xi Chen",
+    "Yan Duan",
+    "Rein Houthooft",
+    "John Schulman",
+    "Ilya Sutskever",
+    "Pieter Abbeel"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG",
+    "stat.ML"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1606.03657",
+  "pageUrl": "https://arxiv.org/abs/1606.03657",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "This paper describes InfoGAN, an information-theoretic extension to the Generative Adversarial Network that is able to learn disentangled representations in a completely unsupervised manner. InfoGAN is a generative adversarial network that also maximizes the mutual information between a small subset of the latent variables and the observation. We derive a lower bound to the mutual information objective that can be optimized efficiently, and show that our training procedure can be interpreted as a variation of the Wake-Sleep algorithm. Specifically, InfoGAN successfully disentangles writing styles from digit shapes on the MNIST dataset, pose from lighting of 3D rendered images, and background digits from the central digit on the SVHN dataset. It also discovers visual concepts that include hair styles, presence/absence of eyeglasses, and emotions on the CelebA face dataset. Experiments show that InfoGAN learns interpretable representations that are competitive with representations learned by existing fully supervised methods.",
+  "content": {
+    "kind": "abstract",
+    "hook": "A GAN that learns what its own knobs mean",
+    "whyItMatters": "InfoGAN discovers interpretable controls like rotation and width without labels.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
