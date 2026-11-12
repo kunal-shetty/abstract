@@ -112,6 +112,27 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
     return () => io.disconnect();
   }, [papers, loadMore]);
 
+  // When the screen height changes (the phone's address bar sliding in or out, rotation),
+  // every card resizes but the scroll offset doesn't, which leaves two half-cards on screen.
+  // Put the current card back at the top whenever the feed's height changes.
+  const activeRef = useRef(0);
+  useEffect(() => {
+    activeRef.current = active;
+  }, [active]);
+  useEffect(() => {
+    const root = container.current;
+    if (!root) return;
+    let last = root.clientHeight;
+    const ro = new ResizeObserver(() => {
+      const h = root.clientHeight;
+      if (h === last) return;
+      last = h;
+      root.scrollTo({ top: activeRef.current * h, behavior: "instant" });
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, [status]);
+
   // Keyboard: ↑/↓ change paper, ←/→ move through slides, S save, Enter read.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -138,7 +159,7 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
   const removePaper = (id: string) => setPapers((x) => x.filter((p) => p.id !== id));
 
   return (
-    <div className="relative mx-auto h-[100dvh] max-w-xl bg-bg text-fg sm:border-x sm:border-line">
+    <div className="fixed inset-0 mx-auto max-w-xl bg-bg text-fg [touch-action:pan-x_pan-y] sm:border-x sm:border-line">
       <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3">
         <span className="pointer-events-auto text-lg font-extrabold tracking-tight">PaperScroll</span>
         <nav className="pointer-events-auto flex items-center gap-2 text-sm">
@@ -172,7 +193,7 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
       {status === "ready" && (
         <div ref={container} className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-y-contain">
           {papers.map((p, i) => (
-            <div key={p.id} data-index={i} className="h-[100dvh] snap-start snap-always">
+            <div key={p.id} data-index={i} className="h-full snap-start snap-always">
               {/* Render cards near the viewport only; keep 5 ahead preloaded. */}
               {Math.abs(i - active) <= 5 ? (
                 <PaperCard
@@ -190,7 +211,7 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
               ) : null}
             </div>
           ))}
-          <div className="flex h-[100dvh] snap-start flex-col items-center justify-center gap-4 px-8 text-center">
+          <div className="flex h-full snap-start flex-col items-center justify-center gap-4 px-8 text-center">
             {exhausted || papers.length === 0 ? (
               <>
                 <h2 className="text-2xl font-bold">You&apos;re all caught up</h2>
