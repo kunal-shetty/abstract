@@ -1,0 +1,292 @@
+{
+  "id": "raft",
+  "title": "In Search of an Understandable Consensus Algorithm (Raft)",
+  "authors": [
+    "Diego Ongaro",
+    "John Ousterhout"
+  ],
+  "year": 2014,
+  "venue": "USENIX ATC 2014",
+  "categories": [
+    "cs.DC"
+  ],
+  "topic": "systems",
+  "license": "USENIX open access (link only)",
+  "pdfUrl": "https://raft.github.io/raft.pdf",
+  "pageUrl": "https://www.usenix.org/conference/atc14/technical-sessions/presentation/ongaro",
+  "codeUrl": "https://github.com/etcd-io/raft",
+  "bucket": "classic",
+  "trendScore": 0.86,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Paxos was too hard to understand, so they redesigned consensus",
+    "whyItMatters": "Raft is how Kubernetes' etcd and many databases keep copies of data in agreement when servers crash.",
+    "heroStat": {
+      "value": "33 of 43",
+      "label": "students understood Raft better than Paxos"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Replicated systems need servers to agree on a log of commands even when some crash. Paxos solved this, but it was famously hard to understand, and turning it into a real system took many undocumented changes.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Server A: x=1, y=2",
+            "Server B: x=1, ???",
+            "Server C: crashed",
+            "Which log is correct?"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Design for understandability first. Raft splits consensus into three separate problems: electing a leader, replicating the log from that leader, and keeping things safe. One strong leader makes the rules simpler.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "1. Leader election",
+            "2. Log replication",
+            "3. Safety"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each server is a follower, candidate or leader. If a follower hears nothing from a leader before a randomised timeout, it starts an election. A candidate with votes from a majority becomes leader for that term and replicates entries.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "stateDiagram-v2\n  [*] --> Follower\n  Follower --> Candidate: election timeout\n  Candidate --> Candidate: split vote, new term\n  Candidate --> Leader: votes from majority\n  Candidate --> Follower: finds current leader\n  Leader --> Follower: sees higher term"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "In a user study with 43 students at Stanford and Berkeley, 33 scored higher on the Raft quiz than the Paxos quiz. Average scores were 25.7 for Raft versus 20.8 for Paxos, out of 60.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Average quiz score out of 60 (higher is better)",
+          "data": [
+            {
+              "label": "Paxos",
+              "value": 20.8
+            },
+            {
+              "label": "Raft",
+              "value": 25.7,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "etcd (the brain of Kubernetes), Consul, CockroachDB, TiKV and MongoDB's replication protocol all use Raft or close variants. It's a staple of distributed-systems courses and system design interviews.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Raft (2014)",
+            "etcd → Kubernetes",
+            "Consul · Nomad",
+            "CockroachDB · TiKV",
+            "MIT 6.824 labs"
+          ]
+        }
+      }
+    ],
+    "diagram": "sequenceDiagram\n  participant C as Client\n  participant L as Leader\n  participant F1 as Follower 1\n  participant F2 as Follower 2\n  C->>L: command\n  L->>L: append to own log\n  L->>F1: AppendEntries(term, entry)\n  L->>F2: AppendEntries(term, entry)\n  F1-->>L: success\n  Note over L: majority stored it → committed\n  L->>L: apply to state machine\n  L-->>C: result\n  F2-->>L: success (late)",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Replicated state machine",
+        "explainer": "Run the same program on several servers and feed them the same commands in the same order. They end up in the same state, so if one dies the others carry on. Consensus is how they agree on that order."
+      },
+      {
+        "name": "Majority quorum",
+        "explainer": "With 5 servers, any two groups of 3 overlap in at least one server. So if every decision needs a majority, two conflicting decisions can't both be made. That's why Raft clusters tolerate 2 failures out of 5."
+      }
+    ],
+    "tags": [
+      "consensus",
+      "distributed systems",
+      "fault tolerance"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "etcd / Kubernetes",
+      "CockroachDB",
+      "HashiCorp Consul"
+    ],
+    "buildThis": {
+      "idea": "Implement Raft leader election in Go and visualise elections when you kill nodes.",
+      "repo": "https://github.com/hashicorp/raft"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Consensus algorithms let a collection of machines work as a coherent group that survives the failure of some members. They are usually used to build replicated state machines: each server keeps a log of commands, and consensus ensures every log holds the same commands in the same order, so every state machine computes the same results.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              },
+              {
+                "section": "§2 Replicated state machines"
+              }
+            ]
+          },
+          {
+            "text": "For a decade, Paxos dominated the discussion of consensus. The authors argue that Paxos is exceptionally difficult to understand and does not provide a good foundation for building practical systems, so real implementations end up diverging from it in unproven ways. Their primary goal for Raft was understandability.",
+            "sources": [
+              {
+                "section": "§3 What's wrong with Paxos?"
+              },
+              {
+                "section": "§4 Designing for understandability"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Raft uses two techniques to be understandable. It decomposes the problem into leader election, log replication and safety, and it reduces the state space, for example by not allowing holes in logs. Raft first elects a distinguished leader, which has complete responsibility for managing the replicated log.",
+            "sources": [
+              {
+                "section": "§4 Designing for understandability"
+              },
+              {
+                "section": "§5 The Raft consensus algorithm"
+              }
+            ]
+          },
+          {
+            "text": "Time is divided into terms numbered with consecutive integers. Each term begins with an election and has at most one leader. Terms act as a logical clock: servers always adopt the highest term they see, and a leader or candidate that discovers a higher term immediately steps down to follower.",
+            "sources": [
+              {
+                "section": "§5.1 Raft basics"
+              }
+            ]
+          },
+          {
+            "text": "Leader election: leaders send periodic heartbeats. If a follower receives no communication for an election timeout, it becomes a candidate, increments its term, votes for itself and requests votes from others. Each server votes for at most one candidate per term, first-come-first-served. Election timeouts are chosen randomly, for example from 150–300 ms, so split votes are rare and resolved quickly.",
+            "sources": [
+              {
+                "section": "§5.2 Leader election"
+              }
+            ]
+          },
+          {
+            "text": "Log replication: the leader appends a client command to its log and sends AppendEntries RPCs to followers. Once an entry from the leader's current term is stored on a majority of servers, it is committed, and the leader applies it and answers the client. Each AppendEntries includes the index and term of the preceding entry; a follower refuses entries if it doesn't match, and the leader backs up until logs agree, then overwrites any conflicting follower entries.",
+            "sources": [
+              {
+                "section": "§5.3 Log replication"
+              }
+            ]
+          },
+          {
+            "text": "Safety: a candidate can only win if its log is at least as up-to-date as the log of a majority of voters, comparing the last entry's term first and then the log length. This election restriction guarantees that every new leader already has all committed entries, so data never flows from followers to the leader.",
+            "sources": [
+              {
+                "section": "§5.4.1 Election restriction"
+              }
+            ]
+          },
+          {
+            "text": "Raft guarantees a set of properties the paper lists together: election safety (at most one leader per term), leader append-only (a leader never overwrites its own log), log matching (if two logs have an entry with the same index and term, they are identical up to that point), leader completeness, and state machine safety (no two servers apply different commands at the same index).",
+            "sources": [
+              {
+                "section": "§5 The Raft consensus algorithm (Figure 3)"
+              }
+            ]
+          },
+          {
+            "text": "Clients send all requests to the leader; any other server rejects the request and points to the most recent leader it knows. To avoid executing a command twice after a retry, clients give each command a unique serial number. Read-only requests must not return stale data, so the leader first confirms it hasn't been replaced by exchanging heartbeats with a majority.",
+            "sources": [
+              {
+                "section": "§8 Client interaction"
+              }
+            ]
+          },
+          {
+            "text": "Changing the set of servers safely uses joint consensus: during the switch, a transitional configuration requires separate majorities from both the old and the new configurations for elections and commits, so two leaders can't be elected for the same term.",
+            "sources": [
+              {
+                "section": "§6 Cluster membership changes"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The timing requirement is broadcastTime ≪ electionTimeout ≪ MTBF. In words: sending messages to all servers must be much faster than the election timeout, so leaders can keep followers quiet, and the timeout must be much shorter than the average time between server failures, so the system is usually making progress.",
+            "sources": [
+              {
+                "section": "§5.6 Timing and availability"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors ran a user study with 43 students at Stanford and Berkeley, who watched video lectures on Raft and Paxos and took a quiz on each. The average Raft score was 25.7 versus 20.8 for Paxos, out of 60, and 33 of 43 participants scored higher on Raft.",
+            "sources": [
+              {
+                "section": "§9.1 Understandability"
+              }
+            ]
+          },
+          {
+            "text": "They also measured leader election. A small amount of randomness in election timeouts was enough to avoid split votes, and with timeouts of 150–300 ms the cluster typically elected a new leader in a few hundred milliseconds after the old one crashed. Correctness is backed by a TLA+ specification and a proof of the log completeness property.",
+            "sources": [
+              {
+                "section": "§9.3 Performance"
+              },
+              {
+                "section": "§9.2 Correctness"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Raft's strong leader means every write goes through one server, which can become a throughput bottleneck. Changing cluster membership needs a special joint-consensus protocol, and logs must be compacted with snapshots to avoid growing forever. Raft assumes crash failures only; it doesn't handle servers that lie or behave maliciously.",
+            "sources": [
+              {
+                "section": "§6 Cluster membership changes"
+              },
+              {
+                "section": "§7 Log compaction"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "Ongaro's PhD thesis expanded the design, including a simpler single-server membership change. Industrial systems added optimisations like pre-vote and leader leases. Multi-Raft designs, used by CockroachDB and TiKV, run many Raft groups side by side to scale writes.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
