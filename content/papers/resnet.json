@@ -1,0 +1,306 @@
+{
+  "id": "resnet",
+  "arxivId": "1512.03385",
+  "title": "Deep Residual Learning for Image Recognition",
+  "authors": [
+    "Kaiming He",
+    "Xiangyu Zhang",
+    "Shaoqing Ren",
+    "Jian Sun"
+  ],
+  "year": 2015,
+  "venue": "CVPR 2016",
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution",
+  "pdfUrl": "https://arxiv.org/pdf/1512.03385",
+  "pageUrl": "https://arxiv.org/abs/1512.03385",
+  "codeUrl": "https://github.com/KaimingHe/deep-residual-networks",
+  "bucket": "classic",
+  "trendScore": 0.93,
+  "status": "published",
+  "reviewed": false,
+  "content": {
+    "hook": "Deeper networks were getting worse. One shortcut fixed it",
+    "whyItMatters": "Skip connections let networks go 150+ layers deep, and nearly every modern model, Transformers included, uses them.",
+    "heroStat": {
+      "value": "152",
+      "label": "layers, 8× deeper than VGG nets"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Stacking more layers should help, but past a point it made training error go up, not down. This wasn't overfitting: the deeper plain network was simply harder to optimise. The authors called it the degradation problem.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ImageNet top-1 error % (lower is better)",
+          "lowerIsBetter": true,
+          "data": [
+            {
+              "label": "Plain 18-layer",
+              "value": 27.94
+            },
+            {
+              "label": "Plain 34-layer",
+              "value": 28.54,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Instead of making layers learn the full mapping H(x), let them learn the residual F(x) = H(x) − x and add x back through a shortcut. If doing nothing is best, layers just push F toward zero.",
+        "visual": {
+          "kind": "stat",
+          "value": "y = F(x) + x",
+          "label": "the whole trick in one line"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A residual block is a couple of conv layers whose output is added to the block's input. The identity shortcut adds no parameters. Deep versions use a 1×1 → 3×3 → 1×1 'bottleneck' block to keep compute low.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart TD\n  X[Input x] --> C1[3x3 conv + BN + ReLU]\n  C1 --> C2[3x3 conv + BN]\n  X -- identity shortcut --> ADD((+))\n  C2 --> ADD\n  ADD --> R[ReLU] --> Y[Output]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With shortcuts, the 34-layer network beat the 18-layer one, reversing the degradation. An ensemble of ResNets reached 3.57% top-5 error on ImageNet and won first place in ILSVRC 2015 classification.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ImageNet top-1 error % (lower is better)",
+          "lowerIsBetter": true,
+          "data": [
+            {
+              "label": "Plain 34-layer",
+              "value": 28.54
+            },
+            {
+              "label": "ResNet 18-layer",
+              "value": 27.88
+            },
+            {
+              "label": "ResNet 34-layer",
+              "value": 25.03,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "Residual connections are everywhere: every Transformer layer wraps attention and feed-forward blocks in them. ResNet-50 is still a default backbone for vision tasks and a standard benchmark for hardware.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "ResNet (2015)",
+            "Detection & segmentation backbones",
+            "Transformers' Add & Norm",
+            "Diffusion U-Nets",
+            "Still a default baseline"
+          ]
+        }
+      }
+    ],
+    "diagram": "flowchart LR\n  IMG[224x224 image] --> S[7x7 conv, 64 + max pool]\n  S --> B1[Residual stage 1]\n  B1 --> B2[Residual stage 2, downsample]\n  B2 --> B3[Residual stage 3, downsample]\n  B3 --> B4[Residual stage 4, downsample]\n  B4 --> GAP[Global average pool]\n  GAP --> FC[1000-way fully connected + softmax]\n  subgraph Block[Inside each block]\n    I[x] --> F[conv layers = F of x]\n    I -. shortcut .-> P((+))\n    F --> P\n  end",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "A CNN slides small learned filters over an image to detect patterns: edges in early layers, textures and shapes in later ones. Stacking layers lets the network recognise more complex things."
+      },
+      {
+        "name": "Vanishing gradients",
+        "explainer": "Training sends error signals backward through every layer. In very deep networks these signals can shrink layer after layer until early layers barely learn. Good initialisation and normalisation help, but don't fully fix deep optimisation."
+      },
+      {
+        "name": "Batch normalisation",
+        "explainer": "BatchNorm rescales each layer's outputs to have a stable mean and variance during training. It makes training faster and more stable, and ResNet uses it after every convolution."
+      }
+    ],
+    "tags": [
+      "computer vision",
+      "cnn",
+      "deep learning",
+      "skip connections"
+    ],
+    "askedInInterviews": true,
+    "usedIn": [
+      "Google Photos-style image search",
+      "Medical imaging models",
+      "Self-driving perception stacks"
+    ],
+    "buildThis": {
+      "idea": "Fine-tune a pretrained ResNet-18 to classify photos of your college canteen's dishes.",
+      "repo": "https://github.com/pytorch/vision"
+    },
+    "version": 1,
+    "model": "hand-written seed (needs human review)",
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "By 2015, the best image classifiers were getting deeper, and depth was clearly important for accuracy. The vanishing and exploding gradient problem had largely been handled with careful initialisation and batch normalisation, so deep networks could at least start to converge. But the authors observed a different obstacle: as plain networks got deeper, accuracy saturated and then degraded quickly.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          },
+          {
+            "text": "Crucially, this degradation showed up in training error, not just test error, so it was not caused by overfitting. The authors argue that a deeper model should be able to do at least as well as a shallower one: copy the shallow model and make the extra layers identity mappings. That solvers fail to find such a solution suggests deep plain networks are hard to optimise.",
+            "sources": [
+              {
+                "section": "§1 Introduction"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The core idea is residual learning. If the desired mapping of a few stacked layers is H(x), the layers are instead asked to fit F(x) = H(x) − x, and the block outputs F(x) + x. The authors hypothesise that it is easier to push a residual toward zero than to make a stack of non-linear layers learn an identity function from scratch.",
+            "sources": [
+              {
+                "section": "§3.1 Residual Learning"
+              }
+            ]
+          },
+          {
+            "text": "The '+ x' is implemented with a shortcut connection that skips one or more layers and adds the input to the output. When input and output have the same shape, the shortcut is a plain identity with no extra parameters and almost no extra compute. When dimensions change, the paper considers zero-padding the extra channels or using a 1×1 convolution projection.",
+            "sources": [
+              {
+                "section": "§3.2 Identity Mapping by Shortcuts"
+              }
+            ]
+          },
+          {
+            "text": "The plain baseline network follows the style of VGG nets: mostly 3×3 convolutions, doubling the number of filters when the feature map size halves. The residual version is the same network with shortcuts inserted every two layers. For the 50, 101 and 152-layer models, each block is a bottleneck: a 1×1 convolution reduces channels, a 3×3 convolution works in the smaller space, and another 1×1 restores channels. This keeps the 152-layer net cheaper than VGG-16/19.",
+            "sources": [
+              {
+                "section": "§3.3 Network Architectures"
+              },
+              {
+                "section": "§4.1 Deeper Bottleneck Architectures"
+              }
+            ]
+          },
+          {
+            "text": "Training follows standard practice of the time: the image's shorter side is randomly resized to between 256 and 480 pixels, a 224×224 crop is taken, batch normalisation follows every convolution, and SGD runs with a minibatch of 256 and a learning rate starting at 0.1 that is divided by 10 when error plateaus. Weight decay is 0.0001, momentum 0.9, and no dropout is used.",
+            "sources": [
+              {
+                "section": "§3.4 Implementation"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "y = F(x, {Wᵢ}) + x. The block's output y is whatever the stacked layers compute from x, plus x itself. During backpropagation, the gradient flows through the '+ x' path unchanged, giving early layers a direct route for learning signals.",
+            "sources": [
+              {
+                "section": "§3.2 Identity Mapping by Shortcuts"
+              }
+            ]
+          },
+          {
+            "text": "When the shapes of x and F differ, the shortcut becomes y = F(x) + W_s x, where W_s is a linear projection used only to match dimensions. Experiments showed projections give small gains, but identity shortcuts are enough to solve the degradation problem and are cheaper.",
+            "sources": [
+              {
+                "section": "§3.2 Identity Mapping by Shortcuts"
+              },
+              {
+                "section": "§4.1 ImageNet Classification"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On ImageNet, the plain 34-layer network had higher error than the plain 18-layer network, reproducing the degradation problem. With residual shortcuts the picture reversed: ResNet-34 was clearly better than ResNet-18, with lower training error as well, and better than its plain counterpart. In the paper's 10-crop table, top-1 error was 28.54% for plain-34 and 25.03% for ResNet-34.",
+            "sources": [
+              {
+                "section": "§4.1 ImageNet Classification"
+              }
+            ]
+          },
+          {
+            "text": "Going deeper kept helping: the 50, 101 and 152-layer ResNets were each more accurate than the last, with no sign of degradation. An ensemble of residual nets achieved 3.57% top-5 error on the ImageNet test set and won 1st place in the ILSVRC 2015 classification task.",
+            "sources": [
+              {
+                "section": "§4.1 ImageNet Classification"
+              }
+            ]
+          },
+          {
+            "text": "On CIFAR-10, the authors trained networks of over 100 layers and even explored a 1202-layer model. The 1202-layer net still optimised well but tested worse than the 110-layer net, which the authors attribute to overfitting on a small dataset. Swapping VGG for ResNet-101 in Faster R-CNN also brought large gains on COCO object detection, and the team won several ILSVRC and COCO 2015 tracks.",
+            "sources": [
+              {
+                "section": "§4.2 CIFAR-10 and Analysis"
+              },
+              {
+                "section": "§4.3 Object Detection on PASCAL and MS COCO"
+              }
+            ]
+          },
+          {
+            "text": "The authors compared three kinds of shortcut: (A) zero-padding when dimensions increase, (B) projection shortcuts only when dimensions increase, and (C) projections everywhere. B was slightly better than A, and C marginally better than B, but the differences were small, so the authors avoided C to save memory and time.",
+            "sources": [
+              {
+                "section": "§4.1 Identity vs. Projection Shortcuts"
+              }
+            ]
+          },
+          {
+            "text": "They also looked inside the trained networks. The responses of residual layers were generally smaller than those of plain layers, which supports the idea that residual functions tend to be closer to zero than full mappings.",
+            "sources": [
+              {
+                "section": "§4.2 Analysis of Layer Responses"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper gives evidence rather than a proof for why residual learning helps; the explanation that residuals are easier to push toward zero is presented as a hypothesis. The 1202-layer CIFAR experiment shows depth alone isn't free: without stronger regularisation, extremely deep networks overfit small datasets.",
+            "sources": [
+              {
+                "section": "§3.1 Residual Learning"
+              },
+              {
+                "section": "§4.2 CIFAR-10 and Analysis"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The same authors later studied identity mappings in more detail, and variants such as Wide ResNets, ResNeXt and DenseNet followed. Most importantly, residual connections became a standard building block well outside vision, including every layer of the Transformer.",
+            "sources": []
+          }
+        ]
+      }
+    ]
+  }
+}
