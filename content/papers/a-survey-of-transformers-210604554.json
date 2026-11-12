@@ -1,0 +1,46 @@
+{
+  "id": "a-survey-of-transformers-210604554",
+  "arxivId": "2106.04554",
+  "title": "A Survey of Transformers",
+  "authors": [
+    "Tianyang Lin",
+    "Yuxin Wang",
+    "Xiangyang Liu",
+    "Xipeng Qiu"
+  ],
+  "year": 2021,
+  "categories": [
+    "cs.LG",
+    "cs.AI",
+    "cs.CL"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/2106.04554",
+  "pageUrl": "https://arxiv.org/abs/2106.04554",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Transformers have achieved great success in many artificial intelligence fields, such as natural language processing, computer vision, and audio processing. Therefore, it is natural to attract lots of interest from academic and industry researchers. Up to the present, a great variety of Transformer variants (a.k.a. X-formers) have been proposed, however, a systematic and comprehensive literature review on these Transformer variants is still missing. In this survey, we provide a comprehensive review of various X-formers. We first briefly introduce the vanilla Transformer and then propose a new taxonomy of X-formers. Next, we introduce the various X-formers from three perspectives: architectural modification, pre-training, and applications. Finally, we outline some potential directions for future research.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Every Transformer variant, organised",
+    "whyItMatters": "A map of the many Transformer designs for anyone feeling lost.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "beginner",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "ai",
+      "nlp"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
