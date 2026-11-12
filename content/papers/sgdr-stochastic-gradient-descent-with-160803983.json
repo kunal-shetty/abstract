@@ -1,0 +1,43 @@
+{
+  "id": "sgdr-stochastic-gradient-descent-with-160803983",
+  "arxivId": "1608.03983",
+  "title": "SGDR: Stochastic Gradient Descent with Warm Restarts",
+  "authors": [
+    "Ilya Loshchilov",
+    "Frank Hutter"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.LG",
+    "cs.NE",
+    "math.OC"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1608.03983",
+  "pageUrl": "https://arxiv.org/abs/1608.03983",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "Restart techniques are common in gradient-free optimization to deal with multimodal functions. Partial warm restarts are also gaining popularity in gradient-based optimization to improve the rate of convergence in accelerated gradient schemes to deal with ill-conditioned functions. In this paper, we propose a simple warm restart technique for stochastic gradient descent to improve its anytime performance when training deep neural networks. We empirically study its performance on the CIFAR-10 and CIFAR-100 datasets, where we demonstrate new state-of-the-art results at 3.14% and 16.21%, respectively. We also demonstrate its advantages on a dataset of EEG recordings and on a downsampled version of the ImageNet dataset. Our source code is available at https://github.com/loshchil/SGDR",
+  "content": {
+    "kind": "abstract",
+    "hook": "Reset the learning rate on purpose, and train better",
+    "whyItMatters": "Cosine learning-rate schedules from this paper are used to train most modern models.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "machine learning",
+      "neural networks"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
