@@ -1,0 +1,42 @@
+{
+  "id": "realtime-multi-person-2d-pose-161108050",
+  "arxivId": "1611.08050",
+  "title": "Realtime Multi-Person 2D Pose Estimation using Part Affinity Fields",
+  "authors": [
+    "Zhe Cao",
+    "Tomas Simon",
+    "Shih-En Wei",
+    "Yaser Sheikh"
+  ],
+  "year": 2016,
+  "categories": [
+    "cs.CV"
+  ],
+  "topic": "ai-ml",
+  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "pdfUrl": "https://arxiv.org/pdf/1611.08050",
+  "pageUrl": "https://arxiv.org/abs/1611.08050",
+  "bucket": "classic",
+  "trendScore": 0.5,
+  "status": "published",
+  "reviewed": false,
+  "abstract": "We present an approach to efficiently detect the 2D pose of multiple people in an image. The approach uses a nonparametric representation, which we refer to as Part Affinity Fields (PAFs), to learn to associate body parts with individuals in the image. The architecture encodes global context, allowing a greedy bottom-up parsing step that maintains high accuracy while achieving realtime performance, irrespective of the number of people in the image. The architecture is designed to jointly learn part locations and their association via two branches of the same sequential prediction process. Our method placed first in the inaugural COCO 2016 keypoints challenge, and significantly exceeds the previous state-of-the-art result on the MPII Multi-Person benchmark, both in performance and efficiency.",
+  "content": {
+    "kind": "abstract",
+    "hook": "Track the skeleton of every person in a video, live",
+    "whyItMatters": "OpenPose made real-time multi-person pose tracking practical.",
+    "slides": [],
+    "summary": [],
+    "diagram": "",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 1,
+    "prerequisites": [],
+    "tags": [
+      "computer vision"
+    ],
+    "askedInInterviews": false,
+    "version": 0,
+    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+  }
+}
