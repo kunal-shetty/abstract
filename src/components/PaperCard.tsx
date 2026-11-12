@@ -59,13 +59,23 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
 
   // ---- gestures: tap → next slide, double-tap → save, long-press → menu ----
   const press = useRef<{ x: number; y: number; timer: ReturnType<typeof setTimeout> | null; long: boolean } | null>(null);
+  const multiTouch = useRef(false);
   const lastTap = useRef(0);
   const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onPointerDown = (e: React.PointerEvent) => {
+    // A second finger means a pinch or a stray touch, never a tap or long-press.
+    if (!e.isPrimary) {
+      cancelPress();
+      press.current = null;
+      multiTouch.current = true;
+      return;
+    }
+    multiTouch.current = false;
     if ((e.target as HTMLElement).closest("button,a")) return;
     const p = { x: e.clientX, y: e.clientY, timer: null as ReturnType<typeof setTimeout> | null, long: false };
     p.timer = setTimeout(() => {
+      if (multiTouch.current || press.current !== p) return;
       p.long = true;
       navigator.vibrate?.(15);
       onLongPress();
@@ -74,6 +84,11 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
   };
   const cancelPress = () => {
     if (press.current?.timer) clearTimeout(press.current.timer);
+  };
+  // The browser took over the gesture (scrolling): forget the press entirely.
+  const onPointerCancel = () => {
+    cancelPress();
+    press.current = null;
   };
   const onPointerMove = (e: React.PointerEvent) => {
     const p = press.current;
@@ -86,7 +101,7 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
     const p = press.current;
     cancelPress();
     press.current = null;
-    if (!p || p.long) return;
+    if (!p || p.long || multiTouch.current || !e.isPrimary) return;
     const now = Date.now();
     if (now - lastTap.current < 280) {
       if (tapTimer.current) clearTimeout(tapTimer.current);
@@ -124,7 +139,7 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
-        onPointerCancel={cancelPress}
+        onPointerCancel={onPointerCancel}
         onContextMenu={(e) => e.preventDefault()}
         className="no-scrollbar flex h-full w-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain"
       >
