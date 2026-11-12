@@ -51,22 +51,50 @@ export function ShareSheet({ paper, onClose }: { paper: Paper; onClose: () => vo
   const text = `${paper.content.hook} — ${paper.title}`;
   const [msg, setMsg] = useState("");
 
-  const nativeShare = async () => {
+  // Fetch the image as soon as the sheet opens. The share menu must open directly from the
+  // tap (iOS refuses it after waiting on a download), so the file has to be ready by then.
+  const [file, setFile] = useState<File | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    fetch(img)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("image failed"))))
+      .then((blob) => !cancelled && setFile(new File([blob], `${paper.id}-abstract.png`, { type: "image/png" })))
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
+  }, [img, paper.id]);
+
+  const shareSupported = typeof navigator.share === "function" && typeof navigator.canShare === "function";
+  const canShareImage = !!file && shareSupported && navigator.canShare({ files: [file] });
+  // Show the image buttons while the image loads on a device that can share files.
+  const preparing = !file && !failed && shareSupported;
+
+  // Opens the phone's share menu with the image attached. A website can't open a specific
+  // app's composer itself, so the person picks the app (and "Story" for Instagram) there.
+  const shareImage = async (via: "instagram" | "whatsapp") => {
+    if (!file) return;
     try {
-      const blob = await (await fetch(img)).blob();
-      const file = new File([blob], `${paper.id}.png`, { type: "image/png" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: paper.title, text: `${text}\n${url}` });
-      } else if (navigator.share) {
-        await navigator.share({ title: paper.title, text, url });
+      if (via === "instagram") {
+        // Image only: with text attached, Instagram offers a feed post instead of a story.
+        // The link goes to the clipboard so it can be pasted into a link sticker.
+        navigator.clipboard?.writeText(url).then(
+          () => setMsg("Link copied. Paste it into a link sticker on your story."),
+          () => {},
+        );
+        await navigator.share({ files: [file] });
       } else {
-        throw new Error("no share");
+        await navigator.share({ files: [file], text: `${text}\n${url}` });
       }
-      track("share", paper.id, { via: "native" });
+      track("share", paper.id, { via });
     } catch (e) {
-      if ((e as Error).name !== "AbortError") setMsg("Sharing isn't supported here. Download the image instead.");
+      if ((e as Error).name !== "AbortError") setMsg("Couldn't open the share menu. Download the image and share it from your gallery.");
     }
   };
+
+  const waLink = `https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`;
+  const btn = "rounded-full px-4 py-2.5 text-center disabled:opacity-50";
 
   return (
     <Sheet onClose={onClose} title="Share this paper">
@@ -74,20 +102,23 @@ export function ShareSheet({ paper, onClose }: { paper: Paper; onClose: () => vo
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={img} alt="Story image preview" className="aspect-[9/16] w-32 shrink-0 rounded-xl bg-sheet object-cover ring-1 ring-line" />
         <div className="flex flex-1 flex-col gap-2 text-sm">
-          <button onClick={nativeShare} className="rounded-full bg-fg px-4 py-2.5 font-semibold text-bg">
-            Share to story…
-          </button>
-          <a href={img} download={`${paper.id}-abstract.png`} onClick={() => track("share", paper.id, { via: "download" })} className="rounded-full bg-card2 px-4 py-2.5 text-center">
+          {canShareImage || preparing ? (
+            <>
+              <button disabled={!file} onClick={() => shareImage("instagram")} className={`${btn} bg-fg font-semibold text-bg`}>
+                {file ? "Instagram story" : "Preparing image…"}
+              </button>
+              <button disabled={!file} onClick={() => shareImage("whatsapp")} className={`${btn} bg-okbg text-ok`}>
+                WhatsApp with image
+              </button>
+            </>
+          ) : (
+            // Desktop browsers can't hand an image to another app: send the link (WhatsApp shows the image as its preview).
+            <a href={waLink} target="_blank" rel="noreferrer" onClick={() => track("share", paper.id, { via: "whatsapp-link" })} className={`${btn} bg-okbg text-ok`}>
+              WhatsApp
+            </a>
+          )}
+          <a href={img} download={`${paper.id}-abstract.png`} onClick={() => track("share", paper.id, { via: "download" })} className={`${btn} bg-card2`}>
             Download image
-          </a>
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(`${text}\n${url}`)}`}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => track("share", paper.id, { via: "whatsapp" })}
-            className="rounded-full bg-okbg px-4 py-2.5 text-center text-ok"
-          >
-            WhatsApp
           </a>
           <button
             onClick={async () => {
@@ -95,12 +126,17 @@ export function ShareSheet({ paper, onClose }: { paper: Paper; onClose: () => vo
               setMsg("Link copied");
               track("share", paper.id, { via: "copy" });
             }}
-            className="rounded-full bg-card2 px-4 py-2.5"
+            className={`${btn} bg-card2`}
           >
             Copy link
           </button>
         </div>
       </div>
+      {canShareImage && (
+        <p className="mt-4 text-xs leading-relaxed text-muted">
+          For a story, pick <span className="font-semibold text-fg2">Instagram → Story</span> (or &quot;Your story&quot;) in the share menu, not Feed.
+        </p>
+      )}
       {msg && <p className="mt-3 text-xs text-muted">{msg}</p>}
     </Sheet>
   );
