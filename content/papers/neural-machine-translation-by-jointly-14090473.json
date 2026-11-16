@@ -15,32 +15,715 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1409.0473",
   "pageUrl": "https://arxiv.org/abs/1409.0473",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Neural machine translation is a recently proposed approach to machine translation. Unlike the traditional statistical machine translation, the neural machine translation aims at building a single neural network that can be jointly tuned to maximize the translation performance. The models proposed recently for neural machine translation often belong to a family of encoder-decoders and consists of an encoder that encodes a source sentence into a fixed-length vector from which a decoder generates a translation. In this paper, we conjecture that the use of a fixed-length vector is a bottleneck in improving the performance of this basic encoder-decoder architecture, and propose to extend this by allowing a model to automatically (soft-)search for parts of a source sentence that are relevant to predicting a target word, without having to form these parts as a hard segment explicitly. With this new approach, we achieve a translation performance comparable to the existing state-of-the-art phrase-based system on the task of English-to-French translation. Furthermore, qualitative analysis reveals that the (soft-)alignments found by the model agree well with our intuition.",
   "content": {
-    "kind": "abstract",
-    "hook": "Attention was invented here, three years before Transformers",
-    "whyItMatters": "Letting a translator look back at source words fixed long-sentence translation.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Teaching a translator where to look in a sentence",
+    "whyItMatters": "Letting a model look at relevant source words, not one squashed vector, helps neural translation handle long sentences.",
+    "heroStat": {
+      "value": "26.75 vs 17.82",
+      "label": "BLEU on all test sentences: RNNsearch-50 vs RNNencdec-50 (English-to-French)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "The basic encoder–decoder must squeeze a whole source sentence into one fixed-length vector. That is hard for long sentences, and earlier work showed its performance deteriorates rapidly as input length grows.",
+        "visual": {
+          "kind": "stat",
+          "value": "1",
+          "label": "fixed-length vector must hold the whole source sentence"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Instead of one vector, encode the sentence into a sequence of vectors. While producing each target word, the model softly searches for the source positions that matter most and uses those.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Encode the source into one vector per word",
+            "Score every source position for the current target word",
+            "Take a weighted sum as that word's context",
+            "Predict the target word"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A bidirectional RNN annotates every source word. For each target word, an alignment model scores each annotation against the previous decoder state. Softmax turns scores into weights, and the weighted sum is the context vector.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Source words] --> B[BiRNN annotations h_j]\n B --> C[Alignment scores e_ij]\n D[Previous decoder state s_i-1] --> C\n C --> E[Softmax weights alpha_ij]\n E --> F[Context vector c_i]\n F --> G[Decoder predicts word y_i]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On English-to-French, RNNsearch beat RNNencdec in every case. RNNsearch-50 scored 26.75 BLEU against 17.82 for RNNencdec-50; Moses scored 33.30 on all sentences. Without unknown words, RNNsearch-50⋆ scored 36.15 versus Moses at 35.63.",
+        "visual": {
+          "kind": "bars",
+          "unit": "BLEU score on all test sentences (higher is better)",
+          "data": [
+            {
+              "label": "RNNencdec-30",
+              "value": 13.93,
+              "highlight": false
+            },
+            {
+              "label": "RNNsearch-30",
+              "value": 21.5,
+              "highlight": false
+            },
+            {
+              "label": "RNNencdec-50",
+              "value": 17.82,
+              "highlight": false
+            },
+            {
+              "label": "RNNsearch-50",
+              "value": 26.75,
+              "highlight": true
+            },
+            {
+              "label": "Moses",
+              "value": 33.3,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors call this a promising step toward better machine translation, comparable to phrase-based systems. They name unknown or rare words as a remaining challenge, and say computing weights for every word pair may limit other tasks.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Comparable to the phrase-based system on English-to-French",
+            "Open challenge: unknown or rare words",
+            "Possible limit: weights for every source-target word pair"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Machine translation means turning a sentence in one language into another. Traditional phrase-based systems are built from many small sub-components that are tuned separately. Neural machine translation instead tries to build and train a single, large neural network that reads a sentence and outputs a translation, with everything tuned jointly to maximize translation performance.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Neural machine translation is a recently proposed approach to machine translation. Unlike the traditional statistical machine translation, the neural machine translation aims at building a single neural network that can be jointly tuned to maximize the translation…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Neural machine translation is a newly emerging approach to machine translation, recently proposed by Kalchbrenner and Blunsom (2013), Sutskever et al. (2014) and Cho et al. (2014b). Unlike the traditional phrase-based translation system (see, e.g., Koehn et al. , 2003) which…"
+              }
+            ]
+          },
+          {
+            "text": "Most neural translation models are encoder–decoders. An encoder, usually a recurrent neural network (RNN, a network that reads a sequence one item at a time while keeping a hidden state), reads the source sentence and encodes it into a fixed-length vector. A decoder then generates the translation from that vector. The pair is trained together to maximize the probability of a correct translation given the source sentence.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Most of the proposed neural machine translation models belong to a family of encoder– decoders (Sutskever et al. , 2014; Cho et al. , 2014a), with an encoder and a decoder for each language, or involve a language-specific encoder applied to each sentence whose outputs are…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 B ACKGROUND : N EURAL M ACHINE T RANSLATION",
+                "page": 2,
+                "quote": "From a probabilistic perspective, translation is equivalent to finding a target sentence y that maximizes the conditional probability of y given a source sentence x , i.e., arg max y p ( y | x ) . In neural machine translation, we fit a parameterized model to maximize the…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 B ACKGROUND : N EURAL M ACHINE T RANSLATION",
+                "page": 2,
+                "quote": "Recently, a number of papers have proposed the use of neural networks to directly learn this conditional distribution (see, e.g., Kalchbrenner and Blunsom, 2013; Cho et al. , 2014a; Sutskever et al. , 2014; Cho et al. , 2014b; Forcada and ̃ Neco, 1997). This neural machine…"
+              }
+            ]
+          },
+          {
+            "text": "The authors suspect this design has a bottleneck. The network has to compress all the necessary information of a source sentence into one fixed-length vector, which may be especially hard for long sentences. They cite earlier work (Cho et al., 2014b) showing that the performance of a basic encoder–decoder deteriorates rapidly as the input gets longer.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "A potential issue with this encoder–decoder approach is that a neural network needs to be able to compress all the necessary information of a source sentence into a fixed-length vector. This may make it difficult for the neural network to cope with long sentences, especially…"
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Neural machine translation is a recently proposed approach to machine translation. Unlike the traditional statistical machine translation, the neural machine translation aims at building a single neural network that can be jointly tuned to maximize the translation…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The proposed model, called RNNsearch, learns to align and translate jointly. It does not squeeze the sentence into a single vector. It encodes the input into a sequence of vectors and, while decoding, chooses a subset of those vectors adaptively. Every time it generates a target word, it soft-searches for the source positions where the most relevant information is concentrated.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "In order to address this issue, we introduce an extension to the encoder–decoder model which learns to align and translate jointly. Each time the proposed model generates a word in a translation, it (soft-)searches for a set of positions in a source sentence where the most…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "The most important distinguishing feature of this approach from the basic encoder–decoder is that it does not attempt to encode a whole input sentence into a single fixed-length vector. Instead, it encodes the input sentence into a sequence of vectors and chooses a subset of…"
+              }
+            ]
+          },
+          {
+            "text": "The encoder is a bidirectional RNN. A forward RNN reads the words from first to last, and a backward RNN reads them from last to first. For each source word, the forward and backward hidden states are concatenated into an annotation. So each annotation summarizes both the preceding and the following words, and, because RNNs tend to represent recent inputs better, it focuses on the words around that position.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": "The usual RNN, described in Eq. (1), reads an input sequence x in order starting from the first symbol x 1 to the last one x T x . However, in the proposed scheme, we would like the annotation of each word to summarize not only the preceding words, but also the following…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": "A BiRNN consists of forward and backward RNN’s. The forward RNN −→ f reads the input sequence as it is ordered (from x 1 to x T x ) and calculates a sequence of forward hidden states ( −→ h 1 , · · · , −→ h T x ) . The backward RNN ←− f reads the sequence in the reverse order…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": "We obtain an annotation for each word x j by concatenating the forward hidden state −→ h j and the"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": ". In this way, the annotation h j contains the summaries of both the preceding words and the following words. Due to the tendency of RNNs to better represent recent inputs, the annotation h j will be focused on the words around x j . This sequence of annotations is used by…"
+              }
+            ]
+          },
+          {
+            "text": "The decoder predicts each target word using its previous hidden state, the previous target word and a context vector that is different for every target word. This differs from the basic encoder–decoder, which uses one context vector throughout. The context vector is built from the annotations using weights from an alignment model, a small feedforward network trained jointly with everything else.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "p ( y i | y 1 , . . . , y i − 1 , x ) = g ( y i − 1 , s i , c i ) , (4)"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "It should be noted that unlike the existing encoder–decoder approach (see Eq. (2)), here the probability is conditioned on a distinct context vector c i for each target word y i ."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "The context vector c i depends on a sequence of annotations ( h 1 , · · · , h T x ) to which an encoder maps the input sentence. Each annotation h i contains information about the whole input sequence with a strong focus on the parts surrounding the i -th word of the input…"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "We parametrize the alignment model a as a feedforward neural network which is jointly trained with all the other components of the proposed system. Note that unlike in traditional machine translation,"
+              }
+            ]
+          },
+          {
+            "text": "Because the alignment is not treated as a hidden discrete choice, but computed directly as a soft alignment, the gradient of the cost can be backpropagated through it. This trains the alignment model and the translation model together. The authors describe this as an attention mechanism: the decoder decides which parts of the source to pay attention to, which relieves the encoder from encoding everything into a fixed-length vector.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": "the alignment is not considered to be a latent variable. Instead, the alignment model directly computes a soft alignment, which allows the gradient of the cost function to be backpropagated through. This gradient can be used to train the alignment model as well as the whole…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": "The probability α ij , or its associated energy e ij , reflects the importance of the annotation h j with respect to the previous hidden state s i − 1 in deciding the next state s i and generating y i . Intuitively, this implements a mechanism of attention in the decoder. The…"
+              }
+            ]
+          },
+          {
+            "text": "In the experiments, the recurrent units are gated hidden units from Cho et al. (2014a), which are similar to LSTM units and help gradients flow over long distances. The output probability uses a deep output layer with a single maxout hidden layer. The alignment model is a single-layer perceptron, and one of its terms does not depend on the target position, so it is pre-computed to save work.",
+            "sources": [
+              {
+                "paraId": "p12-2",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "For the activation function f of an RNN, we use the gated hidden unit recently proposed by Cho et al. (2014a). The gated hidden unit is an alternative to the conventional simple units such as an element-wise tanh . This gated unit is similar to a long short-term memory (LSTM)…"
+              },
+              {
+                "paraId": "p12-9",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "At each step of the decoder, we compute the output probability (Eq. (4)) as a multi-layered function (Pascanu et al. , 2014). We use a single hidden layer of maxout units (Goodfellow et al. , 2013) and normalize the output probabilities (one for each word) with a softmax…"
+              },
+              {
+                "paraId": "p12-10",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "The alignment model should be designed considering that the model needs to be evaluated T x × T y times for each sentence pair of lengths T x and T y . In order to reduce computation, we use a singlelayer multilayer perceptron such that"
+              },
+              {
+                "paraId": "p12-11",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "where W a ∈ R n × n , U a ∈ R n × 2 n and v a ∈ R n are the weight matrices. Since U a h j does not depend on i , we can pre-compute it in advance to minimize the computational cost."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Basic encoder–decoder: the probability of the next word depends on the previous word, the decoder state and one context vector c that is the same for every output word. This is the fixed-length bottleneck. In RNNsearch the same idea is written as p(y_i | y_1..y_i-1, x) = g(y_i-1, s_i, c_i). In words: the chance of the i-th target word depends on the previous word, the decoder's current hidden state s_i, and a context vector c_i made specially for this word.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 B ACKGROUND : N EURAL M ACHINE T RANSLATION",
+                "page": 3,
+                "quote": "p ( y t | { y 1 , · · · , y t − 1 } , c ) = g ( y t − 1 , s t , c ) , (3)"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "p ( y i | y 1 , . . . , y i − 1 , x ) = g ( y i − 1 , s i , c i ) , (4)"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "It should be noted that unlike the existing encoder–decoder approach (see Eq. (2)), here the probability is conditioned on a distinct context vector c i for each target word y i ."
+              }
+            ]
+          },
+          {
+            "text": "The decoder state is updated as s_i = f(s_i-1, y_i-1, c_i). In words: the new state comes from the old state, the last word produced, and the current context.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 B ACKGROUND : N EURAL M ACHINE T RANSLATION",
+                "page": 3,
+                "quote": "p ( y t | { y 1 , · · · , y t − 1 } , c ) = g ( y t − 1 , s t , c ) , (3)"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "We parametrize the alignment model a as a feedforward neural network which is jointly trained with all the other components of the proposed system. Note that unlike in traditional machine translation,"
+              }
+            ]
+          },
+          {
+            "text": "The context vector is c_i = sum over j of alpha_ij times h_j. In words: it is a weighted sum of all source annotations. The paper reads this as an expected annotation, where alpha_ij is the probability that target word i is aligned to source word j.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "We parametrize the alignment model a as a feedforward neural network which is jointly trained with all the other components of the proposed system. Note that unlike in traditional machine translation,"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 4,
+                "quote": "We can understand the approach of taking a weighted sum of all the annotations as computing an expected annotation , where the expectation is over possible alignments. Let α ij be a probability that the target word y i is aligned to, or translated from, a source word x j .…"
+              }
+            ]
+          },
+          {
+            "text": "The weights are alpha_ij = exp(e_ij) divided by the sum of exp(e_ik) over all source positions k. This is a softmax: it turns raw scores into positive weights that add up to 1, so the model spreads its attention across the source words.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "We parametrize the alignment model a as a feedforward neural network which is jointly trained with all the other components of the proposed system. Note that unlike in traditional machine translation,"
+              },
+              {
+                "paraId": "p12-9",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "At each step of the decoder, we compute the output probability (Eq. (4)) as a multi-layered function (Pascanu et al. , 2014). We use a single hidden layer of maxout units (Goodfellow et al. , 2013) and normalize the output probabilities (one for each word) with a softmax…"
+              }
+            ]
+          },
+          {
+            "text": "The score is e_ij = a(s_i-1, h_j), with a(s_i-1, h_j) = v_a transposed times tanh(W_a s_i-1 + U_a h_j). In words: a small network looks at the decoder state just before emitting word i and at annotation j, and says how well the source area around j matches the output at i.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3 L EARNING TO A LIGN AND T RANSLATE",
+                "page": 3,
+                "quote": "e ij = a ( s i − 1 , h j ) is an alignment model which scores how well the inputs around position j and the output at position i match. The score is based on the RNN hidden state s i − 1 (just before emitting y i , Eq. (4)) and the j -th annotation h j of the input sentence."
+              },
+              {
+                "paraId": "p12-10",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "The alignment model should be designed considering that the model needs to be evaluated T x × T y times for each sentence pair of lengths T x and T y . In order to reduce computation, we use a singlelayer multilayer perceptron such that"
+              },
+              {
+                "paraId": "p12-11",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "where W a ∈ R n × n , U a ∈ R n × 2 n and v a ∈ R n are the weight matrices. Since U a h j does not depend on i , we can pre-compute it in advance to minimize the computational cost."
+              }
+            ]
+          },
+          {
+            "text": "The gated update s_i = (1 - z_i) times s_i-1 + z_i times a candidate state. In words: an update gate z_i decides, for each hidden unit, how much of the old activation to keep and how much to replace. A reset gate controls how much of the previous state is reset when forming the candidate. The paper also notes that fixing c_i to the last forward encoder state gives back the RNN Encoder–Decoder.",
+            "sources": [
+              {
+                "paraId": "p12-3",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "s i = f ( s i − 1 , y i − 1 , c i ) = (1 − z i ) ◦ s i − 1 + z i ◦ ̃ s i ,"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "where ◦ is an element-wise multiplication, and z i is the output of the update gates (see below). The proposed updated state ̃ s i is computed by"
+              },
+              {
+                "paraId": "p12-7",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "The update gates z i allow each hidden unit to maintain its previous activation, and the reset gates r i control how much and what information from the previous state should be reset. We compute them by"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "7 C ONCLUSION",
+                "page": 14,
+                "quote": "and h j is the j -th annotation in the source sentence (see Eq. (7)). v a ∈ R n ′ , W a ∈ R n ′ × n and U a ∈ R n ′ × 2 n are weight matrices. Note that the model becomes RNN Encoder–Decoder (Cho et al. , 2014a), if we fix c i to −→ h T x ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The task is English-to-French translation using the WMT '14 parallel corpora. These total 850M words, reduced to 348M words with a data selection method. News-test-2012 and news-test-2013 form the development set, and the test set is news-test-2014 with 3003 sentences. Each language uses a shortlist of the 30,000 most frequent words, and any other word becomes the special [UNK] token.",
+            "sources": [
+              {
+                "paraId": "p4-9",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 4,
+                "quote": "WMT ’14 contains the following English-French parallel corpora: Europarl (61M words), news commentary (5.5M), UN (421M) and two crawled corpora of 90M and 272.5M words respectively, totaling 850M words. Following the procedure described in Cho et al. (2014a), we reduce the…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 5,
+                "quote": "2012 and news-test-2013 to make a development (validation) set, and evaluate the models on the test set (news-test-2014) from WMT ’14, which consists of 3003 sentences not present in the training data."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 5,
+                "quote": "After a usual tokenization 6 , we use a shortlist of 30,000 most frequent words in each language to train our models. Any word not included in the shortlist is mapped to a special token ( [ UNK ] ). We do not apply any other special preprocessing, such as lowercasing or…"
+              }
+            ]
+          },
+          {
+            "text": "The authors compare RNNencdec (the basic model) and RNNsearch, each trained with sentences up to 30 words (-30) and up to 50 words (-50). Both use 1000 hidden units per RNN. Training uses minibatch SGD with Adadelta, minibatches of 80 sentences and about 5 days per model. Translations are found with beam search.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 5,
+                "quote": "We train two types of models. The first one is an RNN Encoder–Decoder (RNNencdec, Cho et al. , 2014a), and the other is the proposed model, to which we refer as RNNsearch. We train each model twice: first with the sentences of length up to 30 words (RNNencdec-30,…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 5,
+                "quote": "The encoder and decoder of the RNNencdec have 1000 hidden units each. 7 The encoder of the RNNsearch consists of forward and backward recurrent neural networks (RNN) each having 1000 hidden units. Its decoder has 1000 hidden units. In both cases, we use a multilayer network…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 5,
+                "quote": "We use a minibatch stochastic gradient descent (SGD) algorithm together with Adadelta (Zeiler, 2012) to train each model. Each SGD update direction is computed using a minibatch of 80 sentences. We trained each model for approximately 5 days."
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 E XPERIMENT S ETTINGS",
+                "page": 5,
+                "quote": "Once a model is trained, we use a beam search to find a translation that approximately maximizes the conditional probability (see, e.g., Graves, 2012; Boulanger-Lewandowski et al. , 2013). Sutskever et al. (2014) used this approach to generate translations from their neural…"
+              }
+            ]
+          },
+          {
+            "text": "BLEU scores on all test sentences: RNNencdec-30 13.93, RNNsearch-30 21.50, RNNencdec-50 17.82, RNNsearch-50 26.75, RNNsearch-50⋆ 28.45 and Moses 33.30. On sentences without unknown words: 24.19, 31.44, 26.71, 34.16, 36.15 and 35.63 respectively. RNNsearch-50⋆ was trained much longer, until development performance stopped improving. RNNsearch outperforms RNNencdec in all cases, and RNNsearch-30 even beats RNNencdec-50.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "5 R ESULTS",
+                "page": 5,
+                "quote": "In Table 1, we list the translation performances measured in BLEU score. It is clear from the table that in all the cases, the proposed RNNsearch outperforms the conventional RNNencdec. More importantly, the performance of the RNNsearch is as high as that of the conventional…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "One of the motivations behind the proposed approach was the use of a fixed-length context vector in the basic encoder–decoder approach. We conjectured that this limitation may make the basic encoder–decoder approach to underperform with long sentences. In Fig. 2, we see that…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Table 1: BLEU scores of the trained models computed on the test set. The second and third columns show respectively the scores on all the sentences and, on the sentences without any unknown word in themselves and in the reference translations. Note that RNNsearch-50 ⋆ was…"
+              }
+            ]
+          },
+          {
+            "text": "The paper notes that when only sentences with known words are considered, RNNsearch is as high as Moses, the phrase-based system, even though Moses also uses a separate monolingual corpus of 418M words. In the length plot, RNNencdec drops dramatically as sentences get longer, while RNNsearch-50 shows no deterioration even for sentences of length 50 or more.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "5 R ESULTS",
+                "page": 5,
+                "quote": "In Table 1, we list the translation performances measured in BLEU score. It is clear from the table that in all the cases, the proposed RNNsearch outperforms the conventional RNNencdec. More importantly, the performance of the RNNsearch is as high as that of the conventional…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "One of the motivations behind the proposed approach was the use of a fixed-length context vector in the basic encoder–decoder approach. We conjectured that this limitation may make the basic encoder–decoder approach to underperform with long sentences. In Fig. 2, we see that…"
+              }
+            ]
+          },
+          {
+            "text": "Qualitatively, the alignment weights can be drawn as a grid. They are largely monotonic, with strong weights along the diagonal, but also show non-trivial reordering, such as aligning [zone] with [Area] and then looking back over [European Economic] to produce [zone économique européenne]. For [the man] to [l'homme], soft alignment lets the model look at both words and choose [l'] correctly. On long sample sentences, RNNencdec-50 drifted from the source meaning, while RNNsearch-50 preserved it.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "The proposed approach provides an intuitive way to inspect the (soft-)alignment between the words in a generated translation and those in a source sentence. This is done by visualizing the annotation weights α ij from Eq. (6), as in Fig. 3. Each row of a matrix in each plot…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "We can see from the alignments in Fig. 3 that the alignment of words between English and French is largely monotonic. We see strong weights along the diagonal of each matrix. However, we also observe a number of non-trivial, non-monotonic alignments. Adjectives and nouns are…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "́economique europ ́een]. The RNNsearch was able to correctly align [zone] with [Area], jumping over the two words ([European] and [Economic]), and then looked one word back at a time to complete the whole phrase [zone ́economique europ ́eenne]."
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "The strength of the soft-alignment, opposed to a hard-alignment, is evident, for instance, from Fig. 3 (d). Consider the source phrase [the man] which was translated into [l’ homme]. Any hard alignment will map [the] to [l’] and [man] to [homme]. This is not helpful for…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 R ESULTS",
+                "page": 8,
+                "quote": "The RNNencdec-50 correctly translated the source sentence until [a medical center]. However, from there on (underlined), it deviated from the original meaning of the source sentence. For instance, it replaced [based on his status as a health care worker at a hospital] in the…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "5 R ESULTS",
+                "page": 8,
+                "quote": "On the other hand, the RNNsearch-50 generated the following correct translation, preserving the whole meaning of the input sentence without omitting any details:"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5 R ESULTS",
+                "page": 8,
+                "quote": "As with the previous example, the RNNencdec began deviating from the actual meaning of the source sentence after generating approximately 30 words (see the underlined phrase). After that point, the quality of the translation deteriorates, with basic mistakes such as the lack…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "On the full test set, including sentences with unknown words, Moses (33.30) is still ahead of RNNsearch-50 (26.75) and RNNsearch-50⋆ (28.45). The authors say that handling unknown or rare words better is a challenge left for the future, needed to match the state of the art in all contexts.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Table 1: BLEU scores of the trained models computed on the test set. The second and third columns show respectively the scores on all the sentences and, on the sentences without any unknown word in themselves and in the reference translations. Note that RNNsearch-50 ⋆ was…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "7 C ONCLUSION",
+                "page": 9,
+                "quote": "One of challenges left for the future is to better handle unknown, or rare words. This will be required for the model to be more widely used and to match the performance of current state-of-the-art machine translation systems in all contexts."
+              }
+            ]
+          },
+          {
+            "text": "The approach needs the annotation weight of every source word for each word in the translation. The authors say this drawback is not severe for translation, where most input and output sentences are only 15–40 words, but it may limit the applicability of the scheme to other tasks.",
+            "sources": [
+              {
+                "paraId": "p8-12",
+                "section": "6 R ELATED W ORK",
+                "page": 8,
+                "quote": "Our approach, on the other hand, requires computing the annotation weight of every word in the source sentence for each word in the translation. This drawback is not severe with the task of translation in which most of input and output sentences are only 15–40 words. However,…"
+              }
+            ]
+          },
+          {
+            "text": "The alignment pictures in the paper come from a handful of examples: one arbitrary sentence and three randomly selected ones. The long-sentence comparisons are also shown on selected examples. Only English-to-French is tested.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "One of the motivations behind the proposed approach was the use of a fixed-length context vector in the basic encoder–decoder approach. We conjectured that this limitation may make the basic encoder–decoder approach to underperform with long sentences. In Fig. 2, we see that…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "We can see from the alignments in Fig. 3 that the alignment of words between English and French is largely monotonic. We see strong weights along the diagonal of each matrix. However, we also observe a number of non-trivial, non-monotonic alignments. Adjectives and nouns are…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "7 C ONCLUSION",
+                "page": 9,
+                "quote": "We tested the proposed model, called RNNsearch, on the task of English-to-French translation. The experiment revealed that the proposed RNNsearch outperforms the conventional encoder–decoder model (RNNencdec) significantly, regardless of the sentence length and that it is…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself points to one main next step: better handling of unknown or rare words. It also stresses that the framework is general, so other activation functions and alignment models can be chosen, and LSTM units could replace the gated units.",
+            "sources": [
+              {
+                "paraId": "p9-8",
+                "section": "7 C ONCLUSION",
+                "page": 9,
+                "quote": "One of challenges left for the future is to better handle unknown, or rare words. This will be required for the model to be more widely used and to match the performance of current state-of-the-art machine translation systems in all contexts."
+              },
+              {
+                "paraId": "p12-1",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "The proposed scheme in Section 3 is a general framework where one can freely define, for instance, the activation functions f of recurrent neural networks (RNN) and the alignment model a . Here, we describe the choices we made for the experiments in this paper."
+              },
+              {
+                "paraId": "p12-2",
+                "section": "7 C ONCLUSION",
+                "page": 12,
+                "quote": "For the activation function f of an RNN, we use the gated hidden unit recently proposed by Cho et al. (2014a). The gated hidden unit is an alternative to the conventional simple units such as an element-wise tanh . This gated unit is similar to a long short-term memory (LSTM)…"
+              }
+            ]
+          },
+          {
+            "text": "The related work section contrasts this model with earlier uses of neural networks in translation, which were mostly one feature inside an existing system or a re-ranker of candidate translations. It also contrasts it with Graves (2013), whose alignment moves only in one direction. The authors present their work as a promising step toward better machine translation, and this summary makes no claims about what happened afterwards, since the paper does not cover that.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "6 R ELATED W ORK",
+                "page": 9,
+                "quote": "Since Bengio et al. (2003) introduced a neural probabilistic language model which uses a neural network to model the conditional probability of a word given a fixed number of the preceding words, neural networks have widely been used in machine translation. However, the role…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "6 R ELATED W ORK",
+                "page": 9,
+                "quote": "Although the above approaches were shown to improve the translation performance over the stateof-the-art machine translation systems, we are more interested in a more ambitious objective of designing a completely new translation system based on neural networks. The neural…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "6 R ELATED W ORK",
+                "page": 8,
+                "quote": "A similar approach of aligning an output symbol with an input symbol was proposed recently by Graves (2013) in the context of handwriting synthesis. Handwriting synthesis is a task where the model is asked to generate handwriting of a given sequence of characters. In his…"
+              },
+              {
+                "paraId": "p8-11",
+                "section": "6 R ELATED W ORK",
+                "page": 8,
+                "quote": "The main difference from our approach is that, in (Graves, 2013), the modes of the weights of the annotations only move in one direction. In the context of machine translation, this is a severe limitation, as (long-distance) reordering is often needed to generate a…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "7 C ONCLUSION",
+                "page": 9,
+                "quote": "Perhaps more importantly, the proposed approach achieved a translation performance comparable to the existing phrase-based statistical machine translation. It is a striking result, considering that the proposed architecture, or the whole family of neural machine translation,…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Source sentence x1 to xTx] --> B[Forward RNN]\nA --> C[Backward RNN]\nB --> D[Concatenate into annotations h_j]\nC --> D\nE[Previous decoder state s_i-1] --> F[Alignment model scores e_ij]\nD --> F\nF --> G[Softmax gives weights alpha_ij]\nG --> H[Weighted sum gives context c_i]\nD --> H\nH --> I[Update decoder state s_i]\nE --> I\nI --> J[Maxout output layer]\nJ --> K[Target word y_i]\nK --> I",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "machine learning",
-      "neural networks"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Recurrent neural networks (RNNs)",
+        "explainer": "An RNN reads a sequence one item at a time and keeps a hidden state that summarizes what it has seen so far. Encoders and decoders in translation models are built from RNNs."
+      },
+      {
+        "name": "Softmax and weighted sums",
+        "explainer": "Softmax turns any list of scores into positive numbers that add up to 1. Multiplying vectors by these weights and adding them gives a weighted average that favours high-scoring items."
+      },
+      {
+        "name": "BLEU score",
+        "explainer": "BLEU compares a machine translation with reference human translations and gives a number. Higher means the output is closer to the reference."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "attention",
+      "neural-machine-translation",
+      "encoder-decoder",
+      "rnn",
+      "nlp"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small English-to-Hindi or English-to-French translator in PyTorch with a bidirectional GRU encoder and an attention decoder using the paper's scoring function v^T tanh(W s + U h). Train on a small parallel dataset, then plot the attention weights as a heatmap for a few sentences, and compare with a version that uses a single fixed context vector."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
