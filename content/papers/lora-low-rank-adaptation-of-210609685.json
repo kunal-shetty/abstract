@@ -19,32 +19,690 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2106.09685",
   "pageUrl": "https://arxiv.org/abs/2106.09685",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "An important paradigm of natural language processing consists of large-scale pre-training on general domain data and adaptation to particular tasks or domains. As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible. Using GPT-3 175B as an example -- deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive. We propose Low-Rank Adaptation, or LoRA, which freezes the pre-trained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks. Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times. LoRA performs on-par or better than fine-tuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency. We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA. We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA.",
   "content": {
-    "kind": "abstract",
-    "hook": "Fine-tune a giant model by training under 1% of it",
-    "whyItMatters": "LoRA made customising large models cheap enough for a single GPU.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Adapt GPT-3 175B by training tiny matrix pairs, not 175B weights",
+    "whyItMatters": "Lets you customise huge language models with far less GPU memory and storage, with no extra delay at inference.",
+    "heroStat": {
+      "value": "10,000×",
+      "label": "fewer trainable parameters than GPT-3 175B fine-tuned with Adam"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Full fine-tuning retrains every parameter, so each task needs its own 175B-parameter copy of GPT-3. Adapter layers add inference latency, and prefix tuning is hard to optimise and uses up input sequence length.",
+        "visual": {
+          "kind": "stat",
+          "value": "175B",
+          "label": "parameters in every separately fine-tuned GPT-3 copy"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "The authors hypothesise that the change in weights during adaptation has a low 'intrinsic rank'. So they freeze the pretrained weights and learn only the change, written as two thin matrices B and A multiplied together.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Freeze the pretrained weight W0",
+            "Write the update as ΔW = BA with small rank r",
+            "Train only A and B",
+            "On GPT-3, r can be one or two even when d is 12,288"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Input x goes through the frozen W0 and, in parallel, through A then B. The two outputs are added: h = W0x + BAx. B starts at zero, so training begins exactly at the pretrained model.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  X[Input x] --> W[Frozen W0]\n  X --> A[Trainable A]\n  A --> B[Trainable B]\n  B --> S[Scale by alpha over r]\n  W --> P[Add outputs]\n  S --> P\n  P --> H[Output h]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On GPT-3 175B, LoRA with 4.7M trainable parameters reached 91.7% on MNLI-matched, above full fine-tuning's 89.5%. It also matched or beat fine-tuning on WikiSQL and SAMSum.",
+        "visual": {
+          "kind": "bars",
+          "unit": "validation accuracy %, higher is better",
+          "data": [
+            {
+              "label": "Fine-Tune 175,255.8M",
+              "value": 89.5,
+              "highlight": false
+            },
+            {
+              "label": "PreEmbed 3.2M",
+              "value": 88.6,
+              "highlight": false
+            },
+            {
+              "label": "Adapter H 40.1M",
+              "value": 91.5,
+              "highlight": false
+            },
+            {
+              "label": "LoRA 4.7M",
+              "value": 91.7,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper releases a PyTorch package plus RoBERTa, DeBERTa and GPT-2 checkpoints. It argues that one frozen model can serve many tasks by swapping small A and B matrices, and it lists open questions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Combine LoRA with other efficient adaptation methods",
+            "Explain how pretrained features get transformed for new tasks",
+            "Find principled ways to pick which matrices to adapt",
+            "Explore whether W itself is rank-deficient"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "The usual way to use a large pretrained language model is to fine-tune it on each downstream task, which means updating all of its parameters. The catch is that every fine-tuned copy is as large as the original model. For GPT-2 or RoBERTa large this is a mild inconvenience. For GPT-3, with 175 billion trainable parameters, storing and deploying a separate fine-tuned copy for every task becomes a serious deployment problem.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "An important paradigm of natural language processing consists of large-scale pretraining on general domain data and adaptation to particular tasks or domains. As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible. Using…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Many applications in natural language processing rely on adapting one large-scale, pre-trained language model to multiple downstream applications. Such adaptation is usually done via fine-tuning , which updates all the parameters of the pre-trained model. The major downside…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "One of the main drawbacks for full fine-tuning is that for each downstream task, we learn a different set of parameters ∆Φ whose dimension | ∆Φ | equals | Φ 0 | . Thus, if the pre-trained model is large (such as GPT-3 with | Φ 0 | ≈ 175 Billion), storing and deploying many…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier efficient methods fall into two groups. Adapter layers insert small extra modules into each Transformer block. Prefix or prompt tuning learns special input tokens or activations. Adapters must run one after another with the rest of the network, which adds latency when the batch size is small. On GPT-2 medium with batch size 1 and sequence length 128, a forward pass took 19.8 ms without adapters, 23.9 ms (+20.7%) with Adapter L and 25.8 ms (+30.3%) with Adapter H. Prefix tuning was hard to optimise, its quality changed non-monotonically as trainable parameters grew, and it uses up part of the sequence length that the task could otherwise use.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "often introduce inference latency (Houlsby et al., 2019; Rebuffiet al., 2017) by extending model depth or reduce the model’s usable sequence length (Li & Liang, 2021; Lester et al., 2021; Hambardzumyan et al., 2020; Liu et al., 2021) (Section 3). More importantly, these…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "The problem we set out to tackle is by no means new. Since the inception of transfer learning, dozens of works have sought to make model adaptation more parameterand compute-efficient. See Section 6 for a survey of some of the well-known works. Using language modeling as an…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "Adapter Layers Introduce Inference Latency There are many variants of adapters. We focus on the original design by Houlsby et al. (2019) which has two adapter layers per Transformer block and a more recent one by Lin et al. (2020) which has only one per block but with an…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "Directly Optimizing the Prompt is Hard The other direction, as exemplified by prefix tuning (Li & Liang, 2021), faces a different challenge. We observe that prefix tuning is difficult to optimize and that its performance changes non-monotonically in trainable parameters,…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 4,
+                "quote": "Adapter L 1482.0 ± 1.0 ( +2.2% ) 354.8 ± 0.5 ( +5.0% ) 23.9 ± 2.1 ( +20.7% ) Adapter H 1492.2 ± 1.0 ( +3.0% ) 366.3 ± 0.5 ( +8.4% ) 25.8 ± 2.2 ( +30.3% )"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 4,
+                "quote": "Table 1: Infernece latency of a single forward pass in GPT-2 medium measured in milliseconds, averaged over 100 trials. We use an NVIDIA Quadro RTX8000. “ | Θ | ” denotes the number of trainable parameters in adapter layers. Adapter L and Adapter H are two variants of adapter…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Batch Size 32 16 1 Sequence Length 512 256 128 | Θ | 0.5M 11M 11M | Fine-Tune/LoRA 1449.4 ± 0.8 338.0 ± 0.6 19.8 ± 2.7 | 4.1 L OW -R ANK -P ARAMETRIZED U PDATE M ATRICES | h = W 0 x + ∆ Wx = W 0 x + BAx (3) | 2 They represent a negligible number of parameters compared to…"
+              }
+            ]
+          },
+          {
+            "text": "The authors build on earlier work showing that over-parametrized models actually live in a low 'intrinsic dimension'. They hypothesise that the change in weights during adaptation also has a low 'intrinsic rank'. A matrix's rank is the number of truly independent directions it contains.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "We take inspiration from Li et al. (2018a); Aghajanyan et al. (2020) which show that the learned over-parametrized models in fact reside on a low intrinsic dimension. We hypothesize that the change in weights during model adaptation also has a low “intrinsic rank”, leading to…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "A neural network contains many dense layers which perform matrix multiplication. The weight matrices in these layers typically have full-rank. When adapting to a specific task, Aghajanyan et al. (2020) shows that the pre-trained language models have a low “instrisic…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Take a pretrained weight matrix W0 of size d × k. LoRA keeps W0 frozen and represents its update as ΔW = BA, where B is d × r, A is r × k, and the rank r is much smaller than both d and k. Only A and B are trained. A starts with random Gaussian values and B starts at zero, so ΔW is zero at the start and training begins from the unchanged pretrained model. The output of the low-rank path is scaled by α/r. The authors set α to the first r they try and do not tune it, which reduces the need to retune hyperparameters when r changes.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "A neural network contains many dense layers which perform matrix multiplication. The weight matrices in these layers typically have full-rank. When adapting to a specific task, Aghajanyan et al. (2020) shows that the pre-trained language models have a low “instrisic…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "We illustrate our reparametrization in Figure 1. We use a random Gaussian initialization for A and zero for B , so ∆ W = BA is zero at the beginning of training. We then scale ∆ Wx by α"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "r , where α is a constant in r . When optimizing with Adam, tuning α is roughly the same as tuning the learning rate if we scale the initialization appropriately. As a result, we simply set α to the first r we try and do not tune it. This scaling helps to reduce the need to…"
+              }
+            ]
+          },
+          {
+            "text": "A Transformer has four weight matrices in its self-attention module (query Wq, key Wk, value Wv and output Wo) and two in its MLP module. The study adapts only attention weights and freezes the MLP. In most experiments LoRA is applied only to Wq and Wv. The number of trainable parameters is 2 × (number of adapted matrices) × d_model × r.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 O UR M ETHOD",
+                "page": 5,
+                "quote": "In principle, we can apply LoRA to any subset of weight matrices in a neural network to reduce the number of trainable parameters. In the Transformer architecture, there are four weight matrices in the self-attention module ( W q , W k , W v , W o ) and two in the MLP module.…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "LoRA adds trainable pairs of rank decomposition matrices in parallel to existing weight matrices. As mentioned in Section 4.2, we only apply LoRA to W q and W v in most experiments for simplicity. The number of trainable parameters is determined by the rank r and the shape of…"
+              }
+            ]
+          },
+          {
+            "text": "Since BA has the same shape as W0, you can compute W = W0 + BA once before deployment and run inference exactly like a normal model, so no latency is added. To switch tasks, subtract BA and add a different pair B′A′. LoRA can also be seen as a generalisation of full fine-tuning: if you apply it to all weight matrices and raise r to the rank of the pretrained weights, you roughly recover full fine-tuning.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "A Generalization of Full Fine-tuning. A more general form of fine-tuning allows the training of a subset of the pre-trained parameters. LoRA takes a step further and does not require the accumulated gradient update to weight matrices to have full-rank during adaptation. This…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "No Additional Inference Latency. When deployed in production, we can explicitly compute and store W = W 0 + BA and perform inference as usual. Note that both W 0 and BA are in R d × k . When we need to switch to another downstream task, we can recover W 0 by subtracting BA…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "guarantees that we do not introduce any additional latency during inference compared to a fine-tuned model by construction. | 4.2 A PPLYING L O RA TO T RANSFORMER | 5.1 B ASELINES"
+              }
+            ]
+          },
+          {
+            "text": "Frozen parameters need no optimizer states, so training VRAM drops by up to 2/3. On GPT-3 175B it fell from 1.2TB to 350GB. With r = 4 on the query and value matrices, the checkpoint shrank from 350GB to 35MB. Storing 100 adapted models takes about 354GB instead of about 35TB. Training was also 25% faster, at 43.1 tokens/s per V100 GPU compared with 32.5 for full fine-tuning.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "4 O UR M ETHOD",
+                "page": 5,
+                "quote": "Practical Benefits and Limitations. The most significant benefit comes from the reduction in memory and storage usage. For a large Transformer trained with Adam, we reduce that VRAM usage by up to 2 / 3 if r ≪ d model as we do not need to store the optimizer states for the…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 5,
+                "quote": "4 We still need the 350GB model during deployment; however, storing 100 adapted models only requires 350GB + 35MB * 100 ≈ 354GB as opposed to 100 * 350GB ≈ 35TB. 5 For GPT-3 175B, the training throughput for full fine-tuning is 32.5 tokens/s per V100 GPU; with the same number…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 is the full fine-tuning objective. For every (input, target) pair in the training set, and for every token position in the target, add up the log-probability the model gives to the correct next token, given the input and the earlier target tokens. Then adjust all parameters Φ to make this sum as large as possible.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "During full fine-tuning, the model is initialized to pre-trained weights Φ 0 and updated to Φ 0 + ∆Φ by repeatedly following the gradient to maximize the conditional language modeling objective:"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "max | Φ | X | ( x,y ) ∈Z | | y | X | t =1 | log ( P Φ ( y t | x, y <t )) (1) | max | Θ | X | ( x,y ) ∈Z | | y | X | t =1 | log |  | p Φ 0 +∆Φ(Θ) ( y t | x, y <t ) |  | (2) | 3 A REN ’ T E XISTING S OLUTIONS G OOD E NOUGH ?"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 keeps the same objective but changes what gets trained. The update ΔΦ is produced from a much smaller parameter set Θ, and only Θ is optimised. For GPT-3 175B, Θ can be as small as 0.01% of the original parameters.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "In this paper, we adopt a more parameter-efficient approach, where the task-specific parameter increment ∆Φ = ∆Φ(Θ) is further encoded by a much smaller-sized set of parameters Θ with | Θ | ≪| Φ 0 | . The task of finding ∆Φ thus becomes optimizing over Θ :"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 P ROBLEM S TATEMENT",
+                "page": 3,
+                "quote": "In the subsequent sections, we propose to use a low-rank representation to encode ∆Φ that is both computeand memory-efficient. When the pre-trained model is GPT-3 175B, the number of trainable parameters | Θ | can be as small as 0.01% of | Φ 0 | ."
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "max | Φ | X | ( x,y ) ∈Z | | y | X | t =1 | log ( P Φ ( y t | x, y <t )) (1) | max | Θ | X | ( x,y ) ∈Z | | y | X | t =1 | log |  | p Φ 0 +∆Φ(Θ) ( y t | x, y <t ) |  | (2) | 3 A REN ’ T E XISTING S OLUTIONS G OOD E NOUGH ?"
+              }
+            ]
+          },
+          {
+            "text": "Equation 3, h = W0x + BAx, says the input x goes down two paths: the frozen pretrained weight and the low-rank pair B times A. The two output vectors are added element by element.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "4 O UR M ETHOD",
+                "page": 4,
+                "quote": "A neural network contains many dense layers which perform matrix multiplication. The weight matrices in these layers typically have full-rank. When adapting to a specific task, Aghajanyan et al. (2020) shows that the pre-trained language models have a low “instrisic…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Batch Size 32 16 1 Sequence Length 512 256 128 | Θ | 0.5M 11M 11M | Fine-Tune/LoRA 1449.4 ± 0.8 338.0 ± 0.6 19.8 ± 2.7 | 4.1 L OW -R ANK -P ARAMETRIZED U PDATE M ATRICES | h = W 0 x + ∆ Wx = W 0 x + BAx (3) | 2 They represent a negligible number of parameters compared to…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 4 defines a subspace similarity φ, which measures how much the top-i directions learned with r = 8 overlap with the top-j directions learned with r = 64. It is the squared Frobenius norm (the sum of squared entries) of the product of the two sets of singular vectors, divided by min(i, j). A value of 1 means the subspaces overlap completely and 0 means they are completely separate.",
+            "sources": [
+              {
+                "paraId": "p11-1",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 11,
+                "quote": "Subspace similarity between different r . Given A r =8 and A r =64 which are the learned adaptation matrices with rank r = 8 and 64 using the same pre-trained model , we perform singular value decomposition and obtain the right-singular unitary matrices U A r =8 and U A r…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 11,
+                "quote": "φ ( · ) has a range of [0 , 1] , where 1 represents a complete overlap of subspaces and 0 a complete separation. See Figure 3 for how φ changes as we vary i and j . We only look at the 48th layer (out of 96) due to space constraint, but the conclusion holds for other layers…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "φ ( A r =8 , A r =64 , i, j ) = || U i ⊤ | A r =8 U j | A r =64 || 2 | F min( i, j ) ∈ [0 , 1] (4) | where U i | A r =8 represents the columns of U A r =8 corresponding to the topi singular vectors. | 0.0 | 0.2 | 0.4 | 0.6 | 0.8 | 1.0 | 1 6 12 18 23 29 35 40 46 52 58 | j | 1…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors tested RoBERTa base and large and DeBERTa XXL on the GLUE benchmark, GPT-2 medium and large on E2E NLG (plus WebNLG and DART), and GPT-3 175B on WikiSQL, MultiNLI and SAMSum, all on NVIDIA Tesla V100 GPUs. The baselines were full fine-tuning, FT Top2, BitFit, prefix-embedding tuning, prefix-layer tuning and several adapter variants.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 5,
+                "quote": "We evaluate the downstream task performance of LoRA on RoBERTa (Liu et al., 2019), De- BERTa (He et al., 2021), and GPT-2 (Radford et al., b), before scaling up to GPT-3 175B (Brown et al., 2020). Our experiments cover a wide range of tasks, from natural language…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 5,
+                "quote": "Fine-Tuning (FT) is a common approach for adaptation. During fine-tuning, the model is initialized to the pre-trained weights and biases, and all model parameters undergo gradient updates.A simple variant is to update only some layers while freezing others. We include one…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "Bias-only or BitFit is a baseline where we only train the bias vectors while freezing everything else. Contemporarily, this baseline has also been studied by BitFit (Zaken et al., 2021)."
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "Prefix-embedding tuning (PreEmbed) inserts special tokens among the input tokens. These special tokens have trainable word embeddings and are generally not in the model’s vocabulary. Where to place such tokens can have an impact on performance. We focus on “prefixing”, which…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "Prefix-layer tuning (PreLayer) is an extension to prefix-embedding tuning. Instead of just learning the word embeddings (or equivalently, the activations after the embedding layer) for some special tokens, we learn the activations after every Transformer layer. The…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "Adapter tuning as proposed in Houlsby et al. (2019) inserts adapter layers between the selfattention module (and the MLP module) and the subsequent residual connection. There are two fully connected layers with biases in an adapter layer with a nonlinearity in between. We…"
+              }
+            ]
+          },
+          {
+            "text": "On GLUE, RoBERTa base with LoRA (0.3M parameters) averaged 87.2, compared with 86.4 for full fine-tuning (125.0M). RoBERTa large with LoRA (0.8M) averaged 89.0 against 88.9. DeBERTa XXL with LoRA (4.7M) averaged 91.3 against 91.1 for fine-tuning (1500.0M). On E2E NLG, GPT-2 medium with LoRA (0.35M) reached a BLEU score of 70.4, compared with 68.2 for fine-tuning and 69.7 for prefix-layer tuning.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "RoB base (FT)* 125.0M 87.6 94.8 90.2 63.6 92.8 91.9 78.7 91.2 86.4 RoB base (BitFit)* 0.1M 84.7 93.7 92.7 62.0 91.8 84.0 81.5 90.8 85.2 RoB base (Adpt D )* 0.3M 87.1 ± .0 94.2 ± .1 88.5 ± 1.1 60.8 ± .4 93.1 ± .1 90.2 ± .0 71.5 ± 2.7 89.7 ± .3 84.4 RoB base (Adpt D )* 0.9M…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "RoB large (FT)* 355.0M 90.2 96.4 90.9 68.0 94.7 92.2 86.6 92.4 88.9 RoB large (LoRA) 0.8M 90.6 ± .2 96.2 ± .5 90.9 ± 1.2 68.2 ± 1.9 94.9 ± .3 91.6 ± .1 87.4 ± 2.5 92.6 ± .2 89.0"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "DeB XXL (FT)* 1500.0M 91.8 97.2 92.0 72.0 96.0 92.7 93.9 92.9 91.1 DeB XXL (LoRA) 4.7M 91.9 ± .2 96.9 ± .2 92.6 ± .6 72.4 ± 1.1 96.0 ± .1 92.9 ± .1 94.9 ± .4 93.0 ± .2 91.3"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 6,
+                "quote": "Table 2: RoBERTa base , RoBERTa large , and DeBERTa XXL with different adaptation methods on the GLUE benchmark. We report the overall (matched and mismatched) accuracy for MNLI, Matthew’s correlation for CoLA, Pearson correlation for STS-B, and accuracy for other tasks.…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 7,
+                "quote": "GPT-2 M (FT)* 354.92M 68.2 8.62 46.2 71.0 2.47 GPT-2 M (Adapter L )* 0.37M 66.3 8.41 45.0 69.8 2.40 GPT-2 M (Adapter L )* 11.09M 68.9 8.71 46.1 71.3 2.47 GPT-2 M (Adapter H ) 11.09M 67.3 ± .6 8.50 ± .07 46.0 ± .2 70.7 ± .2 2.44 ± .01 GPT-2 M (FT Top2 )* 25.19M 68.1 8.59 46.0…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 7,
+                "quote": "Table 3: GPT-2 medium (M) and large (L) with different adaptation methods on the E2E NLG Challenge. For all metrics, higher is better. LoRA outperforms several baselines with comparable or fewer trainable parameters. Confidence intervals are shown for experiments we ran. *…"
+              }
+            ]
+          },
+          {
+            "text": "On GPT-3 175B, full fine-tuning scored 73.8 on WikiSQL, 89.5 on MNLI-m and 52.0/28.0/44.5 on SAMSum. LoRA with 4.7M parameters scored 73.4, 91.7 and 53.8/29.8/45.9. LoRA with 37.7M parameters scored 74.0, 91.6 and 53.4/29.2/45.1. Prefix methods lost accuracy beyond 256 special tokens (prefix-embedding) or 32 special tokens (prefix-layer).",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 8,
+                "quote": "GPT-3 (FT) 175,255.8M 73.8 89.5 52.0/28.0/44.5 GPT-3 (BitFit) 14.2M 71.3 91.0 51.3/27.4/43.5 GPT-3 (PreEmbed) 3.2M 63.1 88.6 48.3/24.2/40.5 GPT-3 (PreLayer) 20.2M 70.1 89.5 50.8/27.3/43.5 GPT-3 (Adapter H ) 7.1M 71.9 89.8 53.0/28.9/44.8 GPT-3 (Adapter H ) 40.1M 73.2 91.5…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Model&Method # Trainable WikiSQL MNLI-m SAMSum Parameters Acc. (%) Acc. (%) R1/R2/RL | GPT-3 (LoRA) 4.7M 73.4 91.7 53.8/29.8/45.9 GPT-3 (LoRA) 37.7M 74.0 91.6 53.4/29.2/45.1 | 5.5 S CALING UP TO GPT-3 175B | 6 7 8 9 10 11 log 10 # Trainable Parameters | 0.55 | 0.60 | 0.65 |…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 8,
+                "quote": "Table 4: Performance of different adaptation methods on GPT-3 175B. We report the logical form validation accuracy on WikiSQL, validation accuracy on MultiNLI-matched, and Rouge-1/2/L on SAMSum. LoRA performs better than prior approaches, including full fine-tuning. The…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 8,
+                "quote": "As shown in Table 4, LoRA matches or exceeds the fine-tuning baseline on all three datasets. Note that not all methods benefit monotonically from having more trainable parameters, as shown in Figure 2. We observe a significant performance drop when we use more than 256…"
+              }
+            ]
+          },
+          {
+            "text": "With a fixed budget of 18M parameters, adapting both Wq and Wv at r = 4 gave 73.7 on WikiSQL and 91.3 on MultiNLI. Spending the whole budget on Wq alone at r = 8 gave 70.4 and 91.0. Even r = 1 on Wq and Wv reached 73.4 and 91.3. The subspace analysis showed that the top direction learned with r = 8 and with r = 64 overlaps strongly (similarity > 0.5). ΔW mostly amplifies directions that W does not emphasise, by a factor of 21.5 ≈ 6.91/0.32 for r = 4.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "Given a limited parameter budget, which types of weights should we adapt with LoRA to obtain the best performance on downstream tasks? As mentioned in Section 4.2, we only consider weight matrices in the self-attention module. We set a parameter budget of 18M (roughly 35MB if…"
+              },
+              {
+                "paraId": "p10-6",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "WikiSQL ( ± 0.5 %) 70.4 70.0 73.0 73.2 71.4 73.7 73.7 MultiNLI ( ± 0.1 %) 91.0 90.8 91.0 91.3 91.3 91.3 91.7"
+              },
+              {
+                "paraId": "p10-8",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "Note that putting all the parameters in ∆ W q or ∆ W k results in significantly lower performance, while adapting both W q and W v yields the best result. This suggests that even a rank of four captures enough information in ∆ W such that it is preferable to adapt more weight…"
+              },
+              {
+                "paraId": "p10-10",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "WikiSQL( ± 0.5 %) W q 68.8 69.6 70.5 70.4 70.0 W q , W v 73.4 73.3 73.7 73.8 73.5 W q , W k , W v , W o 74.1 73.7 74.0 74.0 73.9"
+              },
+              {
+                "paraId": "p10-11",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "W q 90.7 90.9 91.1 90.7 90.7 W q , W v 91.3 91.4 91.3 91.6 91.4 W q , W k , W v , W o 91.2 91.7 91.7 91.5 91.4"
+              },
+              {
+                "paraId": "p10-13",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "Table 6 shows that, surprisingly, LoRA already performs competitively with a very small r (more so for { W q , W v } than just W q ). This suggests the update matrix ∆ W could have a very small “intrinsic rank”. 6 To further support this finding, we check the overlap of the…"
+              },
+              {
+                "paraId": "p11-3",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 11,
+                "quote": "Directions corresponding to the top singular vector overlap significantly between A r =8 and A r =64 , while others do not. Specifically, ∆ W v (resp. ∆ W q ) of A r =8 and ∆ W v (resp. ∆ W q ) of A r =64 share a subspace of dimension 1 with normalized similarity > 0.5 ,…"
+              },
+              {
+                "paraId": "p12-5",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 12,
+                "quote": "We draw several conclusions from Table 7. First, ∆ W has a stronger correlation with W compared to a random matrix, indicating that ∆ W amplifies some features that are already in W . Second, instead of repeating the top singular directions of W , ∆ W only amplifies…"
+              }
+            ]
+          },
+          {
+            "text": "With very little data (MNLI-100, only 100 training examples), LoRA reached 63.8 against 60.2 for fine-tuning. Prefix-embedding tuning reached 37.6, barely above random chance at 33.3.",
+            "sources": [
+              {
+                "paraId": "p22-5",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 22,
+                "quote": "To evaluate the performance of different adaptation approaches in the low-data regime. we randomly sample 100, 1k and 10k training examples from the full training set of MNLI to form the low-data MNLI- n tasks. In Table 16, we show the performance of different adaptation…"
+              },
+              {
+                "paraId": "p23-8",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 23,
+                "quote": "GPT-3 (Fine-Tune) 60.2 85.8 88.9 89.5 GPT-3 (PrefixEmbed) 37.6 75.2 79.5 88.6 GPT-3 (PrefixLayer) 48.3 82.5 85.9 89.6 GPT-3 (LoRA) 63.8 85.6 89.2 91.7"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "If A and B are merged into W to avoid latency, it is not straightforward to put inputs for different tasks, each with its own A and B, into a single batch. When latency is not critical, you can leave the weights unmerged and choose LoRA modules per sample.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "4 O UR M ETHOD",
+                "page": 5,
+                "quote": "LoRA also has its limitations. For example, it is not straightforward to batch inputs to different tasks with different A and B in a single forward pass, if one chooses to absorb A and B into W to eliminate additional inference latency. Though it is possible to not merge the…"
+              }
+            ]
+          },
+          {
+            "text": "The study adapts only attention weights. Adapting MLP layers, LayerNorm and biases is left for future work, and the choice of which matrices to adapt relies on heuristics. The authors do not expect a small r to work for every task, for example a task in a different language from the pretraining data. Because GPT-3 training is so expensive, they report only a typical standard deviation per task rather than one for every entry.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 O UR M ETHOD",
+                "page": 5,
+                "quote": "In principle, we can apply LoRA to any subset of weight matrices in a neural network to reduce the number of trainable parameters. In the Transformer architecture, there are four weight matrices in the self-attention module ( W q , W k , W v , W o ) and two in the MLP module.…"
+              },
+              {
+                "paraId": "p10-14",
+                "section": "7 U NDERSTANDING THE L OW -R ANK U PDATES",
+                "page": 10,
+                "quote": "6 However, we do not expect a small r to work for every task or dataset. Consider the following thought experiment: if the downstream task were in a different language than the one used for pre-training, retraining the entire model (similar to LoRA with r = d model ) could…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 13,
+                "quote": "tuning. 3) We mostly depend on heuristics to select the weight matrices to apply LoRA to. Are there more principled ways to do it? 4) Finally, the rank-deficiency of ∆ W suggests that W could be rank-deficient as well, which can also be a source of inspiration for future works."
+              },
+              {
+                "paraId": "p8-3",
+                "section": "5 E MPIRICAL E XPERIMENTS",
+                "page": 8,
+                "quote": "As a final stress test for LoRA, we scale up to GPT-3 with 175 billion parameters. Due to the high training cost, we only report the typical standard deviation for a given task over random seeds, as opposed to providing one for every entry. See Section D.4 for details on the…"
+              }
+            ]
+          },
+          {
+            "text": "Combining LoRA with prefix-layer tuning performed slightly worse than LoRA alone. The authors attribute this to prefix-layer tuning being very sensitive to the learning rate.",
+            "sources": [
+              {
+                "paraId": "p21-3",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 21,
+                "quote": "In Table 15, we show the evaluation results of LoRA+PE and LoRA+PL on WikiSQL and MultiNLI. First of all, LoRA+PE significantly outperforms both LoRA and prefix-embedding tuning on WikiSQL, which indicates that LoRA is somewhat orthogonal to prefix-embedding tuning. On…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list four future directions: combining LoRA with other efficient methods, understanding how pretrained features are transformed for downstream tasks, finding principled ways to choose which weight matrices to adapt, and checking whether W itself is rank-deficient. They also suggest that combining LoRA with tensor product-based methods could make it more parameter-efficient. They release a PyTorch package along with checkpoints for RoBERTa, DeBERTa and GPT-2.",
+            "sources": [
+              {
+                "paraId": "p12-7",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 12,
+                "quote": "There are many directions for future works. 1) LoRA can be combined with other efficient adaptation methods, potentially providing orthogonal improvement. 2) The mechanism behind fine-tuning or LoRA is far from clear – how are features learned during pre-training transformed…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 13,
+                "quote": "tuning. 3) We mostly depend on heuristics to select the weight matrices to apply LoRA to. Are there more principled ways to do it? 4) Finally, the rank-deficiency of ∆ W suggests that W could be rank-deficient as well, which can also be a source of inspiration for future works."
+              },
+              {
+                "paraId": "p9-3",
+                "section": "6 R ELATED W ORKS",
+                "page": 9,
+                "quote": "Parameter-Efficient Adaptation. Many have proposed inserting adapter layers between existing layers in a neural network (Houlsby et al., 2019; Rebuffiet al., 2017; Lin et al., 2020). Our method uses a similar bottleneck structure to impose a low-rank constraint on the weight…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "An important paradigm of natural language processing consists of large-scale pretraining on general domain data and adaptation to particular tasks or domains. As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible. Using…"
+              }
+            ]
+          },
+          {
+            "text": "In an early test of combining methods, LoRA plus prefix-embedding tuning reached between 75.0 and 76.2 on WikiSQL. How model size relates to the best rank for adaptation is still an open question.",
+            "sources": [
+              {
+                "paraId": "p23-5",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 23,
+                "quote": "r q = r v = 8 , l p = 8 , l i = 4 37.8 M 75.0 91.4 r q = r v = 32 , l p = 8 , l i = 4 151.1 M 75.9 91.1 r q = r v = 64 , l p = 8 , l i = 4 302.1 M 76.2 91.3"
+              },
+              {
+                "paraId": "p21-3",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 21,
+                "quote": "In Table 15, we show the evaluation results of LoRA+PE and LoRA+PL on WikiSQL and MultiNLI. First of all, LoRA+PE significantly outperforms both LoRA and prefix-embedding tuning on WikiSQL, which indicates that LoRA is somewhat orthogonal to prefix-embedding tuning. On…"
+              },
+              {
+                "paraId": "p24-5",
+                "section": "8 C ONCLUSION AND F UTURE W ORK",
+                "page": 24,
+                "quote": "We repeat our experiment on the effect of r (Section 7.2) in GPT-2. Using the E2E NLG Challenge dataset as an example, we report the validation loss and test metrics achieved by different choices of r after training for 26,000 steps. We present our result in Table 18. The…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  X[Input x] --> W0[Pretrained weight W0 d x k frozen]\n  X --> A[Matrix A r x k random Gaussian init]\n  A --> B[Matrix B d x r zero init]\n  B --> S[Scale BAx by alpha over r]\n  W0 --> Sum[Add outputs coordinate-wise]\n  S --> Sum\n  Sum --> H[Output h = W0x + BAx]\n  H --> T[Train only A and B with Adam]\n  T --> M[Deploy: merge W = W0 + BA]\n  M --> I[Inference with no extra latency]\n  M --> SW[Switch task: subtract BA and add a new pair]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "ai",
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Matrix rank and low-rank factorization",
+        "explainer": "A matrix's rank is the number of independent directions it contains. A big d × k matrix of rank r can be written as a d × r matrix times an r × k matrix. When r is small, this needs far fewer numbers than storing the full matrix."
+      },
+      {
+        "name": "Transformer self-attention projections",
+        "explainer": "Each Transformer layer multiplies its input by learned matrices to produce queries, keys and values (Wq, Wk, Wv), then applies an output matrix Wo. These are ordinary dense layers, which makes them natural places to add small trainable updates."
+      },
+      {
+        "name": "Fine-tuning and Adam optimizer memory",
+        "explainer": "Fine-tuning continues training a pretrained model on a new task. The Adam optimizer keeps extra running statistics for every trainable parameter, so training all parameters of a huge model costs far more memory than just running it."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "lora",
+      "fine-tuning",
+      "large language models",
+      "parameter-efficient",
+      "transformers"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write a small PyTorch LoRA layer and add it to the query and value projections of a pretrained GPT-2 or RoBERTa base model. Fine-tune it on a sentiment classification dataset, then compare trainable parameter count, checkpoint size, GPU memory and accuracy against full fine-tuning for r = 1, 4 and 8. Finally, merge W0 + BA and check that inference speed matches the original model."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
