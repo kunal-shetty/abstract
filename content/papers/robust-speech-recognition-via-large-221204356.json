@@ -18,33 +18,598 @@
     "cs.SD"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2212.04356",
   "pageUrl": "https://arxiv.org/abs/2212.04356",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We study the capabilities of speech processing systems trained simply to predict large amounts of transcripts of audio on the internet. When scaled to 680,000 hours of multilingual and multitask supervision, the resulting models generalize well to standard benchmarks and are often competitive with prior fully supervised results but in a zero-shot transfer setting without the need for any fine-tuning. When compared to humans, the models approach their accuracy and robustness. We are releasing models and inference code to serve as a foundation for further work on robust speech processing.",
   "content": {
-    "kind": "abstract",
-    "hook": "Whisper: speech recognition that works on messy real audio",
-    "whyItMatters": "Whisper is a free, robust speech-to-text model in many languages.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Whisper: 680,000 hours of messy audio teach robust speech AI",
+    "whyItMatters": "Speech models that work out of the box on new audio, without fine-tuning for every dataset.",
+    "heroStat": {
+      "value": "55.2%",
+      "label": "average relative error reduction on other datasets versus a supervised LibriSpeech model with the same LibriSpeech score"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Speech models fine-tuned on one dataset can look superhuman there yet fail on others. Unsupervised audio encoders also need fine-tuning to work. Good human-checked supervised data is small: SpeechStew has 5,140 hours.",
+        "visual": {
+          "kind": "stat",
+          "value": "5,140 hours",
+          "label": "SpeechStew supervised data, versus 1,000,000 hours of unlabeled speech used elsewhere"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Skip fine-tuning. Train one model on 680,000 hours of noisy, internet-sourced audio and transcripts, across many languages and tasks, then test it zero-shot, meaning on datasets it never trained on.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Collect audio paired with internet transcripts",
+            "Filter out machine-made and mismatched-language transcripts",
+            "Train one multilingual, multitask model",
+            "Evaluate zero-shot on existing benchmarks"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "An off-the-shelf encoder-decoder Transformer reads 30-second log-Mel spectrogram chunks. The decoder is steered by special tokens for language, task and timestamps, and it predicts the next text token.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[30 second audio chunk] --> B[Log Mel spectrogram]\n B --> C[Transformer encoder]\n C --> D[Transformer decoder]\n E[Special tokens for language task timestamps] --> D\n D --> F[Transcript or translation text]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With similar LibriSpeech scores, zero-shot Whisper Large V2 averaged 12.8 WER on the paper's comparison table, against 29.3 for a supervised wav2vec 2.0 model. That is a 55.2% relative error reduction.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Average WER in percent, lower is better",
+          "data": [
+            {
+              "label": "wav2vec 2.0 Large (no LM)",
+              "value": 29.3,
+              "highlight": false
+            },
+            {
+              "label": "Whisper Large V2 (zero-shot)",
+              "value": 12.8,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors release models and inference code as a foundation for further robust speech work. They suggest next steps: more data for low-resource languages, studying fine-tuning, and better decoding to reduce hallucination.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Models and inference code released",
+            "Add data for rarer languages",
+            "Study fine-tuning on good data",
+            "Improve decoding to cut repeat loops and hallucination"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Speech recognition turns spoken audio into text. Recent progress came from unsupervised pre-training, such as Wav2Vec 2.0, which learns from raw audio without human labels and has scaled to 1,000,000 hours. The catch is that these models learn good audio representations but lack an equally good decoder, so each use needs fine-tuning. Fine-tuning can latch onto dataset-specific quirks. One cited example saw a 9.2% rise in ImageNet accuracy with no average gain on seven other image datasets.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Progress in speech recognition has been energized by the development of unsupervised pre-training techniques exemplified by Wav2Vec 2.0 ( Baevski et al. , 2020 ). Since these methods learn directly from raw audio without the need for human labels, they can productively use…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "These pre-trained audio encoders learn high-quality representations of speech, but because they are purely unsupervised they lack an equivalently performant decoder mapping those representations to usable outputs, necessitating a finetuning stage in order to actually perform…"
+              },
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "methods are exceedingly adept at finding patterns within a training dataset which boost performance on held-out data from the same dataset. However, some of these patterns are brittle and spurious and don’t generalize to other datasets and distributions. In a particularly…"
+              }
+            ]
+          },
+          {
+            "text": "Supervised training on many datasets gives more robust models, but human-checked data is limited. SpeechStew mixes 7 datasets totalling 5,140 hours. Other work built weakly supervised sets of 10,000 and 30,000 hours with automated pipelines, accepting noisier labels. Whisper scales this to 680,000 hours of labelled audio. Of these, 117,000 hours cover 96 other languages and 125,000 hours are X to English translation data. The aim is a system that works zero-shot, meaning with no fine-tuning on the test dataset.",
+            "sources": [
+              {
+                "paraId": "p1-9",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "As demonstrated by Narayanan et al. ( 2018 ), Likhomanenko et al. ( 2020 ), and Chan et al. ( 2021 ) speech recognition systems that are pre-trained in a supervised fashion across many datasets/domains exhibit higher robustness and generalize much more effectively to held-out…"
+              },
+              {
+                "paraId": "p1-10",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Recognizing the limiting size of existing high-quality supervised datasets, recent efforts have created larger datasets for speech recognition. By relaxing the requirement of goldstandard human-validated transcripts, Chen et al. ( 2021 ) and Galvez et al. ( 2021 ) make use of…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "pipelines to scale weakly supervised speech recognition to 10,000 and 30,000 hours of noisier training data. This trade-off between quality and quantity is often the right call. Although understudied so far for speech recognition, recent work in computer vision has…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "sum of existing high-quality datasets and still much smaller than prior unsupervised work. In this work we close that gap, scaling weakly supervised speech recognition the next order of magnitude to 680,000 hours of labeled audio data. We call our approach Whisper 2 . We…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "In addition to scale, our work also focuses on broadening the scope of weakly supervised pre-training beyond English-only speech recognition to be both multilingual and multitask. Of those 680,000 hours of audio, 117,000 hours cover 96 other languages. The dataset also…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The dataset is audio paired with transcripts found on the internet, with minimal preprocessing. The model predicts raw transcript text, so no separate inverse text normalization step is needed. Because many web transcripts are machine-generated, heuristics remove them, for example all-uppercase or all-lowercase text. A language detector checks that the spoken language matches the transcript language. Mismatched pairs are dropped, except English transcripts, which become X to English translation examples. Fuzzy de-duplication is applied. Audio is cut into 30-second segments, and some no-speech segments are kept for voice activity detection. A further pass removed data sources with high error rates, and the data was de-duplicated against TED-LIUM 3.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2. Approach",
+                "page": 2,
+                "quote": "Following the trend of recent work leveraging web-scale text from the internet for training machine learning systems, we take a minimalist approach to data pre-processing. In contrast to a lot of work on speech recognition, we train Whisper models to predict the raw text of…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2. Approach",
+                "page": 2,
+                "quote": "the speech recognition pipeline since it removes the need for a separate inverse text normalization step in order to produce naturalistic transcriptions."
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2. Approach",
+                "page": 2,
+                "quote": "We construct the dataset from audio that is paired with transcripts on the Internet. This results in a very diverse dataset covering a broad distribution of audio from many different environments, recording setups, speakers, and languages. While diversity in audio quality can…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2. Approach",
+                "page": 2,
+                "quote": "Many transcripts on the internet are not actually humangenerated but the output of existing ASR systems. Recent research has shown that training on datasets of mixed human and machine-generated data can significantly impair the performance of translation systems ( Ghorbani et…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2. Approach",
+                "page": 2,
+                "quote": "We also use an audio language detector, which was created by fine-tuning a prototype model trained on a prototype version of the dataset on VoxLingua107 ( Valk & Alum ̈ ae , 2021 ) to ensure that the spoken language matches the language of the transcript according to CLD2. If…"
+              },
+              {
+                "paraId": "p2-11",
+                "section": "2. Approach",
+                "page": 2,
+                "quote": "We break audio files into 30-second segments paired with the subset of the transcript that occurs within that time segment. We train on all audio, including segments where there is no speech (though with sub-sampled probability) and use these segments as training data for…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "data sources and performed manual inspection of these data sources sorting by a combination of both high error rate and data source size in order to identify and remove low-quality ones efficiently. This inspection showed a large amount of only partially transcribed or poorly…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "To avoid contamination, we perform de-duplication at a transcript level between the training dataset and the evaluation datasets we thought were at higher risk of overlap, namely TED-LIUM 3 ( Hernandez et al. , 2018 )."
+              }
+            ]
+          },
+          {
+            "text": "The model is a standard encoder-decoder Transformer, chosen so that results are not confounded by architecture changes. Audio is resampled to 16,000 Hz and turned into an 80-channel log-Mel spectrogram using 25-millisecond windows with a 10-millisecond stride. The encoder begins with two convolution layers with GELU, and the decoder uses learned position embeddings. Sizes range from Tiny (39M parameters) to Large (1550M). A byte-level BPE tokenizer is used, refit for the multilingual models.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "Since the focus of our work is on studying the capabilities of large-scale supervised pre-training for speech recognition, we use an off-the-shelf architecture to avoid confounding our findings with model improvements. We chose an encoder-decoder Transformer ( Vaswani et al.…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "We use the same byte-level BPE text tokenizer used in GPT- 2 ( Sennrich et al. , 2015 ; Radford et al. , 2019 ) for the Englishonly models and refit the vocabulary (but keep the same size) for the multilingual models to avoid excessive fragmentation on other languages since…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "Tiny 4 384 6 39M Base 6 512 8 74M Small 12 768 12 244M Medium 24 1024 16 769M Large 32 1280 20 1550M"
+              }
+            ]
+          },
+          {
+            "text": "One model performs many tasks, steered by special tokens. The decoder first predicts the language (99 tokens), or a no-speech token. Then a transcribe or translate token and optionally a no-timestamps token follow. Timestamps are quantized to 20 milliseconds and interleaved with text. With some probability, the preceding transcript text is added as context, and the loss is masked on that context only.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "For this kind of one-to-many mapping to work with a single model, some form of task specification is necessary. We use a simple format to specify all tasks and conditioning information as a sequence of input tokens to the decoder. Since our decoder is an audio-conditional…"
+              }
+            ]
+          },
+          {
+            "text": "Training used AdamW, FP16, a batch of 256 segments and 2^20 updates, which is two to three passes over the data. No data augmentation or regularization was used. A later Large V2 model trained 2.5X more epochs with SpecAugment, Stochastic Depth and BPE Dropout. A brief fine-tune removed the habit of guessing speaker names.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "We train a suite of models of various sizes in order to study the scaling properties of Whisper. Please see Table 1 for an overview. We train with data parallelism across accelerators using FP16 with dynamic loss scaling and activation checkpointing ( Griewank & Walther ,…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "During early development and evaluation we observed that Whisper models had a tendency to transcribe plausible but almost always incorrect guesses for the names of speakers. This happens because many transcripts in the pre-training dataset include the name of the person who…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "3 After the original release of Whisper, we trained an additional Large model (denoted V2) for 2.5X more epochs while adding SpecAugment ( Park et al. , 2019 ), Stochastic Depth ( Huang et al. , 2016 ), and BPE Dropout ( Provilkov et al. , 2019 ) for regularization. Reported…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "seconds of audio context. To avoid this, we fine-tune Whisper models briefly on the subset of transcripts that do not include speaker annotations which removes this behavior."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper has no formal equations, but a few quantities matter. Word error rate (WER) is based on string edit distance. It counts how far the output text is from the reference, so even harmless formatting differences are penalized. The authors therefore normalize text before scoring. Training itself is next-token prediction, where the model learns to predict each following token of the target sequence.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "3. Experiments",
+                "page": 5,
+                "quote": "Speech recognition research typically evaluates and compares systems based on the word error rate (WER) metric. However, WER, which is based on string edit distance, penalizes all differences between the model’s output and the reference transcript including innocuous…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3. Experiments",
+                "page": 5,
+                "quote": "This is not a novel observation; the development of evaluation metrics that better correlate with human judgement is an active area of research, and while there are some promising methods, none have seen widespread adoption for speech recognition yet. We opt to address this…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "For this kind of one-to-many mapping to work with a single model, some form of task specification is necessary. We use a simple format to specify all tasks and conditioning information as a sequence of input tokens to the decoder. Since our decoder is an audio-conditional…"
+              }
+            ]
+          },
+          {
+            "text": "Effective robustness compares expected performance on a reference dataset, here LibriSpeech, with performance on out-of-distribution datasets. A high value means doing better than expected elsewhere. Relative error reduction is the drop in WER as a share of the baseline WER. Finally, a straight-line fit on log-log axes found that WER halves for every 16 times increase in training data, with squared correlation 0.83.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "To quantify this difference, we examine both overall robustness, that is average performance across many distributions/datasets, and effective robustness, introduced by Taori et al. ( 2020 ), which measures the difference in expected performance between a reference dataset,…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "the smallest zero-shot Whisper model, which has only 39 million parameters and a 6.7 WER on LibriSpeech test-clean is roughly competitive with the best supervised LibriSpeech model when evaluated on other datasets. When compared to a human in Figure 2 , the best zero-shot…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "3. Experiments",
+                "page": 7,
+                "quote": "the Indo-European language family and many of which are high-resource languages. These benchmarks only provide limited coverage and room to study Whisper models multilingual capabilities which include training data for speech recognition in 75 languages. To study the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "All evaluation is zero-shot. On English, the best Whisper model has a LibriSpeech test-clean WER of 2.5, which is unremarkable. Yet it does far better on other datasets than supervised LibriSpeech models. Against a wav2vec 2.0 model with the same LibriSpeech score of 2.7, Whisper Large V2 averages 12.8 WER versus 29.3, a 55.2% relative reduction. Even the 39 million parameter model, with 6.7 WER on test-clean, is roughly competitive with the best supervised LibriSpeech model on other datasets. The best models roughly match a human in accuracy and robustness.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "Our main findings are summarized in Figure 2 and Table 2 . Although the best zero-shot Whisper model has a relatively unremarkable LibriSpeech clean-test WER of 2.5, which is roughly the performance of modern supervised baseline or the mid-2019 state of the art, zero-shot…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "Table 2. Detailed comparison of effective robustness across various datasets. Although both models perform within 0.1% of each other on LibriSpeech, a zero-shot Whisper model performs much better on other datasets than expected for its LibriSpeech performance and makes 55.2%…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "the smallest zero-shot Whisper model, which has only 39 million parameters and a 6.7 WER on LibriSpeech test-clean is roughly competitive with the best supervised LibriSpeech model when evaluated on other datasets. When compared to a human in Figure 2 , the best zero-shot…"
+              }
+            ]
+          },
+          {
+            "text": "On Multilingual LibriSpeech, Whisper gets 7.3 WER versus 10.9 for XLS-R and 9.7 for mSLAM-CTC. On VoxPopuli it gets 13.6, behind Maestro at 8.1. On Fleurs, WER tracks training hours per language. For X to English translation on CoVoST2, Whisper reaches 29.1 BLEU, helped by 68,000 hours of translation data versus 861 hours in CoVoST2. Language identification accuracy on Fleurs is 64.5, below mSLAM-CTC at 77.7. Whisper has no training data for 20 of the 102 languages.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "3. Experiments",
+                "page": 7,
+                "quote": "et al. , 2022 ), and Maestro ( Chen et al. , 2022b ) in a zero-shot setting. We caution that we do use a simple text standardizer for this result which prevents direct comparison or claims of SOTA performance. On VoxPopuli, however, Whisper significantly underperforms prior…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "3. Experiments",
+                "page": 7,
+                "quote": "the Indo-European language family and many of which are high-resource languages. These benchmarks only provide limited coverage and room to study Whisper models multilingual capabilities which include training data for speech recognition in 75 languages. To study the…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "XMEF-X 34.2 20.2 5.9 14.7 XLS-R (2B) 36.1 27.7 15.1 22.1 mSLAM-CTC (2B) 37.8 29.6 18.5 24.8 Maestro 38.2 31.3 18.4 25.2"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "We study the translation capabilities of Whisper models by measuring their performance on the X → en subset of CoVoST2 ( Wang et al. , 2020b ). We compare with Maestro, mSLAM, and XLS-R, the highest-performing prior work. We achieve a new state of the art of 29.1 BLEU…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "To evaluate language identification, we use the Fleurs dataset ( Conneau et al. , 2022 ). The zero-shot performance of Whisper is not competitive with prior supervised work here and underperforms the supervised SOTA by 13.6%. However, Whisper is heavily disadvantaged for…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Robust Speech Recognition via Large-Scale Weak Supervision 8 | X → English High Mid Low All | Zero-Shot Whisper 36.2 32.6 25.2 29.1 | Language ID Fleurs | w2v-bert-51 (0.6B) 71.4 mSLAM-CTC (2B) 77.7 | Zero-shot Whisper 64.5 | Table 5. Language identification performance.…"
+              }
+            ]
+          },
+          {
+            "text": "Under pub noise below 10 dB SNR, Whisper beat all 14 LibriSpeech-trained models. On long-form audio it outperformed the best open-source model on all datasets and most commercial systems. On 25 Kincaid46 recordings, professional human transcription was only a fraction of a percentage point better than Whisper.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "3. Experiments",
+                "page": 9,
+                "quote": "We tested the noise robustness of Whisper models and 14 LibriSpeech-trained models by measuring the WER when either white noise or pub noise from the Audio Degradation Toolbox ( Mauch & Ewert , 2013 ) was added to the audio. The pub noise represents a more natural noisy…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "3. Experiments",
+                "page": 9,
+                "quote": "distribution of word error rates from six ASR systems on seven long-form datasets are compared, where the input lengths range from a few minutes to a few hours. The boxes show the quartiles of per-example WERs, and the per-dataset aggregate WERs are annotated on each box. Our…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "Because of ambiguous or indistinct speech as well as labeling errors, there are different levels of irreducible error in each dataset, and with WER metrics from ASR systems alone it is difficult to make sense of how much room for improvement exists in each dataset. To…"
+              }
+            ]
+          },
+          {
+            "text": "Scaling studies show gains with model size except for English recognition. Training on subsets of data shows English WER falling from 30.5 at 3,405 hours to 9.9 at 681,070 hours, with diminishing returns late. Joint multitask and multilingual training hurt small models but helped the largest. Long-form decoding tricks, such as beam search and previous-text conditioning, lowered average WER from 11.0 to 10.0.",
+            "sources": [
+              {
+                "paraId": "p10-5",
+                "section": "4. Analysis and Ablations",
+                "page": 10,
+                "quote": "To check whether this is the case, we study the zero-shot generalization of Whisper models as a function of the model size. Our analysis is summarized in Figure 8 . With the exception of English speech recognition, performance continues to increase with model size across…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "4. Analysis and Ablations",
+                "page": 11,
+                "quote": "3405 30.5 92.4 0.2 6811 19.6 72.7 1.7 13621 14.4 56.6 7.9 27243 12.3 45.0 13.9 54486 10.9 36.4 19.2 681070 9.9 29.2 24.8"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "4. Analysis and Ablations",
+                "page": 11,
+                "quote": "All increases in the dataset size result in improved performance on all tasks, although we see significant variability in improvement rates across tasks and sizes. Performance improves rapidly on English speech recognition from 3,000 to 13,000 hours and then slows down…"
+              },
+              {
+                "paraId": "p11-8",
+                "section": "4. Analysis and Ablations",
+                "page": 11,
+                "quote": "Our results visualized in Figure 9 show that for small models trained with moderate amounts of compute, there is indeed negative transfer between tasks and languages: joint models underperform English-only models trained for the same amount of compute. However, multitask and…"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "4. Analysis and Ablations",
+                "page": 12,
+                "quote": "models scale better and for our largest experiments outperform their English-only counterparts demonstrating positive transfer from other tasks. For our largest experiments, joint models also slightly outperform English-only models even when not adjusting for compute spent…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "4. Analysis and Ablations",
+                "page": 13,
+                "quote": "Greedy decoding only 3.95 5.16 9.69 11.7 10.7 14.0 22.0 11.0 + Beam search 4.16 5.71 9.42 11.5 10.2 13.4 20.0 10.6 + Temperature fallback 4.16 5.71 9.42 11.5 10.2 13.4 20.0 10.6 + Voice activity detection 3.56 4.61 9.45 11.4 10.1 13.2 19.4 10.2 + Previous text conditioning…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors note stubborn errors in long-form transcription: repeat loops, missed first or last words, and full hallucination, meaning text unrelated to the audio. Their decoding heuristics are described as a workaround. Performance is poor for many languages because most have under 1000 hours of training data. The data is very English-heavy. Whisper trails prior work on VoxPopuli. Bad language labels also hurt, as with Welsh, where most supposed translation data was English audio. Some commercial systems may have trained on the public test sets. The text normalizer was built alongside Whisper, so it might overfit Whisper's style, which was checked against another normalizer. Only zero-shot transfer was studied, and it is unclear whether the encoder or decoder drives the robustness.",
+            "sources": [
+              {
+                "paraId": "p14-1",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Improved decoding strategies. As we have scaled Whisper, we have observed that larger models have made steady and reliable progress on reducing perception-related errors such as confusing similar-sounding words. Many remaining errors, particularly in long-form transcription…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Increase Training Data For Lower-Resource Languages As Figure 3 shows, Whisper’s speech recognition performance is still quite poor on many languages. The same analysis suggests a clear route for improvement since performance on a language is very well predicted by the amount…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Studying fine-tuning In this work, we have focused on the robustness properties of speech processing systems and as a result only studied the zero-shot transfer performance of Whisper. While this is a crucial setting to study due to it being representative of general…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Studying the impact of Language Models on Robustness As argued in the introduction, we suspect that Whisper’s robustness is partially due to its strong decoder, which is an audio conditional language model. It’s currently unclear to what degree the benefits of Whisper stem…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "3. Experiments",
+                "page": 7,
+                "quote": "et al. , 2022 ), and Maestro ( Chen et al. , 2022b ) in a zero-shot setting. We caution that we do use a simple text standardizer for this result which prevents direct comparison or claims of SOTA performance. On VoxPopuli, however, Whisper significantly underperforms prior…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "and only 0.24. We suspect this is partly caused by the noisier training data due to errors in audio language identification. As an example, Welsh ( CY ) is an outlier with much worse than expected performance at only 13 BLEU despite supposedly having 9,000 hours of…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "as well as the NVIDIA STT Conformer-CTC Large model from the NeMo toolkit ( Kuchaiev et al. , 2019 ) which performed the best among the open-source models. All commercial ASR services are queried using their default English transcription settings as of September 1st, 2022,…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "4. Analysis and Ablations",
+                "page": 12,
+                "quote": "Since we developed our text normalization jointly with Whisper to discount innocuous word errors, there is a risk that our normalizer is overfitted to fixing Whisper’s peculiarities rather than addressing general variation in transcription. To check this, we compared the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors suggest several next steps. They propose fine-tuning on a high-quality supervised dataset or using reinforcement learning to cut decoding errors. They suggest collecting more data for rarer languages, which could improve average performance with a small increase in total size. Other ideas are studying fine-tuning, ablating the decoder (for example a decoder-less CTC model), adding unsupervised or self-teaching objectives, and characterizing scaling laws for speech recognition. They release models and inference code to support this work.",
+            "sources": [
+              {
+                "paraId": "p14-1",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Improved decoding strategies. As we have scaled Whisper, we have observed that larger models have made steady and reliable progress on reducing perception-related errors such as confusing similar-sounding words. Many remaining errors, particularly in long-form transcription…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Increase Training Data For Lower-Resource Languages As Figure 3 shows, Whisper’s speech recognition performance is still quite poor on many languages. The same analysis suggests a clear route for improvement since performance on a language is very well predicted by the amount…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Studying fine-tuning In this work, we have focused on the robustness properties of speech processing systems and as a result only studied the zero-shot transfer performance of Whisper. While this is a crucial setting to study due to it being representative of general…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Studying the impact of Language Models on Robustness As argued in the introduction, we suspect that Whisper’s robustness is partially due to its strong decoder, which is an audio conditional language model. It’s currently unclear to what degree the benefits of Whisper stem…"
+              },
+              {
+                "paraId": "p14-5",
+                "section": "6. Limitations and Future Work",
+                "page": 14,
+                "quote": "Adding Auxiliary Training Objectives Whisper departs noticeably from most recent state-of-the-art speech recognition systems due to the lack of unsupervised pre-training or self-teaching methods. While we have not found them necessary to achieve good performance, it is…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "4. Analysis and Ablations",
+                "page": 11,
+                "quote": "The general trend across tasks of diminishing returns when moving from 54,000 hours to our full dataset size of 680,000 hours could suggest that the current best Whisper models are under-trained relative to dataset size and performance could be further improved by a…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Our work suggests that simple scaling of weakly supervised pre-training has been underappreciated so far for speech recognition. We achieve these results without the need for the self-supervision or self-training techniques that have been a mainstay of recent large-scale…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n A[Internet audio with transcripts] --> B[Filter machine made and language mismatched transcripts]\n B --> C[Cut into 30 second segments]\n C --> D[Resample to 16 kHz and compute 80 channel log Mel spectrogram]\n D --> E[Two conv layers with GELU]\n E --> F[Transformer encoder blocks]\n F -->|cross attention| H[Transformer decoder blocks]\n G[Special tokens for language task and timestamps] --> H\n P[Optional previous text context] --> H\n H --> I[Next token prediction of text and timestamps]\n I --> J[Transcription translation language ID or no speech]",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Word error rate (WER)",
+        "explainer": "WER counts the word substitutions, insertions and deletions needed to turn the model's transcript into the reference, divided by the reference length. Lower is better."
+      },
+      {
+        "name": "Encoder-decoder Transformer",
+        "explainer": "The encoder turns the input, here audio features, into representations. The decoder produces output tokens one by one, using cross attention to look at the encoder output and the tokens so far."
+      },
+      {
+        "name": "Zero-shot evaluation",
+        "explainer": "Testing a model on a dataset it never trained on, with no fine-tuning. It shows how well the model generalizes to new data."
+      }
+    ],
     "tags": [
-      "speech",
-      "nlp",
-      "machine learning",
-      "audio"
+      "speech-recognition",
+      "weak-supervision",
+      "transformers",
+      "multilingual",
+      "robustness"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Use the released Whisper models to transcribe a few short recordings, such as lecture clips or phone-recorded speech in English or an Indian language. Hand-write reference transcripts, then compare word error rate across model sizes, with and without simple text normalization."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
