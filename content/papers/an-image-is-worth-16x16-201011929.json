@@ -23,32 +23,655 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2010.11929",
   "pageUrl": "https://arxiv.org/abs/2010.11929",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "While the Transformer architecture has become the de-facto standard for natural language processing tasks, its applications to computer vision remain limited. In vision, attention is either applied in conjunction with convolutional networks, or used to replace certain components of convolutional networks while keeping their overall structure in place. We show that this reliance on CNNs is not necessary and a pure transformer applied directly to sequences of image patches can perform very well on image classification tasks. When pre-trained on large amounts of data and transferred to multiple mid-sized or small image recognition benchmarks (ImageNet, CIFAR-100, VTAB, etc.), Vision Transformer (ViT) attains excellent results compared to state-of-the-art convolutional networks while requiring substantially fewer computational resources to train.",
   "content": {
-    "kind": "abstract",
-    "hook": "Chop an image into patches and feed it to a Transformer",
-    "whyItMatters": "ViT showed Transformers can beat CNNs at vision, unifying language and image models.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Cut a photo into 16x16 patches and a text Transformer can classify it",
+    "whyItMatters": "Showed a plain Transformer, with no convolutions, can match top CNNs on image classification when pre-trained on enough data.",
+    "heroStat": {
+      "value": "88.55%",
+      "label": "ImageNet accuracy of the best Vision Transformer, ViT-H/14"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "In vision, CNNs still dominate. Letting every pixel attend to every other pixel costs quadratic time in the number of pixels. Earlier attention models used special patterns that were hard to run efficiently on hardware accelerators.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "CNNs like ResNet hold the state of the art",
+            "Pixel-level attention has quadratic cost",
+            "Specialized attention needs complex engineering to scale"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Treat an image like a sentence. Split it into fixed-size patches, turn each patch into a vector and feed the sequence to a standard Transformer, changing it as little as possible. Each patch acts like a word token.",
+        "visual": {
+          "kind": "stat",
+          "value": "16 × 16",
+          "label": "Patch size in ViT-L/16. Each patch is treated like one word"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each patch is flattened and linearly projected to D dimensions. A learnable class token goes at the front and position embeddings are added. The encoder's output for the class token goes to a classification head.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Image] --> B[Split into 16x16 patches]\n  B --> C[Flatten and linear projection]\n  C --> D[Add class token and position embeddings]\n  D --> E[Transformer encoder]\n  E --> F[MLP head on class token]\n  F --> G[Class label]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Pre-trained on JFT-300M, ViT-H/14 reached 88.55% on ImageNet. It used 2.5k TPUv3-core-days to pre-train, compared with 9.9k for BiT-L and 12.3k for Noisy Student.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ImageNet accuracy %, higher is better",
+          "data": [
+            {
+              "label": "ViT-H/14 JFT",
+              "value": 88.55,
+              "highlight": true
+            },
+            {
+              "label": "ViT-L/16 JFT",
+              "value": 87.76,
+              "highlight": false
+            },
+            {
+              "label": "ViT-L/16 ImageNet-21k",
+              "value": 85.3,
+              "highlight": false
+            },
+            {
+              "label": "BiT-L ResNet152x4",
+              "value": 87.54,
+              "highlight": false
+            },
+            {
+              "label": "Noisy Student EfficientNet-L2",
+              "value": 88.4,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors call these first results encouraging and list next steps. They want to try ViT on detection and segmentation, close the gap between self-supervised and supervised pre-training, and scale further, since ViT did not saturate.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Apply ViT to detection and segmentation",
+            "Explore self-supervised pre-training, including contrastive methods",
+            "Scale ViT further, since performance had not saturated"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "In natural language processing (NLP), Transformers have become the standard model. A Transformer is built on self-attention, where each token in a sequence looks at every other token to decide what matters. The usual recipe is to pre-train on a huge text corpus and then fine-tune on a smaller dataset for a specific task. Models have grown past 100B parameters, and performance still shows no sign of saturating.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Self-attention-based architectures, in particular Transformers (Vaswani et al., 2017), have become the model of choice in natural language processing (NLP). The dominant approach is to pre-train on a large text corpus and then fine-tune on a smaller task-specific dataset…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "Transformers were proposed by Vaswani et al. (2017) for machine translation, and have since become the state of the art method in many NLP tasks. Large Transformer-based models are often pre-trained on large corpora and then fine-tuned for the task at hand: BERT (Devlin et…"
+              }
+            ]
+          },
+          {
+            "text": "Computer vision worked differently. Convolutional neural networks (CNNs) such as ResNets still held the state of the art in large-scale image recognition. Earlier work either mixed attention into CNNs or replaced convolutions with specialized attention patterns, for example attention only within local neighbourhoods or only along one axis at a time. These ideas looked promising, but they needed complex engineering to run efficiently on hardware accelerators. Applying attention directly to pixels does not scale either: if every pixel attends to every other pixel, the cost is quadratic in the number of pixels.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "In computer vision, however, convolutional architectures remain dominant (LeCun et al., 1989; Krizhevsky et al., 2012; He et al., 2016). Inspired by NLP successes, multiple works try combining CNN-like architectures with self-attention (Wang et al., 2018; Carion et al.,…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "Naive application of self-attention to images would require that each pixel attends to every other pixel. With quadratic cost in the number of pixels, this does not scale to realistic input sizes. Thus, to apply Transformers in the context of image processing, several…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "There has also been a lot of interest in combining convolutional neural networks (CNNs) with forms of self-attention, e.g. by augmenting feature maps for image classification (Bello et al., 2019) or by further processing the output of a CNN using self-attention, e.g. for…"
+              }
+            ]
+          },
+          {
+            "text": "The closest earlier model, by Cordonnier et al. (2020), applied full self-attention to 2 × 2 patches, which limited it to small-resolution images. Image GPT (iGPT) applied Transformers to pixels after reducing the resolution and colour space, and reached a maximal accuracy of 72% on ImageNet. This paper asks a direct question: can a standard Transformer, with as few changes as possible, compete with the best CNNs if it is trained at large scale?",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "Most related to ours is the model of Cordonnier et al. (2020), which extracts patches of size 2 × 2 from the input image and applies full self-attention on top. This model is very similar to ViT, but our work goes further to demonstrate that large scale pre-training makes…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "Another recent related model is image GPT (iGPT) (Chen et al., 2020a), which applies Transformers to image pixels after reducing image resolution and color space. The model is trained in an unsupervised fashion as a generative model, and the resulting representation can then…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Inspired by the Transformer scaling successes in NLP, we experiment with applying a standard Transformer directly to images, with the fewest possible modifications. To do so, we split an image into patches and provide the sequence of linear embeddings of these patches as an…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The Vision Transformer (ViT) cuts an image into fixed-size square patches. It flattens each patch into a vector and maps that vector to D dimensions with a trainable linear projection. The results are called patch embeddings, and they play the same role as word tokens in NLP. Model names follow a pattern: ViT-L/16 is the Large model with 16 × 16 patches. Smaller patches give a longer sequence, so they cost more compute.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Inspired by the Transformer scaling successes in NLP, we experiment with applying a standard Transformer directly to images, with the fewest possible modifications. To do so, we split an image into patches and provide the sequence of linear embeddings of these patches as an…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "An overview of the model is depicted in Figure 1. The standard Transformer receives as input a 1D sequence of token embeddings. To handle 2D images, we reshape the image x ∈ R H × W × C into a sequence of flattened 2D patches x p ∈ R N × ( P 2 · C ) , where ( H, W ) is the…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 E XPERIMENTS",
+                "page": 5,
+                "quote": "Model Variants. We base ViT configurations on those used for BERT (Devlin et al., 2019), as summarized in Table 1. The “Base” and “Large” models are directly adopted from BERT and we add the larger “Huge” model. In what follows we use brief notation to indicate the model size…"
+              }
+            ]
+          },
+          {
+            "text": "As in BERT, a learnable [class] embedding is placed at the front of the patch sequence. Its output from the last layer becomes the representation of the whole image. A classification head sits on top of it: an MLP with one hidden layer during pre-training, and a single linear layer during fine-tuning. Learnable 1D position embeddings are added to the patch embeddings so the model knows where each patch came from. More advanced 2D-aware position embeddings gave no significant gains.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Published as a conference paper at ICLR 2021 | Transformer Encoder | MLP Head | Vision Transformer (ViT) | * | Linear Projection of Flattened Patches * Extra learnable [ cl ass] embedding | 1 2 3 4 5 6 7 8 9 | Patch + Position | Embedding | Class | Bird Ball | Car | ... |…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "0 = x class ), whose state at the output of the Transformer encoder ( z 0 L ) serves as the image representation y (Eq. 4). Both during pre-training and fine-tuning, a classification head is attached to z 0"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "L . The classification head is implemented by a MLP with one hidden layer at pre-training time and by a single linear layer at fine-tuning time."
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "Position embeddings are added to the patch embeddings to retain positional information. We use standard learnable 1D position embeddings, since we have not observed significant performance gains from using more advanced 2D-aware position embeddings (Appendix D.4). The…"
+              }
+            ]
+          },
+          {
+            "text": "The encoder is the standard Transformer encoder. It alternates multi-head self-attention (MSA) blocks with MLP blocks. LayerNorm, which rescales the values in each vector, is applied before every block, and a residual (skip) connection is added after every block. The MLP has two layers with a GELU non-linearity. The model sizes come from BERT, plus one larger size: ViT-Base (12 layers, hidden size 768, 86M parameters), ViT-Large (24 layers, 1024, 307M) and ViT-Huge (32 layers, 1280, 632M).",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "The Transformer encoder (Vaswani et al., 2017) consists of alternating layers of multiheaded selfattention (MSA, see Appendix A) and MLP blocks (Eq. 2, 3). Layernorm (LN) is applied before every block, and residual connections after every block (Wang et al., 2019; Baevski &…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Published as a conference paper at ICLR 2021 | The MLP contains two layers with a GELU non-linearity. | z 0 = [ x class ; x 1 | p E ; x 2 | p E ; · · · ; x N | z ′ | z l = MLP(LN( z ′ | l )) + z ′ | l , l = 1 . . . L (3) | y = LN( z 0 | L ) (4) | 3.2 F INE - TUNING AND H…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Published as a conference paper at ICLR 2021 | Model Layers Hidden size D MLP size Heads Params | ViT-Base 12 768 3072 12 86M ViT-Large 24 1024 4096 16 307M ViT-Huge 32 1280 5120 16 632M | Table 1: Details of Vision Transformer model variants. | 4.2 C OMPARISON TO S TATE OF…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 E XPERIMENTS",
+                "page": 5,
+                "quote": "Model Variants. We base ViT configurations on those used for BERT (Devlin et al., 2019), as summarized in Table 1. The “Base” and “Large” models are directly adopted from BERT and we add the larger “Huge” model. In what follows we use brief notation to indicate the model size…"
+              }
+            ]
+          },
+          {
+            "text": "An inductive bias is an assumption about the data that is built into a model. CNNs build in locality, 2D neighbourhood structure and translation equivariance (shift the object and the response shifts with it) in every layer. ViT has much less of this. Only its MLP layers are local and translationally equivariant, while self-attention is global. The 2D structure of the image is used in just two places: when the image is cut into patches, and when position embeddings are adjusted for a new resolution. Everything else about how patches relate in space must be learned from data.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 M ETHOD",
+                "page": 4,
+                "quote": "Inductive bias. We note that Vision Transformer has much less image-specific inductive bias than CNNs. In CNNs, locality, two-dimensional neighborhood structure, and translation equivariance are baked into each layer throughout the whole model. In ViT, only MLP layers are…"
+              }
+            ]
+          },
+          {
+            "text": "For transfer to a new task, the pre-trained head is removed and replaced with a zero-initialised D × K layer, where K is the number of target classes. Fine-tuning at a higher resolution keeps the same patch size, so the sequence gets longer. The pre-trained position embeddings are then resized by 2D interpolation. A hybrid variant takes its patches from a CNN feature map instead of raw pixels.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3 M ETHOD",
+                "page": 4,
+                "quote": "Hybrid Architecture. As an alternative to raw image patches, the input sequence can be formed from feature maps of a CNN (LeCun et al., 1989). In this hybrid model, the patch embedding projection E (Eq. 1) is applied to patches extracted from a CNN feature map. As a special…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 M ETHOD",
+                "page": 4,
+                "quote": "Typically, we pre-train ViT on large datasets, and fine-tune to (smaller) downstream tasks. For this, we remove the pre-trained prediction head and attach a zero-initialized D × K feedforward layer, where K is the number of downstream classes. It is often beneficial to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Number of patches: N = HW/P². Here H × W is the image resolution and P × P is the patch size. N is also the length of the sequence the Transformer reads. The paper's example of patch-level input is a 14 × 14 grid of patches, compared with 224 × 224 pixels.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "An overview of the model is depicted in Figure 1. The standard Transformer receives as input a 1D sequence of token embeddings. To handle 2D images, we reshape the image x ∈ R H × W × C into a sequence of flattened 2D patches x p ∈ R N × ( P 2 · C ) , where ( H, W ) is the…"
+              },
+              {
+                "paraId": "p18-2",
+                "section": "5 C ONCLUSION",
+                "page": 18,
+                "quote": "Table 8 summarizes the results from this ablation study on a ViT-B/16 model. As we can see, while there is a large gap between the performances of the model with no positional embedding and models with positional embedding, there is little to no difference between different…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 1 builds the input: z0 = [x_class; x¹E; …; xᴺE] + E_pos. Each flattened patch is multiplied by the same matrix E to get its embedding. The class token is placed at the front, and a position embedding is added to every slot. E_pos has N+1 rows: one for each patch and one for the class token.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 M ETHOD",
+                "page": 4,
+                "quote": "p E ] + E pos , E ∈ R ( P 2 · C ) × D , E pos ∈ R ( N +1) × D (1)"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Published as a conference paper at ICLR 2021 | The MLP contains two layers with a GELU non-linearity. | z 0 = [ x class ; x 1 | p E ; x 2 | p E ; · · · ; x N | z ′ | z l = MLP(LN( z ′ | l )) + z ′ | l , l = 1 . . . L (3) | y = LN( z 0 | L ) (4) | 3.2 F INE - TUNING AND H…"
+              }
+            ]
+          },
+          {
+            "text": "Equations 2 and 3 describe one encoder layer, which is repeated L times. In the first half, the sequence is normalised, passed through multi-head self-attention, and the result is added back to the input: z'_l = MSA(LN(z_{l−1})) + z_{l−1}. In the second half, it is normalised again, passed through the MLP, and added back again: z_l = MLP(LN(z'_l)) + z'_l. These 'add back' steps are the residual connections.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3 M ETHOD",
+                "page": 4,
+                "quote": "l = MSA(LN( z l − 1 )) + z l − 1 , l = 1 . . . L (2)"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Published as a conference paper at ICLR 2021 | The MLP contains two layers with a GELU non-linearity. | z 0 = [ x class ; x 1 | p E ; x 2 | p E ; · · · ; x N | z ′ | z l = MLP(LN( z ′ | l )) + z ′ | l , l = 1 . . . L (3) | y = LN( z 0 | L ) (4) | 3.2 F INE - TUNING AND H…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "The Transformer encoder (Vaswani et al., 2017) consists of alternating layers of multiheaded selfattention (MSA, see Appendix A) and MLP blocks (Eq. 2, 3). Layernorm (LN) is applied before every block, and residual connections after every block (Wang et al., 2019; Baevski &…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 4, y = LN(z0_L), says that the final image representation is the class token's output from the last layer, after LayerNorm.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Published as a conference paper at ICLR 2021 | The MLP contains two layers with a GELU non-linearity. | z 0 = [ x class ; x 1 | p E ; x 2 | p E ; · · · ; x N | z ′ | z l = MLP(LN( z ′ | l )) + z ′ | l , l = 1 . . . L (3) | y = LN( z 0 | L ) (4) | 3.2 F INE - TUNING AND H…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 M ETHOD",
+                "page": 3,
+                "quote": "0 = x class ), whose state at the output of the Transformer encoder ( z 0 L ) serves as the image representation y (Eq. 4). Both during pre-training and fine-tuning, a classification head is attached to z 0"
+              }
+            ]
+          },
+          {
+            "text": "Self-attention (Equations 5 to 7): each element of the sequence gets a query q, a key k and a value v, computed as [q, k, v] = zU_qkv. The attention weights A = softmax(qkᵀ/√D_h) measure how similar each query is to each key. The scores are scaled by the square root of the head dimension, and softmax turns each row into weights that sum to one. The output is A v, a weighted sum of the values. Multi-head attention (Equation 8) runs k of these heads in parallel, joins their outputs and projects them with U_msa. D_h is usually set to D/k so that compute and parameter count stay the same.",
+            "sources": [
+              {
+                "paraId": "p13-3",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "Standard qkv self-attention (SA, Vaswani et al. (2017)) is a popular building block for neural architectures. For each element in an input sequence z ∈ R N × D , we compute a weighted sum over all values v in the sequence. The attention weights A ij are based on the pairwise…"
+              },
+              {
+                "paraId": "p13-4",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "[ q , k , v ] = zU qkv U qkv ∈ R D × 3 D h , (5)"
+              },
+              {
+                "paraId": "t13",
+                "section": "Tables, captions and short text (page 13)",
+                "page": 13,
+                "quote": "Published as a conference paper at ICLR 2021 | Models Dataset Epochs Base LR LR decay Weight decay Dropout | A PPENDIX | A M ULTIHEAD S ELF - ATTENTION | A = softmax |  | qk ⊤ / | p | D h |  | A ∈ R N × N , (6) | SA( z ) = A v . (7) | B E XPERIMENT DETAILS | B.1 T RAINING |…"
+              },
+              {
+                "paraId": "p13-5",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "Multihead self-attention (MSA) is an extension of SA in which we run k self-attention operations, called “heads”, in parallel, and project their concatenated outputs. To keep compute and number of parameters constant when changing k , D h (Eq. 5) is typically set to D/k ."
+              },
+              {
+                "paraId": "p13-6",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "MSA( z ) = [SA 1 ( z ); SA 2 ( z ); · · · ; SA k ( z )] U msa U msa ∈ R k · D h × D (8)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Pre-training used three datasets: ImageNet (1k classes, 1.3M images), ImageNet-21k (21k classes, 14M images) and JFT (18k classes, 303M high-resolution images). The models were then transferred to ImageNet, ImageNet ReaL, CIFAR-10/100, Oxford-IIIT Pets, Oxford Flowers-102 and the 19-task VTAB suite, which uses 1 000 training examples per task. All models, including the baseline ResNets (called 'ResNet (BiT)'), were trained with Adam (β1 = 0.9, β2 = 0.999), a batch size of 4096 and weight decay of 0.1.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4 E XPERIMENTS",
+                "page": 4,
+                "quote": "Datasets. To explore model scalability, we use the ILSVRC-2012 ImageNet dataset with 1k classes and 1.3M images (we refer to it as ImageNet in what follows), its superset ImageNet-21k with 21k classes and 14M images (Deng et al., 2009), and JFT (Sun et al., 2017) with 18k…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "4 E XPERIMENTS",
+                "page": 5,
+                "quote": "We also evaluate on the 19-task VTAB classification suite (Zhai et al., 2019b). VTAB evaluates low-data transfer to diverse tasks, using 1 000 training examples per task. The tasks are divided into three groups: Natural – tasks like the above, Pets, CIFAR, etc. Specialized –…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 E XPERIMENTS",
+                "page": 5,
+                "quote": "For the baseline CNNs, we use ResNet (He et al., 2016), but replace the Batch Normalization layers (Ioffe & Szegedy, 2015) with Group Normalization (Wu & He, 2018), and used standardized convolutions (Qiao et al., 2019). These modifications improve transfer (Kolesnikov et…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 E XPERIMENTS",
+                "page": 5,
+                "quote": "Training & Fine-tuning. We train all models, including ResNets, using Adam (Kingma & Ba, 2015) with β 1 = 0.9 , β 2 = 0.999 , a batch size of 4096 and apply a high weight decay of 0.1 , which we found to be useful for transfer of all models (Appendix D.1 shows that, in…"
+              }
+            ]
+          },
+          {
+            "text": "The best model, ViT-H/14 pre-trained on JFT-300M, reached 88.55% on ImageNet, 90.72% on ImageNet-ReaL, 94.55% on CIFAR-100 and 77.63% on VTAB. Its pre-training took 2.5k TPUv3-core-days. For comparison, BiT-L took 9.9k and Noisy Student took 12.3k. ViT-L/16 on JFT-300M beat BiT-L, which was pre-trained on the same dataset, on all tasks while using 0.68k TPUv3-core-days. ViT-L/16 pre-trained on the public ImageNet-21k could be trained on a standard cloud TPUv3 with 8 cores in approximately 30 days.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "However, the picture changes if the models are trained on larger datasets (14M-300M images). We find that large scale training trumps inductive bias. Our Vision Transformer (ViT) attains excellent results when pre-trained at sufficient scale and transferred to tasks with…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 E XPERIMENTS",
+                "page": 6,
+                "quote": "ImageNet 88.55 ± 0.04 87.76 ± 0.03 85.30 ± 0.02 87.54 ± 0.02 88.4 / 88.5 ∗ ImageNet ReaL 90.72 ± 0.05 90.54 ± 0.03 88.62 ± 0.05 90.54 90.55 CIFAR-10 99.50 ± 0.06 99.42 ± 0.03 99.15 ± 0.03 99.37 ± 0.06 − CIFAR-100 94.55 ± 0.04 93.90 ± 0.05 93.25 ± 0.05 93.51 ± 0.08 −…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Published as a conference paper at ICLR 2021 | Ours-JFT Ours-JFT Ours-I21k BiT-L Noisy Student (ViT-H/14) (ViT-L/16) (ViT-L/16) (ResNet152x4) (EfficientNet-L2) | TPUv3-core-days 2.5 k 0.68 k 0.23 k 9.9 k 12.3 k | VTAB (19 tasks) 65 | Accuracy [%] | Natural (7 tasks) 70 |…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4 E XPERIMENTS",
+                "page": 5,
+                "quote": "Table 2 shows the results. The smaller ViT-L/16 model pre-trained on JFT-300M outperforms BiT-L (which is pre-trained on the same dataset) on all tasks, while requiring substantially less computational resources to train. The larger model, ViT-H/14, further improves the…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 E XPERIMENTS",
+                "page": 6,
+                "quote": "model still took substantially less compute to pre-train than prior state of the art. However, we note that pre-training efficiency may be affected not only by the architecture choice, but also other parameters, such as training schedule, optimizer, weight decay, etc. We…"
+              }
+            ]
+          },
+          {
+            "text": "Data size matters a lot. When pre-trained only on ImageNet, ViT-Large models scored lower than ViT-Base models. With ImageNet-21k the two were similar, and only with JFT-300M did the larger models show their full benefit. On random JFT subsets, ViT-B/32 did much worse than ResNet50 on 9M images but better on 90M or more. The authors conclude that the convolutional inductive bias helps on small datasets, but on large ones learning the patterns directly from data is enough.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "4 E XPERIMENTS",
+                "page": 6,
+                "quote": "First, we pre-train ViT models on datasets of increasing size: ImageNet, ImageNet-21k, and JFT- 300M. To boost the performance on the smaller datasets, we optimize three basic regularization parameters – weight decay, dropout, and label smoothing. Figure 3 shows the results…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4 E XPERIMENTS",
+                "page": 7,
+                "quote": "region spanned by BiT models of different sizes. The BiT CNNs outperform ViT on ImageNet, but with the larger datasets, ViT overtakes."
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4 E XPERIMENTS",
+                "page": 7,
+                "quote": "Second, we train our models on random subsets of 9M, 30M, and 90M as well as the full JFT- 300M dataset. We do not perform additional regularization on the smaller subsets and use the same hyper-parameters for all settings. This way, we assess the intrinsic model properties,…"
+              }
+            ]
+          },
+          {
+            "text": "In a controlled scaling study, ViT used approximately 2−4× less compute than ResNets to reach the same performance. Hybrids did slightly better than ViT at small compute budgets, but the gap vanished for larger models, and ViT showed no saturation within the range tried. Looking inside the model, the learned position embeddings encode 2D image layout: nearby patches, and patches in the same row or column, have similar embeddings. Some attention heads already attend to most of the image in the lowest layers.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "4 E XPERIMENTS",
+                "page": 8,
+                "quote": "Figure 5 contains the transfer performance versus total pre-training compute (see Appendix D.5 for details on computational costs). Detailed results per model are provided in Table 6 in the Appendix. A few patterns can be observed. First, Vision Transformers dominate ResNets…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "4 E XPERIMENTS",
+                "page": 8,
+                "quote": "After the projection, a learned position embedding is added to the patch representations. Figure 7 (center) shows that the model learns to encode distance within the image in the similarity of position embeddings, i.e. closer patches tend to have more similar position…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "4 E XPERIMENTS",
+                "page": 8,
+                "quote": "Self-attention allows ViT to integrate information across the entire image even in the lowest layers. We investigate to what degree the network makes use of this capability. Specifically, we compute the average distance in image space across which information is integrated,…"
+              }
+            ]
+          },
+          {
+            "text": "In a preliminary self-supervised experiment, the model was trained to predict masked patches, similar to BERT's masked words. This gave ViT-B/16 79.9% on ImageNet, 2% better than training from scratch but still 4% behind supervised pre-training.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "4 E XPERIMENTS",
+                "page": 9,
+                "quote": "et al., 2019; Radford et al., 2018). We also perform a preliminary exploration on masked patch prediction for self-supervision, mimicking the masked language modeling task used in BERT. With self-supervised pre-training, our smaller ViT-B/16 model achieves 79.9% accuracy on…"
+              },
+              {
+                "paraId": "p14-6",
+                "section": "5 C ONCLUSION",
+                "page": 14,
+                "quote": "We employ the masked patch prediction objective for preliminary self-supervision experiments. To do so we corrupt 50% of patch embeddings by either replacing their embeddings with a learnable [mask] embedding (80%), a random other patch embedding (10%) or just keeping them as…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "ViT needs a lot of data. On mid-sized datasets such as ImageNet without strong regularization, it scores a few percentage points below ResNets of comparable size, and it overfits more than ResNets on smaller pre-training sets.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "When trained on mid-sized datasets such as ImageNet without strong regularization, these models yield modest accuracies of a few percentage points below ResNets of comparable size. This seemingly discouraging outcome may be expected: Transformers lack some of the inductive biases"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "inherent to CNNs, such as translation equivariance and locality, and therefore do not generalize well when trained on insufficient amounts of data."
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4 E XPERIMENTS",
+                "page": 7,
+                "quote": "Second, we train our models on random subsets of 9M, 30M, and 90M as well as the full JFT- 300M dataset. We do not perform additional regularization on the smaller subsets and use the same hyper-parameters for all settings. This way, we assess the intrinsic model properties,…"
+              }
+            ]
+          },
+          {
+            "text": "The authors point out that pre-training efficiency may depend on more than the architecture, including training schedule, optimizer and weight decay. The compute comparison with earlier state-of-the-art models is therefore not fully controlled.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4 E XPERIMENTS",
+                "page": 6,
+                "quote": "model still took substantially less compute to pre-train than prior state of the art. However, we note that pre-training efficiency may be affected not only by the architecture choice, but also other parameters, such as training schedule, optimizer, weight decay, etc. We…"
+              }
+            ]
+          },
+          {
+            "text": "The work covers only image classification. Self-supervised pre-training still lags well behind large-scale supervised pre-training. ViT's cost also grows bi-quadratically with image size in theory, although in the timing measurements this only barely starts to show for the largest models at the largest resolutions.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "5 C ONCLUSION",
+                "page": 9,
+                "quote": "While these initial results are encouraging, many challenges remain. One is to apply ViT to other computer vision tasks, such as detection and segmentation. Our results, coupled with those in Carion et al. (2020), indicate the promise of this approach. Another challenge is to…"
+              },
+              {
+                "paraId": "p19-2",
+                "section": "5 C ONCLUSION",
+                "page": 19,
+                "quote": "Figure 12 (left) shows how many images one core can handle per second, across various input sizes. Every single point refers to the peak performance measured across a wide range of batch-sizes. As can be seen, the theoretical bi-quadratic scaling of ViT with image size only…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors name three directions: applying ViT to other vision tasks such as detection and segmentation, continuing to explore self-supervised pre-training (they leave contrastive pre-training to future work), and scaling ViT further. They also see a deeper analysis of ViT's few-shot behaviour as an exciting future direction.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "5 C ONCLUSION",
+                "page": 9,
+                "quote": "While these initial results are encouraging, many challenges remain. One is to apply ViT to other computer vision tasks, such as detection and segmentation. Our results, coupled with those in Carion et al. (2020), indicate the promise of this approach. Another challenge is to…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "4 E XPERIMENTS",
+                "page": 9,
+                "quote": "et al., 2019; Radford et al., 2018). We also perform a preliminary exploration on masked patch prediction for self-supervision, mimicking the masked language modeling task used in BERT. With self-supervised pre-training, our smaller ViT-B/16 model achieves 79.9% accuracy on…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4 E XPERIMENTS",
+                "page": 7,
+                "quote": "Overall, the few-shot results on ImageNet (Figure 4), as well as the low-data results on VTAB (Table 2) seem promising for very low-data transfer. Further analysis of few-shot properties of ViT is an exciting direction of future work."
+              }
+            ]
+          },
+          {
+            "text": "Their shape study suggests how to scale. Making the model deeper gave the biggest gains, while making it wider changed the least. Smaller patches gave robust gains without adding parameters. The authors suggest that compute may predict performance better than parameter count.",
+            "sources": [
+              {
+                "paraId": "p16-3",
+                "section": "5 C ONCLUSION",
+                "page": 16,
+                "quote": "We ran ablations on scaling different dimensions of the Transformer architecture to find out which are best suited for scaling to very large models. Figure 8 shows 5-shot performance on ImageNet for different configurations. All configurations are based on a ViT model with 8…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Input image H by W by C] --> B[Split into P by P patches]\n  B --> C[Flatten each patch]\n  C --> D[Trainable linear projection E to D dims]\n  D --> E[Prepend learnable class token]\n  E --> F[Add learnable 1D position embeddings]\n  F --> G[LayerNorm]\n  G --> H[Multi-head self-attention]\n  H --> I[Add residual]\n  I --> J[LayerNorm]\n  J --> K[MLP with GELU]\n  K --> L[Add residual]\n  L -->|repeat for L layers| G\n  L --> M[LayerNorm on class token output]\n  M --> N[Classification head gives class]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision",
-      "ai",
-      "machine learning"
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Self-attention and Transformers",
+        "explainer": "A Transformer reads a sequence of vectors called tokens. In self-attention, each token makes a query, a key and a value. It compares its query with every other token's key to get weights, then takes a weighted mix of their values. This lets every token gather information from the whole sequence in one step. Stacking many such layers, plus small MLPs, gives you a Transformer."
+      },
+      {
+        "name": "CNNs and inductive bias",
+        "explainer": "A convolutional network slides small filters across an image, so each layer only looks at nearby pixels (locality), and the same pattern is detected wherever it appears (translation equivariance). These built-in assumptions are called inductive biases. They help a model learn from less data, but they also limit what it can learn on its own."
+      },
+      {
+        "name": "Pre-training and fine-tuning",
+        "explainer": "First, train a model on a huge general dataset so it learns useful features. Then swap its final layer for a new one sized to your task, and train briefly on your smaller dataset. This transfer learning usually beats training from scratch, especially when your own dataset is small."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "vision transformer",
+      "computer vision",
+      "image classification",
+      "transformers",
+      "transfer learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write a small ViT from scratch in PyTorch and train it on CIFAR-10. Compare patch sizes 4 and 8, run it with and without position embeddings, and train a small ResNet with the same compute budget as a baseline. Then plot the cosine similarity of the learned position embeddings and check whether nearby patches end up with similar embeddings, as the paper found."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v1"
   }
 }
