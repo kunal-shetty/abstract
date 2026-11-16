@@ -14,30 +14,648 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2112.10752",
   "pageUrl": "https://arxiv.org/abs/2112.10752",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "By decomposing the image formation process into a sequential application of denoising autoencoders, diffusion models (DMs) achieve state-of-the-art synthesis results on image data and beyond. Additionally, their formulation allows for a guiding mechanism to control the image generation process without retraining. However, since these models typically operate directly in pixel space, optimization of powerful DMs often consumes hundreds of GPU days and inference is expensive due to sequential evaluations. To enable DM training on limited computational resources while retaining their quality and flexibility, we apply them in the latent space of powerful pretrained autoencoders. In contrast to previous work, training diffusion models on such a representation allows for the first time to reach a near-optimal point between complexity reduction and detail preservation, greatly boosting visual fidelity. By introducing cross-attention layers into the model architecture, we turn diffusion models into powerful and flexible generators for general conditioning inputs such as text or bounding boxes and high-resolution synthesis becomes possible in a convolutional manner. Our latent diffusion models (LDMs) achieve a new state of the art for image inpainting and highly competitive performance on various tasks, including unconditional image generation, semantic scene synthesis, and super-resolution, while significantly reducing computational requirements compared to pixel-based DMs. Code is available at https://github.com/CompVis/latent-diffusion .",
   "content": {
-    "kind": "abstract",
-    "hook": "The paper behind Stable Diffusion",
-    "whyItMatters": "Running diffusion in a compressed space made high-quality image generation affordable.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Why run diffusion on pixels when a smaller space works better?",
+    "whyItMatters": "It cuts the compute needed to train and run diffusion models while keeping image quality high.",
+    "heroStat": {
+      "value": "38",
+      "label": "FID gap between pixel-based diffusion (LDM-1) and LDM-8 after 2M training steps on ImageNet"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Diffusion models usually work directly on pixels. Training powerful ones often takes hundreds of GPU days, and producing 50k samples takes approximately 5 days on a single A100 GPU.",
+        "visual": {
+          "kind": "stat",
+          "value": "150 - 1000",
+          "label": "V100 days to train the most powerful pixel-space diffusion models, as cited in the paper"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "First train an autoencoder that compresses images into a smaller latent space, removing only imperceptible details. Then train the diffusion model in that latent space instead of pixel space.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Train an autoencoder once",
+            "Compress images into a latent space",
+            "Train the diffusion model in that latent space",
+            "Decode latents back to images in a single pass"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Encoder E turns an image into a smaller latent z. A UNet learns to remove noise from noisy latents. Text or other inputs steer it through cross-attention. Decoder D turns the final latent into an image.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Image x] --> B[Encoder E]\n  B --> C[Noisy latent zt]\n  C --> D[Denoising UNet]\n  E[Text or map y] --> F[Encoder tau]\n  F -->|cross-attention| D\n  D --> G[Decoder D]\n  G --> H[Output image]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On class-conditional ImageNet, LDM-4-G with classifier-free guidance reaches FID 3.60 with 400M parameters, better than ADM-G at 4.59 with 608M parameters. Lower FID is better.",
+        "visual": {
+          "kind": "bars",
+          "unit": "FID (lower is better)",
+          "data": [
+            {
+              "label": "ADM",
+              "value": 10.94,
+              "highlight": false
+            },
+            {
+              "label": "LDM-4 (ours)",
+              "value": 10.56,
+              "highlight": false
+            },
+            {
+              "label": "BigGan-deep",
+              "value": 6.95,
+              "highlight": false
+            },
+            {
+              "label": "ADM-G",
+              "value": 4.59,
+              "highlight": false
+            },
+            {
+              "label": "LDM-4-G (ours)",
+              "value": 3.6,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors release pretrained latent diffusion and autoencoding models. They say cheaper training and inference could widen access to this technology, but also make it easier to create manipulated images.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Pretrained models released on GitHub",
+            "Autoencoder trained once, reused across tasks",
+            "Lower cost may widen access",
+            "Misuse such as deep fakes is a stated risk"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Diffusion models (DMs) create images by starting from random noise and removing that noise a little at a time over many steps. The paper notes that they give state-of-the-art image synthesis results, but they usually work directly on pixels. That makes them expensive: training the most powerful DMs often takes hundreds of GPU days (the paper cites 150 - 1000 V100 days), and producing 50k samples takes approximately 5 days on a single A100 GPU, because the same network must run sequentially for many steps (for example 25 - 1000 steps).",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "By decomposing the image formation process into a sequential application of denoising autoencoders, diffusion models (DMs) achieve state-of-the-art synthesis results on image data and beyond. Additionally, their formulation allows for a guiding mechanism to control the image…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "results in image synthesis [ 30 , 85 ] and beyond [ 7 , 45 , 48 , 57 ], and define the state-of-the-art in class-conditional image synthesis [ 15 , 31 ] and super-resolution [ 72 ]. Moreover, even unconditional DMs can readily be applied to tasks such as inpainting and…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "so that producing 50k samples takes approximately 5 days [ 15 ] on a single A100 GPU. This has two consequences for the research community and users in general: Firstly, training such a model requires massive computational resources only available to a small fraction of the…"
+              }
+            ]
+          },
+          {
+            "text": "Other families of generative models have their own problems. GANs (generative adversarial networks) sample quickly but are difficult to optimize and struggle to capture the full data distribution. Autoregressive models, which generate an image piece by piece, can need billions of parameters. Earlier two-stage methods first compress images and then model the compressed codes with autoregressive transformers, but they need very strong compression to be feasible, which limits quality.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "1. Introduction Image synthesis is one of the computer vision fields with the most spectacular recent development, but also among those with the greatest computational demands. Especially high-resolution synthesis of complex, natural scenes is presently dominated by scaling…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "cult to optimize [ 2 , 28 , 54 ] and struggle to capture the full data distribution [ 55 ]. In contrast, likelihood-based methods emphasize good density estimation which renders optimization more well-behaved. Variational autoencoders (VAE) [ 46 ] and flow-based models [ 18 ,…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Two-Stage Image Synthesis To mitigate the shortcomings of individual generative approaches, a lot of research [ 11 , 23 , 67 , 70 , 101 , 103 ] has gone into combining the strengths of different methods into more efficient and performant models via a two stage approach.…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "proaches and less compression comes at the price of high computational cost [ 23 , 66 ]. Our work prevents such tradeoffs, as our proposed LDMs scale more gently to higher dimensional latent spaces due to their convolutional backbone. Thus, we are free to choose the level of…"
+              }
+            ]
+          },
+          {
+            "text": "The authors start from an observation about already trained pixel-space DMs. Learning can be roughly split into two stages: a perceptual compression stage that removes high-frequency details, and a semantic compression stage where the model learns the actual content and composition of the data. Most bits of a digital image correspond to imperceptible details, yet a pixel-space DM still has to compute on all pixels. So the authors look for a space that is perceptually equivalent to pixels but cheaper to work in.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Departure to Latent Space Our approach starts with the analysis of already trained diffusion models in pixel space: Fig. 2 shows the rate-distortion trade-off of a trained model. As with any likelihood-based model, learning can be roughly divided into two stages: First is a…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Figure 2. Illustrating perceptual and semantic compression: Most bits of a digital image correspond to imperceptible details. While DMs allow to suppress this semantically meaningless information by minimizing the responsible loss term, gradients (during training) and the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The method has two separate training phases. In the first phase, an autoencoder is trained. An autoencoder is a network with two halves: an encoder E that squeezes an image x into a smaller representation z (the latent), and a decoder D that rebuilds the image from z. The encoder shrinks the image height and width by a downsampling factor f. The autoencoder is trained with a perceptual loss and a patch-based adversarial objective, which keeps reconstructions realistic and avoids the blurriness that comes from using only pixel-space losses such as L2 or L1.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Following common practice [ 11 , 23 , 66 , 67 , 96 ], we separate training into two distinct phases: First, we train an autoencoder which provides a lower-dimensional (and thereby efficient) representational space which is perceptually equivalent to the data space.…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3.1. Perceptual Image Compression Our perceptual compression model is based on previous work [ 23 ] and consists of an autoencoder trained by combination of a perceptual loss [ 106 ] and a patch-based [ 33 ] adversarial objective [ 20 , 23 , 103 ]. This ensures that the…"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "More precisely, given an image x ∈ R H × W × 3 in RGB space, the encoder E encodes x into a latent representa-"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "tion z = E ( x ) , and the decoder D reconstructs the image from the latent, giving ̃ x = D ( z ) = D ( E ( x )) , where z ∈ R h × w × c . Importantly, the encoder downsamples the image by a factor f = H/h = W/w , and we investigate different downsampling factors f = 2 m ,…"
+              }
+            ]
+          },
+          {
+            "text": "To stop the latent space from having arbitrarily high variance, the authors try two kinds of regularization. KL-reg adds a slight penalty that pushes the latent towards a standard normal distribution, similar to a VAE. VQ-reg uses a vector quantization layer inside the decoder. Because the latent keeps its two-dimensional, image-like layout, the compression can be relatively mild and reconstructions stay very good.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "In order to avoid arbitrarily high-variance latent spaces, we experiment with two different kinds of regularizations. The first variant, KL-reg. , imposes a slight KL-penalty towards a standard normal on the learned latent, similar to a VAE [ 46 , 69 ], whereas VQ-reg. uses a…"
+              }
+            ]
+          },
+          {
+            "text": "In the second phase, a diffusion model is trained on the latents instead of on pixels. The denoising network is a time-conditional UNet built mainly from 2D convolutional layers. During training, noisy latents are obtained efficiently from the encoder. At generation time, a sampled latent is turned into an image with a single pass through the decoder. The authors call this model class Latent Diffusion Models (LDMs).",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "with t uniformly sampled from { 1 , . . . , T } . Generative Modeling of Latent Representations With our trained perceptual compression models consisting of E and D , we now have access to an efficient, low-dimensional latent space in which high-frequency, imperceptible…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "includes the ability to build the underlying UNet primarily from 2D convolutional layers, and further focusing the objective on the perceptually most relevant bits using the reweighted bound, which now reads"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "The neural backbone ε θ ( ◦ , t ) of our model is realized as a time-conditional UNet [ 71 ]. Since the forward process is fixed, z t can be efficiently obtained from E during training, and samples from p ( z ) can be decoded to image space with a single pass through D ."
+              },
+              {
+                "paraId": "p2-4",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Following common practice [ 11 , 23 , 66 , 67 , 96 ], we separate training into two distinct phases: First, we train an autoencoder which provides a lower-dimensional (and thereby efficient) representational space which is perceptually equivalent to the data space.…"
+              }
+            ]
+          },
+          {
+            "text": "To control what is generated, the UNet is extended with cross-attention, a mechanism that lets the image features look at another input. A domain-specific encoder, written as tau, turns the condition y (for example a text prompt) into an intermediate representation, and cross-attention layers feed it into the intermediate layers of the UNet. For conditions that are spatially aligned with the image, such as semantic maps or low-resolution images, the condition can simply be concatenated to the UNet input.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "3.3. Conditioning Mechanisms Similar to other types of generative models [ 56 , 83 ], diffusion models are in principle capable of modeling conditional distributions of the form p ( z | y ) . This can be implemented with a conditional denoising autoencoder ε θ ( z t , t, y )…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "We turn DMs into more flexible conditional image generators by augmenting their underlying UNet backbone with the cross-attention mechanism [ 97 ], which is effective for learning attention-based models of various input modalities [ 35 , 36 ]. To pre-process y from various…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 5,
+                "quote": "where both τ θ and ε θ are jointly optimized via Eq. 3 . This conditioning mechanism is flexible as τ θ can be parameterized with domain-specific experts, e.g . (unmasked) transformers [ 97 ] when y are text prompts (see Sec. 4.3.1 )"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Figure 8. Layout-to-image synthesis with an LDM on COCO [ 4 ], see Sec. 4.3.1 . Quantitative evaluation in the supplement D.3 . | 4.3.2 Convolutional Sampling Beyond 256 2 | By concatenating spatially aligned conditioning information to the input of ε θ , LDMs can serve as…"
+              }
+            ]
+          },
+          {
+            "text": "A practical advantage is that the autoencoder needs to be trained only once. It can then be reused for many different diffusion model trainings and tasks.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "A notable advantage of this approach is that we need to train the universal autoencoding stage only once and can therefore reuse it for multiple DM trainings or to explore possibly completely different tasks [ 81 ]. This enables efficient exploration of a large number of…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Such an approach offers several advantages: (i) By leaving the high-dimensional image space, we obtain DMs which are computationally much more efficient because sampling is performed on a low-dimensional space. (ii) We exploit the inductive bias of DMs inherited from their…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Autoencoder: the latent is z = E(x) and the reconstruction is D(E(x)). The downsampling factor is f = H/h = W/w, meaning the image height and width divided by the latent height and width. The paper studies factors that are powers of two.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "tion z = E ( x ) , and the decoder D reconstructs the image from the latent, giving ̃ x = D ( z ) = D ( E ( x )) , where z ∈ R h × w × c . Importantly, the encoder downsamples the image by a factor f = H/h = W/w , and we investigate different downsampling factors f = 2 m ,…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 1, the standard diffusion loss: take an image, pick a time step t uniformly from 1 to T, and form a noisy version x_t using noise drawn from a standard normal distribution. The loss is the squared difference between that noise and the output of the network when it is given x_t and t, averaged over images, noise and time steps.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "Diffusion Models [ 82 ] are probabilistic models designed to learn a data distribution p ( x ) by gradually denoising a normally distributed variable, which corresponds to learning the reverse process of a fixed Markov Chain of length T . For image synthesis, the most…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "with t uniformly sampled from { 1 , . . . , T } . Generative Modeling of Latent Representations With our trained perceptual compression models consisting of E and D , we now have access to an efficient, low-dimensional latent space in which high-frequency, imperceptible…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "L DM = E x,ε ∼N (0 , 1) ,t | h | ∥ ε − ε θ ( x t , t ) ∥ 2 | 2 i | , (1) | Semantic | Map | crossattention | Latent Space Conditioning | Text | Diffusion Process | denoising step switch skip connection | Repres entations | Pixel Space | Images | Denoising U-Net | concat |…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2, the latent diffusion loss: it has the same form as Equation 1, but the noisy input is now the noisy latent z_t, obtained from the encoder output E(x), instead of the noisy image. Equation 3 is the conditional version: the network also receives the encoded condition tau(y), and both the condition encoder and the denoising network are optimized jointly.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "includes the ability to build the underlying UNet primarily from 2D convolutional layers, and further focusing the objective on the perceptually most relevant bits using the reweighted bound, which now reads"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "L DM = E x,ε ∼N (0 , 1) ,t | h | ∥ ε − ε θ ( x t , t ) ∥ 2 | 2 i | , (1) | Semantic | Map | crossattention | Latent Space Conditioning | Text | Diffusion Process | denoising step switch skip connection | Repres entations | Pixel Space | Images | Denoising U-Net | concat |…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "CelebAHQ FFHQ LSUN-Churches LSUN-Beds ImageNet | Figure 4. Samples from LDMs trained on CelebAHQ [ 39 ], FFHQ [ 41 ], LSUN-Churches [ 102 ], LSUN-Bedrooms [ 102 ] and classconditional ImageNet [ 12 ], each with a resolution of 256 × 256 . Best viewed when zoomed in. For more…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 5,
+                "quote": "where both τ θ and ε θ are jointly optimized via Eq. 3 . This conditioning mechanism is flexible as τ θ can be parameterized with domain-specific experts, e.g . (unmasked) transformers [ 97 ] when y are text prompts (see Sec. 4.3.1 )"
+              }
+            ]
+          },
+          {
+            "text": "Cross-attention: Attention(Q, K, V) is a softmax of Q times K transposed, scaled by the square root of d, multiplied by V. Here the query Q comes from a flattened intermediate representation of the UNet, while the key K and value V both come from the encoded condition tau(y). Learnable projection matrices map each of them to a common size.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 4,
+                "quote": "We turn DMs into more flexible conditional image generators by augmenting their underlying UNet backbone with the cross-attention mechanism [ 97 ], which is effective for learning attention-based models of various input modalities [ 35 , 36 ]. To pre-process y from various…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "L DM = E x,ε ∼N (0 , 1) ,t | h | ∥ ε − ε θ ( x t , t ) ∥ 2 | 2 i | , (1) | Semantic | Map | crossattention | Latent Space Conditioning | Text | Diffusion Process | denoising step switch skip connection | Repres entations | Pixel Space | Images | Denoising U-Net | concat |…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3.2. Latent Diffusion Models",
+                "page": 5,
+                "quote": "K ∈ R d × d τ are learnable projection matrices [ 36 , 97 ]. See Fig. 3 for a visual depiction."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors first study how much compression is best, using downsampling factors f of 1, 2, 4, 8, 16 and 32 (LDM-1 is ordinary pixel-based diffusion). All models are trained on a single NVIDIA A100 for the same number of steps with the same number of parameters. Small factors (LDM-1 and LDM-2) train slowly, while overly large factors stop improving after comparatively few steps because too much information is lost. LDM-4 to LDM-16 strike a good balance, with an FID gap of 38 between LDM-1 and LDM-8 after 2M training steps on ImageNet. FID is a sample-quality score where lower is better. Overall, LDM-4 and LDM-8 offer the best conditions.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 5,
+                "quote": "This section analyzes the behavior of our LDMs with different downsampling factors f ∈{ 1 , 2 , 4 , 8 , 16 , 32 } (abbreviated as LDM- f , where LDM-1 corresponds to pixel-based DMs). To obtain a comparable test-field, we fix the computational resources to a single NVIDIA…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 5,
+                "quote": "pared in this section. Fig. 6 shows sample quality as a function of training progress for 2M steps of class-conditional models on the ImageNet [ 12 ] dataset. We see that, i) small downsampling factors for LDM- { 1,2 } result in slow training progress, whereas ii) overly…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 5,
+                "quote": "In Fig. 7 , we compare models trained on CelebA- HQ [ 39 ] and ImageNet in terms sampling speed for different numbers of denoising steps with the DDIM sampler [ 84 ] and plot it against FID-scores [ 29 ]. LDM- { 4-8 } outperform models with unsuitable ratios of perceptual and…"
+              }
+            ]
+          },
+          {
+            "text": "For unconditional generation of 256 x 256 images, the paper reports FID 5.11 on CelebA-HQ (described as a new state of the art), 4.98 on FFHQ, 4.02 on LSUN-Churches and 2.95 on LSUN-Bedrooms. LDMs beat prior diffusion-based approaches on all but LSUN-Bedrooms, where the score is close to ADM despite using half its parameters and requiring 4-times less train resources.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 5,
+                "quote": "4.2. Image Generation with Latent Diffusion We train unconditional models of 256 2 images on CelebA-HQ [ 39 ], FFHQ [ 41 ], LSUN-Churches and -Bedrooms [ 102 ] and evaluate the i) sample quality and ii) their coverage of the data manifold using ii) FID [ 29 ] and ii)…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 6,
+                "quote": "We outperform prior diffusion based approaches on all but the LSUN-Bedrooms dataset, where our score is close to ADM [ 15 ], despite utilizing half its parameters and requiring 4-times less train resources (see Appendix E.3.5 )."
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Text-to-Image Synthesis on LAION. 1.45B Model. | ’A street sign that reads | “Latent Diffusion” ’ | ’A zombie in the style of Picasso’ | ’An image of an animal half mouse half octopus’ | ’An illustration of a slightly | conscious neural network’ | ’A painting of a squirrel…"
+              }
+            ]
+          },
+          {
+            "text": "For text-to-image, a 1.45B parameter KL-regularized LDM is trained on LAION-400M and evaluated on MS-COCO. Without guidance, LDM-KL-8 gets FID 23.31. With classifier-free guidance, LDM-KL-8-G gets FID 12.63, close to GLIDE (12.24, 6B parameters) and Make-A-Scene (11.84, 4B parameters) while using far fewer parameters. On class-conditional ImageNet, LDM-4-G reaches FID 3.60 with 400M parameters, compared with 4.59 for ADM-G with 608M parameters.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 7,
+                "quote": "4.3.1 Transformer Encoders for LDMs By introducing cross-attention based conditioning into LDMs we open them up for various conditioning modalities previously unexplored for diffusion models. For textto-image image modeling, we train a 1.45B parameter KL -regularized LDM…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 6,
+                "quote": "CogView † [ 17 ] 27.10 18.20 4B self-ranking, rejection rate 0.017 LAFITE † [ 109 ] 26.94 26.02 75M GLIDE ∗ [ 59 ] 12.24 - 6B 277 DDIM steps, c.f.g. [ 32 ] s = 3 Make-A-Scene ∗ [ 26 ] 11.84 - 4B c.f.g for AR models [ 98 ] s = 5"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 6,
+                "quote": "LDM-KL-8 23.31 20.03 ± 0.33 1.45B 250 DDIM steps LDM-KL-8-G ∗ 12.63 30.29 ± 0.42 1.45B 250 DDIM steps, c.f.g. [ 32 ] s = 1.5"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4.1. On Perceptual Compression Tradeoffs",
+                "page": 6,
+                "quote": "Table 2. Evaluation of text-conditional image synthesis on the 256 × 256 -sized MS-COCO [ 51 ] dataset: with 250 DDIM [ 84 ] steps our model is on par with the most recent diffusion [ 59 ] and autoregressive [ 26 ] methods despite using significantly less parameters. † / ∗…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 7,
+                "quote": "BigGan-deep [ 3 ] 6.95 203.6 ± 2.6 0.87 0.28 340M - ADM [ 15 ] 10.94 100.98 0.69 0.63 554M 250 DDIM steps ADM-G [ 15 ] 4.59 186.7 0.82 0.52 608M 250 DDIM steps"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 7,
+                "quote": "LDM-4 (ours) 10.56 103.49 ± 1.24 0.71 0.62 400M 250 DDIM steps LDM-4 -G (ours) 3.60 247.67 ± 5.59 0.87 0.48 400M 250 steps, c.f.g [ 32 ], s = 1.5"
+              }
+            ]
+          },
+          {
+            "text": "For 4x super-resolution on ImageNet, LDM-SR outperforms SR3 in FID while SR3 has a better IS (Inception Score, higher is better). For inpainting (filling masked regions of an image), latent models give a speed-up of at least 2.7x over pixel-based diffusion while improving FID by a factor of at least 1.6x. A larger fine-tuned model reaches FID 9.39 on hard examples with 40-50% of the image masked, against 12.31 for the recomputed LaMa baseline. In user studies, subjects preferred LDM-4 outputs 70.6% of the time over a pixel-based DM for super-resolution and 68.1% of the time over LaMa for inpainting.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 8,
+                "quote": "[ 72 ] and fix the image degradation to a bicubic interpolation with 4 × -downsampling and train on ImageNet following SR3’s data processing pipeline. We use the f = 4 autoencoding model pretrained on OpenImages (VQ-reg., cf . Tab. 8 ) and concatenate the low-resolution…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 8,
+                "quote": "We first analyze the effect of different design choices for the first stage. In particular, we compare the inpainting efficiency of LDM-1 ( i.e . a pixel-based conditional DM) with LDM-4 , for both KL and VQ regularizations, as well as VQ- LDM-4 without any attention in the…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 9,
+                "quote": "instead of 215M. After training, we noticed a discrepancy in the quality of samples produced at resolutions 256 2 and 512 2 , which we hypothesize to be caused by the additional attention modules. However, fine-tuning the model for half an epoch at resolution 512 2 allows the…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "LDM-4 (ours, big, w/ ft) 9.39 0.246 ± 0.042 1.50 0.137 ± 0.080 LDM-4 (ours, big, w/o ft) 12.89 0.257 ± 0.047 2.40 0.142 ± 0.085 LDM-4 (ours, w/ attn) 11.87 0.257 ± 0.042 2.15 0.144 ± 0.084 LDM-4 (ours, w/o attn) 12.60 0.259 ± 0.041 2.37 0.145 ± 0.084"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "LaMa [ 88 ] † 12.31 0.243 ± 0.038 2.23 0.134 ± 0.080 LaMa [ 88 ] 12.0 0.24 2.21 0.14 CoModGAN [ 107 ] 10.4 0.26 1.82 0.15 RegionWise [ 52 ] 21.3 0.27 4.75 0.15 DeepFill v2 [ 104 ] 22.1 0.28 5.20 0.16 EdgeConnect [ 58 ] 30.5 0.28 8.37 0.16"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "bicubic LDM -SR SR3 | Figure 10. ImageNet 64 → 256 super-resolution on ImageNet-Val. LDM-SR has advantages at rendering realistic textures but SR3 can synthesize more coherent fine structures. See appendix for additional samples and cropouts. SR3 results from [ 72 ]. | SR on…"
+              }
+            ]
+          },
+          {
+            "text": "For spatially conditioned tasks such as semantic synthesis, a model trained at 256 x 256 resolution generalizes to larger images when applied in a convolutional manner, for example 512 x 1024 landscapes.",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "4.3. Conditional Latent Diffusion",
+                "page": 7,
+                "quote": "purpose image-to-image translation models. We use this to train models for semantic synthesis, super-resolution (Sec. 4.4 ) and inpainting (Sec. 4.5 ). For semantic synthesis, we use images of landscapes paired with semantic maps [ 23 , 61 ] and concatenate downsampled…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Figure 8. Layout-to-image synthesis with an LDM on COCO [ 4 ], see Sec. 4.3.1 . Quantitative evaluation in the supplement D.3 . | 4.3.2 Convolutional Sampling Beyond 256 2 | By concatenating spatially aligned conditioning information to the input of ε θ , LDMs can serve as…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "LDMs still sample step by step, so they remain slower than GANs. Also, the autoencoder's reconstruction ability can become a bottleneck for tasks that need fine-grained accuracy in pixel space, even though the quality loss is very small for the f = 4 autoencoders. The authors assume their super-resolution models are already somewhat limited in this respect.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "Limitations While LDMs significantly reduce computational requirements compared to pixel-based approaches, their sequential sampling process is still slower than that of GANs. Moreover, the use of LDMs can be questionable when high precision is required: although the loss of…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also discusses societal risks. Cheaper image generation makes it easier to create and spread manipulated images such as deep fakes. Generative models can reveal their training data, which is a concern when the data are sensitive or collected without explicit consent. And deep learning modules tend to reproduce or worsen biases already present in the data.",
+            "sources": [
+              {
+                "paraId": "p9-6",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "enable various creative applications, and in particular approaches like ours that reduce the cost of training and inference have the potential to facilitate access to this technology and democratize its exploration. On the other hand, it also means that it becomes easier to…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "Generative models can also reveal their training data [ 5 , 90 ], which is of great concern when the data contain sensitive or personal information and were collected without explicit consent. However, the extent to which this also applies to DMs of images is not yet fully…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "Finally, deep learning modules tend to reproduce or exacerbate biases that are already present in the data [ 22 , 38 , 91 ]. While diffusion models achieve better coverage of the data distribution than e.g . GAN-based approaches, the extent to which our two-stage approach…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not lay out a detailed future-work plan, but it points to a few directions. The authors release pretrained latent diffusion and autoencoding models and say the autoencoders might be reusable for various tasks besides training DMs, including downstream uses such as single-image CLIP-guided synthesis.",
+            "sources": [
+              {
+                "paraId": "p2-11",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "(vi) Finally, we release pretrained latent diffusion and autoencoding models at https : / / github . com/CompVis/latent-diffusion which might be reusable for a various tasks besides training of DMs [ 81 ]."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Such an approach offers several advantages: (i) By leaving the high-dimensional image space, we obtain DMs which are computationally much more efficient because sampling is performed on a low-dimensional space. (ii) We exploit the inductive bias of DMs inherited from their…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also names open questions. The extent to which diffusion models of images reveal their training data is not yet fully understood, and how much the two-stage approach, which mixes adversarial training with a likelihood-based objective, misrepresents the data remains an important research question.",
+            "sources": [
+              {
+                "paraId": "p9-7",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "Generative models can also reveal their training data [ 5 , 90 ], which is of great concern when the data contain sensitive or personal information and were collected without explicit consent. However, the extent to which this also applies to DMs of images is not yet fully…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "5. Limitations & Societal Impact",
+                "page": 9,
+                "quote": "Finally, deep learning modules tend to reproduce or exacerbate biases that are already present in the data [ 22 , 38 , 91 ]. While diffusion models achieve better coverage of the data distribution than e.g . GAN-based approaches, the extent to which our two-stage approach…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  X[Image x in pixel space] --> E[Encoder E]\n  E --> Z[Latent z]\n  Z --> N[Fixed forward process adds noise]\n  N --> ZT[Noisy latent zt]\n  ZT --> U[Time-conditional denoising UNet]\n  Y[Condition y such as text or semantic map] --> T[Domain specific encoder tau]\n  T -->|cross-attention| U\n  Y -->|concat for spatially aligned inputs| U\n  U --> ZD[Denoised latent]\n  ZD --> D[Decoder D]\n  D --> O[Generated image]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Autoencoder",
+        "explainer": "A neural network with two parts. The encoder squeezes an input, like an image, into a much smaller set of numbers. The decoder tries to rebuild the original from those numbers. If the rebuild looks good, the small representation has kept the important information."
+      },
+      {
+        "name": "Diffusion model",
+        "explainer": "A generative model trained by adding random noise to data and teaching a network to undo that noise. To generate something new, you start from pure noise and apply the network many times, removing a little noise at each step until a clean sample appears."
+      },
+      {
+        "name": "Attention",
+        "explainer": "A mechanism that lets one set of features decide which parts of another set to focus on. Each query is compared with a set of keys, and the matching values are mixed according to how well they match. In cross-attention, the queries and the keys come from different inputs, such as image features and text."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "diffusion-models",
+      "image-generation",
+      "latent-space",
+      "cross-attention",
+      "autoencoders"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a tiny latent diffusion model on a small image dataset such as CIFAR-10 or MNIST: train a small convolutional autoencoder, freeze it, then train a small UNet to denoise its latents. Train the same UNet directly on pixels too, and compare training time and sample quality between the two."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
