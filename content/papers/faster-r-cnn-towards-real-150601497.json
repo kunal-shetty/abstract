@@ -13,30 +13,625 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1506.01497",
   "pageUrl": "https://arxiv.org/abs/1506.01497",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "State-of-the-art object detection networks depend on region proposal algorithms to hypothesize object locations. Advances like SPPnet and Fast R-CNN have reduced the running time of these detection networks, exposing region proposal computation as a bottleneck. In this work, we introduce a Region Proposal Network (RPN) that shares full-image convolutional features with the detection network, thus enabling nearly cost-free region proposals. An RPN is a fully convolutional network that simultaneously predicts object bounds and objectness scores at each position. The RPN is trained end-to-end to generate high-quality region proposals, which are used by Fast R-CNN for detection. We further merge RPN and Fast R-CNN into a single network by sharing their convolutional features---using the recently popular terminology of neural networks with 'attention' mechanisms, the RPN component tells the unified network where to look. For the very deep VGG-16 model, our detection system has a frame rate of 5fps (including all steps) on a GPU, while achieving state-of-the-art object detection accuracy on PASCAL VOC 2007, 2012, and MS COCO datasets with only 300 proposals per image. In ILSVRC and COCO 2015 competitions, Faster R-CNN and RPN are the foundations of the 1st-place winning entries in several tracks. Code has been made publicly available.",
   "content": {
-    "kind": "abstract",
-    "hook": "Let the network propose its own objects",
-    "whyItMatters": "Faster R-CNN's region proposal network became the standard detector for years.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Faster R-CNN: letting the detector propose its own boxes",
+    "whyItMatters": "Region proposals were the speed bottleneck in detection; sharing CNN features makes them nearly free.",
+    "heroStat": {
+      "value": "5 fps",
+      "label": "VGG-16 detection speed on a GPU, including all steps (198 ms per image)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Fast R-CNN made detection networks quick, but region proposals became the bottleneck. Selective Search takes 2 seconds per image on a CPU, and EdgeBoxes takes 0.2 seconds, which is still about as long as the detector.",
+        "visual": {
+          "kind": "stat",
+          "value": "2 s",
+          "label": "Selective Search time per image (CPU)"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Reuse the detector's convolutional feature maps to also predict proposals. A small Region Proposal Network (RPN) slides over the features and uses anchor boxes of several scales and aspect ratios as references.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Share conv features with the detector",
+            "Add a small RPN on top",
+            "Use 9 anchors per location",
+            "Proposals cost about 10 ms"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A 3x3 window slides over the shared feature map. Two sibling layers score each of k anchors as object or not, and regress its box. NMS trims overlaps, then Fast R-CNN classifies the top proposals.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Image] --> B[Shared conv layers]\nB --> C[3x3 sliding window]\nC --> D[cls layer 2k scores]\nC --> E[reg layer 4k coordinates]\nD --> F[NMS and top N proposals]\nE --> F\nF --> G[RoI pooling and Fast R-CNN]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With VGG-16, the whole system takes 198 ms per image, versus 1830 ms for Selective Search plus Fast R-CNN. On VOC 2007, RPN with shared features reaches 69.9% mAP versus 66.9% for Selective Search.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ms (lower is better)",
+          "data": [
+            {
+              "label": "VGG SS + Fast R-CNN",
+              "value": 1830,
+              "highlight": false
+            },
+            {
+              "label": "VGG RPN + Fast R-CNN",
+              "value": 198,
+              "highlight": true
+            },
+            {
+              "label": "ZF RPN + Fast R-CNN",
+              "value": 59,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper reports that Faster R-CNN and RPN were the basis of several 1st-place entries in ILSVRC and COCO 2015 tracks. It also says the frameworks were adopted for 3D detection, instance segmentation and image captioning.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Basis of several 1st-place entries in ILSVRC and COCO 2015",
+            "Reused for 3D object detection",
+            "Reused for instance segmentation",
+            "Reused for image captioning"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Object detection means finding objects in an image and labelling each one with a box. Detectors of this period, such as R-CNN, first ask a region proposal method to suggest candidate boxes that might contain objects. A classifier then looks at each candidate. Methods like SPPnet and Fast R-CNN made the classifier part much cheaper by sharing convolutional computation across proposals. With a very deep network, Fast R-CNN reached near real-time rates when the time spent on proposals was ignored.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Abstract —State-of-the-art object detection networks depend on region proposal algorithms to hypothesize object locations. Advances like SPPnet [1] and Fast R-CNN [2] have reduced the running time of these detection networks, exposing region proposal computation as a…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Recent advances in object detection are driven by the success of region proposal methods ( e.g ., [4]) and region-based convolutional neural networks (R- CNNs) [5]. Although region-based CNNs were computationally expensive as originally developed in [5], their cost has been…"
+              }
+            ]
+          },
+          {
+            "text": "That exposed proposals as the new bottleneck. Selective Search, a popular method, greedily merges superpixels using hand-engineered low-level features. It takes 2 seconds per image on a CPU. EdgeBoxes gives the best tradeoff between quality and speed at 0.2 seconds per image, yet this still costs as much running time as the detection network. The authors note that rewriting the proposal method for the GPU would be a fair engineering fix. But it would ignore the detection network and miss the chance to share computation. Their answer is an algorithmic change: compute proposals with a deep convolutional network that shares layers with the detector.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Region proposal methods typically rely on inexpensive features and economical inference schemes. Selective Search [4], one of the most popular methods, greedily merges superpixels based on engineered low-level features. Yet when compared to efficient detection networks [2],…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "One may note that fast region-based CNNs take advantage of GPUs, while the region proposal methods used in research are implemented on the CPU, making such runtime comparisons inequitable. An obvious way to accelerate proposal computation is to reimplement it for the GPU.…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "In this paper, we show that an algorithmic change— computing proposals with a deep convolutional neural network—leads to an elegant and effective solution where proposal computation is nearly cost-free given the detection network’s computation. To this end, we introduce novel…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Faster R-CNN has two modules: a Region Proposal Network (RPN) and the Fast R-CNN detector. Together they form one unified network. The paper describes the RPN as the network's attention, since it tells the detector where to look. The RPN takes an image of any size and outputs rectangular proposals, each with an objectness score. This score measures how likely the box holds an object rather than background. Both modules share convolutional layers: 5 for the ZF model and 13 for VGG-16.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "3 F ASTER R-CNN",
+                "page": 3,
+                "quote": "Our object detection system, called Faster R-CNN, is composed of two modules. The first module is a deep fully convolutional network that proposes regions, and the second module is the Fast R-CNN detector [2] that uses the proposed regions. The entire system is a"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 F ASTER R-CNN",
+                "page": 3,
+                "quote": "single, unified network for object detection (Figure 2). Using the recently popular terminology of neural networks with ‘attention’ [31] mechanisms, the RPN module tells the Fast R-CNN module where to look. In Section 3.1 we introduce the designs and properties of the network…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 F ASTER R-CNN",
+                "page": 3,
+                "quote": "3.1 Region Proposal Networks A Region Proposal Network (RPN) takes an image (of any size) as input and outputs a set of rectangular object proposals, each with an objectness score. 3 We model this process with a fully convolutional network [7], which we describe in this…"
+              }
+            ]
+          },
+          {
+            "text": "To make proposals, a small network slides over the last shared feature map. Each 3 × 3 window is mapped to a 256-d feature for ZF or a 512-d feature for VGG. The feature goes to two sibling layers: a box-regression layer (reg) and a box-classification layer (cls). At each location the RPN predicts k proposals relative to k reference boxes called anchors. By default there are 3 scales (box areas 128², 256², 512²) and 3 aspect ratios (1:1, 1:2, 2:1), so k = 9. The reg layer gives 4k outputs and the cls layer gives 2k scores.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "3 F ASTER R-CNN",
+                "page": 3,
+                "quote": "To generate region proposals, we slide a small network over the convolutional feature map output by the last shared convolutional layer. This small network takes as input an n × n spatial window of the input convolutional feature map. Each sliding window is mapped to a…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 F ASTER R-CNN",
+                "page": 3,
+                "quote": "3.1.1 Anchors At each sliding-window location, we simultaneously predict multiple region proposals, where the number of maximum possible proposals for each location is denoted as k . So the reg layer has 4 k outputs encoding the coordinates of k boxes, and the cls layer…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 F ASTER R-CNN",
+                "page": 4,
+                "quote": "anchors . An anchor is centered at the sliding window in question, and is associated with a scale and aspect ratio (Figure 3, left). By default we use 3 scales and 3 aspect ratios, yielding k = 9 anchors at each sliding position. For a convolutional feature map of a size W ×…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "For anchors, we use 3 scales with box areas of 128 2 , 256 2 , and 512 2 pixels, and 3 aspect ratios of 1:1, 1:2, and 2:1. These hyper-parameters are not carefully chosen for a particular dataset, and we provide ablation experiments on their effects in the next section. As…"
+              }
+            ]
+          },
+          {
+            "text": "Anchors handle multiple scales without image pyramids or filter pyramids. The method uses features from a single-scale image and filters of a single size. It is also translation invariant: if an object moves, the proposal moves with it. This keeps the output layer small, at 2.8 × 10⁴ parameters for VGG-16 versus 6.1 × 10⁶ for MultiBox's output layer.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3 F ASTER R-CNN",
+                "page": 4,
+                "quote": "An important property of our approach is that it is translation invariant , both in terms of the anchors and the functions that compute proposals relative to the anchors. If one translates an object in an image, the proposal should translate and the same function should be…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 F ASTER R-CNN",
+                "page": 4,
+                "quote": "The translation-invariant property also reduces the model size. MultiBox has a (4 + 1) × 800 -dimensional fully-connected output layer, whereas our method has a (4 + 2) × 9 -dimensional convolutional output layer in the case of k = 9 anchors. As a result, our output layer has…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3 F ASTER R-CNN",
+                "page": 4,
+                "quote": "As a comparison, our anchor-based method is built on a pyramid of anchors , which is more cost-efficient. Our method classifies and regresses bounding boxes with reference to anchor boxes of multiple scales and aspect ratios. It only relies on images and feature maps of a…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 F ASTER R-CNN",
+                "page": 4,
+                "quote": "Because of this multi-scale design based on anchors, we can simply use the convolutional features computed on a single-scale image, as is also done by the Fast R-CNN detector [2]. The design of multiscale anchors is a key component for sharing features without extra cost for…"
+              }
+            ]
+          },
+          {
+            "text": "For training, an anchor is positive if it has the highest IoU (overlap ratio) with a ground-truth box, or an IoU above 0.7 with any ground-truth box. It is negative if its IoU is below 0.3 for all ground-truth boxes. Other anchors are ignored. Each mini-batch samples 256 anchors from one image, with up to a 1:1 ratio of positives to negatives. Anchors that cross image boundaries are ignored during training, leaving about 6000 of roughly 20000 anchors per image. At test time, proposals are clipped to the image and non-maximum suppression (NMS) with IoU threshold 0.7 leaves about 2000 per image.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "3 F ASTER R-CNN",
+                "page": 4,
+                "quote": "3.1.2 Loss Function For training RPNs, we assign a binary class label (of being an object or not) to each anchor. We assign a positive label to two kinds of anchors: (i) the anchor/anchors with the highest Intersection-over- Union (IoU) overlap with a ground-truth box, or…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "any ground-truth box. Note that a single ground-truth box may assign positive labels to multiple anchors. Usually the second condition is sufficient to determine the positive samples; but we still adopt the first condition for the reason that in some rare cases the second…"
+              },
+              {
+                "paraId": "p5-12",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "3.1.3 Training RPNs The RPN can be trained end-to-end by backpropagation and stochastic gradient descent (SGD) [35]. We follow the “image-centric” sampling strategy from [2] to train this network. Each mini-batch arises from a single image that contains many positive and…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "The anchor boxes that cross image boundaries need to be handled with care. During training, we ignore all cross-boundary anchors so they do not contribute to the loss. For a typical 1000 × 600 image, there will be roughly 20000 ( ≈ 60 × 40 × 9 ) anchors in total. With the…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 7,
+                "quote": "Some RPN proposals highly overlap with each other. To reduce redundancy, we adopt non-maximum suppression (NMS) on the proposal regions based on their cls scores. We fix the IoU threshold for NMS at 0.7, which leaves us about 2000 proposal regions per image. As we will show,…"
+              }
+            ]
+          },
+          {
+            "text": "To share features, the authors use a 4-step alternating training scheme. Step 1 trains the RPN. Step 2 trains a separate Fast R-CNN detector on those proposals. Step 3 initializes the RPN from the detector and fine-tunes only the RPN-specific layers, keeping the shared layers fixed. Step 4 fine-tunes only the Fast R-CNN-specific layers. All main experiments use this scheme. Images are rescaled so the shorter side is 600 pixels.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "(i) Alternating training . In this solution, we first train RPN, and use the proposals to train Fast R-CNN. The network tuned by Fast R-CNN is then used to initialize RPN, and this process is iterated. This is the solution that is used in all experiments in this paper."
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "4-Step Alternating Training . In this paper, we adopt a pragmatic 4-step training algorithm to learn shared features via alternating optimization. In the first step, we train the RPN as described in Section 3.1.3. This network is initialized with an ImageNet-pre-trained model…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "fix the shared convolutional layers and only fine-tune the layers unique to RPN. Now the two networks share convolutional layers. Finally, keeping the shared convolutional layers fixed, we fine-tune the unique layers of Fast R-CNN. As such, both networks share the same…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "3.3 Implementation Details We train and test both region proposal and object detection networks on images of a single scale [1], [2]. We re-scale the images such that their shorter side is s = 600 pixels [2]. Multi-scale feature extraction (using an image pyramid) may improve…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 is the RPN loss for one image. It adds two parts. The first is a classification term: for each sampled anchor, a log loss on whether it is an object or not. This is averaged over the mini-batch of 256. The second is a box-regression term, which counts only for positive anchors, because it is multiplied by a label that is 1 for positives and 0 for negatives. It measures the smooth L1 distance between the predicted and true box offsets. It is averaged over about 2,400 anchor locations. A weight λ balances the two parts, and the default λ = 10 makes them roughly equal.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "With these definitions, we minimize an objective function following the multi-task loss in Fast R-CNN [2]. Our loss function for an image is defined as:"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "Here, i is the index of an anchor in a mini-batch and p i is the predicted probability of anchor i being an object. The ground-truth label p ∗"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "i is that of the ground-truth box associated with a positive anchor. The classification loss L cls is log loss over two classes (object vs . not object). For the regression loss, we use L reg ( t i , t ∗"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "i ) where R is the robust loss function (smooth L 1 ) defined in [2]. The term p ∗"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "The two terms are normalized by N cls and N reg and weighted by a balancing parameter λ . In our current implementation (as in the released code), the cls term in Eqn.(1) is normalized by the mini-batch size ( i.e ., N cls = 256 ) and the reg term is normalized by the number…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 defines what the regression layer predicts. The centre shift is t_x = (x − x_a)/w_a and t_y = (y − y_a)/h_a. These say how far the predicted box centre is from the anchor centre, measured in anchor widths and heights. The size changes are t_w = log(w/w_a) and t_h = log(h/h_a), which say how much wider or taller the box is than the anchor, on a log scale. The same formulas with starred symbols give the targets from the ground-truth box. So the network learns to nudge an anchor towards a nearby true box. Each of the k anchors has its own regressor, and they do not share weights.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "t x = ( x − x a ) /w a , t y = ( y − y a ) /h a ,"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "where x , y , w , and h denote the box’s center coordinates and its width and height. Variables x , x a , and x ∗ are for the predicted box, anchor box, and groundtruth box respectively (likewise for y, w, h ). This can"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "3 F ASTER R-CNN",
+                "page": 5,
+                "quote": "Nevertheless, our method achieves bounding-box regression by a different manner from previous RoI- based (Region of Interest) methods [1], [2]. In [1], [2], bounding-box regression is performed on features pooled from arbitrarily sized RoIs, and the regression weights are…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On PASCAL VOC 2007, with the ZF net and Fast R-CNN, Selective Search gets 58.7% mAP (mean Average Precision) and EdgeBoxes gets 58.6%. RPN with shared features gets 59.9% using up to 300 proposals. Without sharing, RPN gets 58.7%. At test time with a fixed detector, using only the top 100 RPN proposals still gives 55.1%, and 6000 proposals without NMS give 55.2%, so NMS does not hurt accuracy. Removing the cls layer drops mAP to 44.6% with N = 100 proposals. Removing the reg layer drops it to 52.1%. This suggests that cls scores matter for the top-ranked proposals and that regression matters for box quality.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 7,
+                "quote": "RPN+ZF, unshared 2000 RPN+ZF, unshared 300 58.7 SS 2000 RPN+ZF 100 55.1 SS 2000 RPN+ZF 300 56.8 SS 2000 RPN+ZF 1000 56.3 SS 2000 RPN+ZF (no NMS) 6000 55.2 SS 2000 RPN+ZF (no cls ) 100 44.6 SS 2000 RPN+ZF (no cls ) 300 51.4 SS 2000 RPN+ZF (no cls ) 1000 55.8 SS 2000 RPN+ZF (no…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 7,
+                "quote": "IoU. SS has an mAP of 58.7% and EB has an mAP of 58.6% under the Fast R-CNN framework. RPN with Fast R-CNN achieves competitive results, with an mAP of 59.9% while using up to 300 proposals 8 . Using RPN yields a much faster detection system than using either SS or EB because…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 7,
+                "quote": "Ablation Experiments on RPN. To investigate the behavior of RPNs as a proposal method, we conducted several ablation studies. First, we show the effect of sharing convolutional layers between the RPN and Fast R-CNN detection network. To do this, we stop after the second step…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 7,
+                "quote": "Replacing SS with 300 RPN proposals at test-time leads to an mAP of 56.8%. The loss in mAP is because of the inconsistency between the training/testing proposals. This result serves as the baseline for the following comparisons."
+              },
+              {
+                "paraId": "p8-7",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "100 proposals at test-time, indicating that the topranked RPN proposals are accurate. On the other extreme, using the top-ranked 6000 RPN proposals (without NMS) has a comparable mAP (55.2%), suggesting NMS does not harm the detection mAP and may reduce false alarms."
+              },
+              {
+                "paraId": "p8-8",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "Next, we separately investigate the roles of RPN’s cls and reg outputs by turning off either of them at test-time. When the cls layer is removed at testtime (thus no NMS/ranking is used), we randomly sample N proposals from the unscored regions. The mAP is nearly unchanged…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "On the other hand, when the reg layer is removed at test-time (so the proposals become anchor boxes), the mAP drops to 52.1%. This suggests that the highquality proposals are mainly due to the regressed box bounds. The anchor boxes, though having multiple scales and aspect…"
+              }
+            ]
+          },
+          {
+            "text": "With VGG-16, RPN without sharing gets 68.5% and with sharing gets 69.9%, compared with 66.9% for Selective Search on VOC 2007 trainval. Training on 07+12 gives 73.2% versus 70.0% for Selective Search. On VOC 2012 test the method gets 70.4% with 07++12. Using COCO data for pre-training and then fine-tuning gives 78.8% on VOC 2007 test, a 5.6% gain. For timing on a K40 GPU, the full VGG system takes 198 ms (5 fps), of which the RPN's extra layers take 10 ms. Selective Search plus Fast R-CNN takes 1830 ms (0.5 fps). With ZF, the system runs at 17 fps.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "SS 2000 07+12 70.0 RPN+VGG, unshared 300 07 68.5 RPN+VGG, shared 300 07 69.9 RPN+VGG, shared 300 07+12 73.2 RPN+VGG, shared 300 COCO+07+12 78.8"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "SS 2000 12 65.7 SS 2000 07++12 68.4 RPN+VGG, shared † 300 12 67.0 RPN+VGG, shared ‡ 300 07++12 70.4 RPN+VGG, shared § 300 COCO+07++12 75.9"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "VGG SS + Fast R-CNN 146 1510 174 1830 0.5 fps VGG RPN + Fast R-CNN 141 10 47 198 5 fps ZF RPN + Fast R-CNN 31 3 25 59 17 fps"
+              },
+              {
+                "paraId": "p8-12",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 8,
+                "quote": "Performance of VGG-16. Table 3 shows the results of VGG-16 for both proposal and detection. Using RPN+VGG, the result is 68.5% for unshared features, slightly higher than the SS baseline. As shown above, this is because the proposals generated by RPN+VGG are more accurate…"
+              },
+              {
+                "paraId": "p9-19",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 9,
+                "quote": "In Table 5 we summarize the running time of the entire object detection system. SS takes 1-2 seconds depending on content (on average about 1.5s), and Fast R-CNN with VGG-16 takes 320ms on 2000 SS proposals (or 223ms if using SVD on fully-connected layers [2]). Our system…"
+              },
+              {
+                "paraId": "p11-9",
+                "section": "4.2 Experiments on MS COCO",
+                "page": 11,
+                "quote": "As a simple baseline, we directly evaluate the COCO detection model on the PASCAL VOC dataset, without fine-tuning on any PASCAL VOC data . This evaluation is possible because the categories on COCO are a superset of those on PASCAL VOC. The categories that are exclusive on…"
+              },
+              {
+                "paraId": "p11-10",
+                "section": "4.2 Experiments on MS COCO",
+                "page": 11,
+                "quote": "Then we fine-tune the COCO detection model on the VOC dataset. In this experiment, the COCO model is in place of the ImageNet-pre-trained model (that is used to initialize the network weights), and the Faster R-CNN system is fine-tuned as described in Section 3.2. Doing so…"
+              }
+            ]
+          },
+          {
+            "text": "Ablations show that using a single anchor lowers mAP to 65.8% or 66.7%, versus 69.9% for 9 anchors. The result is fairly insensitive to λ, with 67.2%, 68.9%, 69.9% and 69.1% for λ = 0.1, 1, 10 and 100. A one-stage dense-sliding-window system with ZF reaches 53.9%, which is 4.8% below the two-stage system's 58.7%. On MS COCO, Faster R-CNN gets 42.1% mAP@0.5 and 21.5% mAP@[.5, .95] on test-dev. Fast R-CNN with Selective Search gets 39.3% and 19.3%. Replacing VGG-16 with ResNet-101 raises COCO val results from 41.5%/21.2% to 48.4%/27.2%.",
+            "sources": [
+              {
+                "paraId": "p9-17",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 9,
+                "quote": "1 scale, 3 ratios 128 2 { 2:1, 1:1, 1:2 } 68.8 256 2 { 2:1, 1:1, 1:2 } 67.9 3 scales, 1 ratio { 128 2 , 256 2 , 512 2 } 1:1 69.8 3 scales, 3 ratios { 128 2 , 256 2 , 512 2 } { 2:1, 1:1, 1:2 } 69.9"
+              },
+              {
+                "paraId": "p9-18",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 9,
+                "quote": "Table 9: Detection results of Faster R-CNN on PAS- CAL VOC 2007 test set using different values of λ in Equation (1). The network is VGG-16. The training data is VOC 2007 trainval. The default setting of using λ = 10 (69.9%) is the same as that in Table 3."
+              },
+              {
+                "paraId": "p9-21",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 9,
+                "quote": "In Table 9 we compare different values of λ in Equation (1). By default we use λ = 10 which makes the two terms in Equation (1) roughly equally weighted after normalization. Table 9 shows that our result is impacted just marginally (by ∼ 1% ) when λ is within a scale of about…"
+              },
+              {
+                "paraId": "p10-4",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 10,
+                "quote": "To compare the one-stage and two-stage systems, we emulate the OverFeat system (and thus also circumvent other differences of implementation details) by one-stage Fast R-CNN. In this system, the “proposals” are dense sliding windows of 3 scales (128, 256, 512) and 3 aspect…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "4.2 Experiments on MS COCO",
+                "page": 11,
+                "quote": "Fast R-CNN [2] SS, 2000 COCO train - - 35.9 19.7 Fast R-CNN [impl. in this paper] SS, 2000 COCO train 38.6 18.9 39.3 19.3 Faster R-CNN RPN, 300 COCO train 41.5 21.2 42.1 21.5 Faster R-CNN RPN, 300 COCO trainval - - 42.7 21.9"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "4.2 Experiments on MS COCO",
+                "page": 11,
+                "quote": "Next we evaluate our Faster R-CNN system. Using the COCO training set to train, Faster R-CNN has 42.1% mAP@0.5 and 21.5% mAP@[.5, .95] on the COCO test-dev set. This is 2.8% higher for mAP@0.5 and 2.2% higher for mAP@[.5, .95] than the Fast R- CNN counterpart under the same…"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "4.2 Experiments on MS COCO",
+                "page": 11,
+                "quote": "Faster R-CNN in ILSVRC & COCO 2015 competitions We have demonstrated that Faster R-CNN benefits more from better features, thanks to the fact that the RPN completely learns to propose regions by neural networks. This observation is still valid even when one increases the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper is open about several compromises. The approximate joint training method ignores the derivative with respect to the proposal box coordinates. A fully correct version needs a differentiable RoI pooling layer, which the authors call a nontrivial problem beyond their scope. The total stride on the last convolutional layer is 16 pixels, and the authors note that accuracy may improve with a smaller stride. Boundary-crossing anchors must be ignored in training, or training does not converge. The authors also stress that Recall-to-IoU is only loosely related to final detection accuracy, so it should be used to diagnose proposals, not to judge them. Running the alternating training for more iterations gave negligible improvements.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "(ii) Approximate joint training . In this solution, the RPN and Fast R-CNN networks are merged into one network during training as in Figure 2. In each SGD iteration, the forward pass generates region proposals which are treated just like fixed, pre-computed proposals when…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "(iii) Non-approximate joint training . As discussed above, the bounding boxes predicted by RPN are also functions of the input. The RoI pooling layer [2] in Fast R-CNN accepts the convolutional features and also the predicted bounding boxes as input, so a theoretically valid…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "3.3 Implementation Details We train and test both region proposal and object detection networks on images of a single scale [1], [2]. We re-scale the images such that their shorter side is s = 600 pixels [2]. Multi-scale feature extraction (using an image pyramid) may improve…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "The anchor boxes that cross image boundaries need to be handled with care. During training, we ignore all cross-boundary anchors so they do not contribute to the loss. For a typical 1000 × 600 image, there will be roughly 20000 ( ≈ 60 × 40 × 9 ) anchors in total. With the…"
+              },
+              {
+                "paraId": "p9-22",
+                "section": "4.1 Experiments on PASCAL VOC",
+                "page": 9,
+                "quote": "Analysis of Recall-to-IoU. Next we compute the recall of proposals at different IoU ratios with groundtruth boxes. It is noteworthy that the Recall-to-IoU metric is just loosely [19], [20], [21] related to the ultimate detection accuracy. It is more appropriate to use this…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "fix the shared convolutional layers and only fine-tune the layers unique to RPN. Now the two networks share convolutional layers. Finally, keeping the shared convolutional layers fixed, we fine-tune the unique layers of Fast R-CNN. As such, both networks share the same…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors report that RPNs can be trained jointly with Fast R-CNN, which cuts training time by about 25-50% compared with alternating training. This approximate joint solver is included in their released Python code. They also state that RPN and Faster R-CNN have been adopted for 3D object detection, part-based detection, instance segmentation and image captioning, and in a commercial system at Pinterest.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "A preliminary version of this manuscript was published previously [10]. Since then, the frameworks of RPN and Faster R-CNN have been adopted and generalized to other methods, such as 3D object detection [13], part-based detection [14], instance segmentation [15], and image…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "1. Since the publication of the conference version of this paper [10], we have also found that RPNs can be trained jointly with Fast R-CNN networks leading to less training time."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "3.2 Sharing Features for RPN and Fast R-CNN",
+                "page": 6,
+                "quote": "(ii) Approximate joint training . In this solution, the RPN and Fast R-CNN networks are merged into one network during training as in Figure 2. In each SGD iteration, the forward pass generates region proposals which are treated just like fixed, pre-computed proposals when…"
+              }
+            ]
+          },
+          {
+            "text": "In the 2015 competitions, Faster R-CNN and RPN were the basis of several 1st-place entries. These were in ImageNet detection, ImageNet localization, COCO detection and COCO segmentation. The paper argues that because RPNs learn proposals from data, they benefit from deeper features, as seen with 101-layer residual nets. Code is public in MATLAB and Python.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "We comprehensively evaluate our method on the PASCAL VOC detection benchmarks [11] where RPNs with Fast R-CNNs produce detection accuracy better than the strong baseline of Selective Search with Fast R-CNNs. Meanwhile, our method waives nearly all computational burdens of…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "In ILSVRC and COCO 2015 competitions, Faster R-CNN and RPN are the basis of several 1st-place entries [18] in the tracks of ImageNet detection, ImageNet localization, COCO detection, and COCO segmentation. RPNs completely learn to propose regions from data, and thus can…"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "4.2 Experiments on MS COCO",
+                "page": 11,
+                "quote": "Faster R-CNN in ILSVRC & COCO 2015 competitions We have demonstrated that Faster R-CNN benefits more from better features, thanks to the fact that the RPN completely learns to propose regions by neural networks. This observation is still valid even when one increases the…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Input image] --> B[Shared conv layers]\nB --> C[Conv feature map]\nC --> D[RPN 3x3 sliding window]\nD --> E[cls layer 2k scores]\nD --> F[reg layer 4k coordinates]\nE --> G[k anchors per location]\nF --> G\nG --> H[NMS at IoU 0.7]\nH --> I[Top N proposals]\nC --> J[RoI pooling]\nI --> J\nJ --> K[Fast R-CNN classifier]\nK --> L[Class labels and refined boxes]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional feature maps",
+        "explainer": "A CNN turns an image into a grid of feature vectors, where each grid cell summarises a patch of the image. Later layers can reuse this grid for different tasks, such as proposing boxes or classifying them."
+      },
+      {
+        "name": "Intersection-over-Union (IoU)",
+        "explainer": "IoU measures how much two boxes overlap. It is the area where they overlap divided by the area they cover together. It is 1 for identical boxes and 0 for boxes that do not touch."
+      },
+      {
+        "name": "Non-maximum suppression (NMS)",
+        "explainer": "Many predicted boxes land on the same object. NMS keeps the highest-scoring box and removes other boxes that overlap it too much, so each object ends up with fewer duplicate boxes."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "object-detection",
+      "region-proposals",
+      "cnn",
+      "computer-vision"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small Faster R-CNN-style detector in PyTorch. Generate 9 anchors per feature-map cell, label them positive or negative using the IoU rules, and train a tiny RPN on a few-class dataset. Then draw the top proposals after NMS on test images."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
