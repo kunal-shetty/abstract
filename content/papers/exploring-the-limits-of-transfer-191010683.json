@@ -20,31 +20,804 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1910.10683",
   "pageUrl": "https://arxiv.org/abs/1910.10683",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Transfer learning, where a model is first pre-trained on a data-rich task before being fine-tuned on a downstream task, has emerged as a powerful technique in natural language processing (NLP). The effectiveness of transfer learning has given rise to a diversity of approaches, methodology, and practice. In this paper, we explore the landscape of transfer learning techniques for NLP by introducing a unified framework that converts all text-based language problems into a text-to-text format. Our systematic study compares pre-training objectives, architectures, unlabeled data sets, transfer approaches, and other factors on dozens of language understanding tasks. By combining the insights from our exploration with scale and our new ``Colossal Clean Crawled Corpus'', we achieve state-of-the-art results on many benchmarks covering summarization, question answering, text classification, and more. To facilitate future work on transfer learning for NLP, we release our data set, pre-trained models, and code.",
   "content": {
-    "kind": "abstract",
-    "hook": "Treat every NLP task as text in, text out",
-    "whyItMatters": "T5 unified translation, classification and Q&A under one simple format.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "One model, one format: how T5 turned every NLP task into text-to-text",
+    "whyItMatters": "One text-in, text-out recipe lets a single model, loss and training setup handle translation, summarization and classification.",
+    "heroStat": {
+      "value": "18 of 24",
+      "label": "tasks where T5 (up to 11 billion parameters) reached state-of-the-art results"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Transfer learning for NLP had many pre-training objectives, data sets and fine-tuning methods. This made it hard to compare algorithms and see which ideas actually helped. The authors wanted one unified setup for a systematic study.",
+        "visual": {
+          "kind": "stat",
+          "value": "20TB",
+          "label": "of text extracted from web pages each month by Common Crawl, most of it not clean natural language"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Treat every text problem as text in, text out. A short task prefix tells the model what to do, and the same model, loss and decoding are used for translation, summarization and classification.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Add a task prefix, e.g. translate English to German:",
+            "Feed the text to the model",
+            "Model generates the answer as text",
+            "Same loss for every task"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Web text is cleaned into C4. An encoder-decoder Transformer is pre-trained to fill in randomly dropped spans of text, then fine-tuned on each task. Scale was increased up to 11 billion parameters.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Common Crawl web text] --> B[Heuristic cleaning gives C4]\n B --> C[Drop 15 percent of tokens as spans]\n C --> D[Encoder-decoder Transformer predicts the spans]\n D --> E[Fine-tune with a task prefix]\n E --> F[Output text]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "T5-11B scored 88.9 on SuperGLUE, up from the previous best of 84.6. Overall it reached state-of-the-art on 18 of 24 tasks, but not on the WMT translation tasks.",
+        "visual": {
+          "kind": "bars",
+          "unit": "SuperGLUE average score, higher is better",
+          "data": [
+            {
+              "label": "T5-Base",
+              "value": 76.2,
+              "highlight": false
+            },
+            {
+              "label": "T5-Large",
+              "value": 82.3,
+              "highlight": false
+            },
+            {
+              "label": "Previous best",
+              "value": 84.6,
+              "highlight": false
+            },
+            {
+              "label": "T5-3B",
+              "value": 86.4,
+              "highlight": false
+            },
+            {
+              "label": "T5-11B",
+              "value": 88.9,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors release their code, the C4 data set and pre-trained weights for each T5 variant. They suggest cheaper models, more efficient pre-training, and language-agnostic models as next steps.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Code, C4 and model weights released",
+            "Scaling up may keep helping",
+            "Want stronger but cheaper models",
+            "Want language-agnostic models"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Transfer learning means first pre-training a model on a data-rich task and then fine-tuning it on a downstream task. In NLP, modern pre-training mostly uses unsupervised learning on unlabeled text. Such text is plentiful: the Common Crawl project produces about 20TB of text from web pages each month. Neural networks also tend to improve when a larger model is trained on more data.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Transfer learning, where a model is first pre-trained on a data-rich task before being finetuned on a downstream task, has emerged as a powerful technique in natural language processing (NLP). The effectiveness of transfer learning has given rise to a diversity of approaches,…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Recently, it has become increasingly common to pre-train the entire model on a data-rich task. Ideally, this pre-training causes the model to develop general-purpose abilities and knowledge that can then be transferred to downstream tasks. In applications of transfer learning…"
+              }
+            ]
+          },
+          {
+            "text": "This produced a wide landscape of pre-training objectives, unlabeled data sets, benchmarks and fine-tuning methods. That makes it hard to compare algorithms and tease apart what each new idea contributes. The authors say their goal is not to propose new methods. They offer a survey and empirical comparison of existing techniques, then scale up the insights, training models up to 11 billion parameters. They release their code, data sets and pre-trained models.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "data sets ( Yang et al. , 2019 ; Liu et al. , 2019c ; Zellers et al. , 2019 ), benchmarks ( Wang et al. , 2019b , 2018 ; Conneau and Kiela , 2018 ), fine-tuning methods ( Howard and Ruder , 2018 ; Houlsby et al. , 2019 ; Peters et al. , 2019 ), and more. The rapid rate of…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "1. Introduction",
+                "page": 3,
+                "quote": "We emphasize that our goal is not to propose new methods but instead to provide a comprehensive perspective on where the field stands. As such, our work primarily comprises a survey, exploration, and empirical comparison of existing techniques. We also explore the limits of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The core idea is to treat every text problem as text in, text out, which the authors call the Text-to-Text Transfer Transformer (T5). A task-specific text prefix is added to the input. For example, translate English to German: That is good. should produce Das ist gut. The same model, loss function, hyperparameters and decoding are used for every task. Training uses maximum likelihood with teacher forcing, where the model learns to predict each target token given the correct earlier ones. For classification, the model outputs a single label word such as entailment. If it outputs something that is not a valid label, it counts as wrong, though the authors never saw this happen. Changing the wording of the prefix had limited impact.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "1. Introduction",
+                "page": 3,
+                "quote": "translation, question answering, and classification—is cast as feeding our model text as input and training it to generate some target text. This allows us to use the same model, loss function, hyperparameters, etc. across our diverse set of tasks. It also provides a standard…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "2.4 Input and Output Format",
+                "page": 8,
+                "quote": "In order to train a single model on the diverse set of tasks described above, we cast all of the tasks we consider into a “text-to-text” format—that is, a task where the model is fed some text for context or conditioning and is then asked to produce some output text. This…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "2.4 Input and Output Format",
+                "page": 8,
+                "quote": "As an example, to ask the model to translate the sentence “That is good.” from English to German, the model would be fed the sequence “translate English to German: That is good.” and would be trained to output “Das ist gut.” For text classification tasks, the model simply…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "2.4 Input and Output Format",
+                "page": 8,
+                "quote": "task that does not correspond to any of the possible labels (for example if the model outputs “hamburger” when the only possible labels for a task were “entailment”, “neutral”, or “contradiction”). In this case, we always count the model’s output as wrong, though we never…"
+              }
+            ]
+          },
+          {
+            "text": "Two tasks needed special handling. STS-B is a regression task with scores from 1 to 5. Scores are rounded to the nearest 0.2 and written as strings, so 2.57 becomes 2.6, which effectively makes it a 21-class classification problem. The Winograd tasks are recast by marking the ambiguous pronoun with asterisks and asking the model to output the noun it refers to.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "2.4 Input and Output Format",
+                "page": 9,
+                "quote": "We were able to straightforwardly cast all of the tasks we considered into a text-to-text format with the exception of STS-B, which is a regression task where the goal is to predict a similarity score between 1 and 5. We found that most of these scores were annotated in…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "2.4 Input and Output Format",
+                "page": 9,
+                "quote": "Separately, we also convert the Winograd tasks (WNLI from GLUE, WSC from Super- GLUE, and the DPR data set we add to SuperGLUE) into a simpler format that is more amenable to the text-to-text framework. Examples from the Winograd tasks consist of a text passage containing an…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "2.4 Input and Output Format",
+                "page": 9,
+                "quote": "the text passage and asking the model to predict the noun that it refers to. The example mentioned above would be transformed to the input “The city councilmen refused the demonstrators a permit because *they* feared violence.” and the model would be trained to predict the…"
+              }
+            ]
+          },
+          {
+            "text": "For unlabeled data, the authors built the Colossal Clean Crawled Corpus (C4) from April 2019 Common Crawl text, about 750 GB after filtering. They kept only lines ending in terminal punctuation, discarded pages with fewer than 3 sentences, kept lines with at least 5 words, and removed pages with bad words, curly brackets or lorem ipsum. They also removed lines mentioning Javascript or policy notices, deduplicated three-sentence spans, and kept only pages that langdetect labelled English with probability at least 0.99.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "Common Crawl is a publicly-available web archive that provides “web extracted text” by removing markup and other non-text content from the scraped HTML files. This process produces around 20TB of scraped text data each month. Unfortunately, the majority of the resulting text…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• We only retained lines that ended in a terminal punctuation mark (i.e. a period, exclamation mark, question mark, or end quotation mark)."
+              },
+              {
+                "paraId": "p6-5",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• We discarded any page with fewer than 3 sentences and only retained lines that contained at least 5 words."
+              },
+              {
+                "paraId": "p6-6",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• We removed any page that contained any word on the “List of Dirty, Naughty, Obscene or Otherwise Bad Words”. 6"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• Many of the scraped pages contained warnings stating that Javascript should be enabled so we removed any line with the word Javascript."
+              },
+              {
+                "paraId": "p6-8",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• Some pages inadvertently contained code. Since the curly bracket “{” appears in many programming languages (such as Javascript, widely used on the web) but not in natural text, we removed any pages that contained a curly bracket."
+              },
+              {
+                "paraId": "p6-10",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• Many pages had boilerplate policy notices, so we removed any lines containing the strings “terms of use”, “privacy policy”, “cookie policy”, “uses cookies”, “use of cookies”, or “use cookies”."
+              },
+              {
+                "paraId": "p6-11",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "• To deduplicate the data set, we discarded all but one of any three-sentence span occurring more than once in the data set."
+              },
+              {
+                "paraId": "p6-12",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 6,
+                "quote": "Additionally, since most of our downstream tasks are focused on English-language text, we used langdetect 7 to filter out any pages that were not classified as English with a probability of at least 0.99. Our heuristics are inspired by past work on using Common"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "2.2 The Colossal Clean Crawled Corpus",
+                "page": 7,
+                "quote": "To assemble our base data set, we downloaded the web extracted text from April 2019 and applied the aforementioned filtering. This produces a collection of text that is not only orders of magnitude larger than most data sets used for pre-training (about 750 GB) but also…"
+              }
+            ]
+          },
+          {
+            "text": "The baseline is a standard encoder-decoder Transformer. Both stacks have 12 blocks, d model of 768, d ff of 3072 and 12 attention heads, giving about 220 million parameters. Position information is a scalar added to each attention logit, using 32 embeddings whose ranges grow logarithmically up to an offset of 128. The vocabulary has 32,000 wordpieces. The model is pre-trained for 2^19 = 524,288 steps with batches of 128 sequences of length 512, about 2^35 ≈ 34B tokens. It is then fine-tuned for 2^18 = 262,144 steps. The pre-training objective drops 15% of tokens, replaces each consecutive dropped span with one unique sentinel token, and trains the model to output the dropped spans separated by those sentinels.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "2.1 Model",
+                "page": 5,
+                "quote": "Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer. While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more…"
+              },
+              {
+                "paraId": "p11-7",
+                "section": "3.1 Baseline",
+                "page": 11,
+                "quote": "Our baseline model is designed so that the encoder and decoder are each similar in size and configuration to a “BERT BASE ” ( Devlin et al. , 2018 ) stack. Specifically, both the encoder and decoder consist of 12 blocks (each block comprising self-attention, optional…"
+              },
+              {
+                "paraId": "p11-9",
+                "section": "3.1 Baseline",
+                "page": 11,
+                "quote": "We pre-train each model for 2 19 = 524 , 288 steps on C4 before fine-tuning. We use a maximum sequence length of 512 and a batch size of 128 sequences. Whenever possible,"
+              },
+              {
+                "paraId": "p12-1",
+                "section": "3.1 Baseline",
+                "page": 12,
+                "quote": "we “pack” multiple sequences into each entry of the batch 10 so that our batches contain roughly 2 16 = 65 , 536 tokens. In total, this batch size and number of steps corresponds to pre-training on 2 35 ≈ 34B tokens. This is considerably less than BERT ( Devlin et al. , 2018…"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "3.1 Baseline",
+                "page": 12,
+                "quote": "Our models are fine-tuned for 2 18 = 262 , 144 steps on all tasks. This value was chosen as a trade-off between the high-resource tasks (i.e. those with large data sets), which benefit from additional fine-tuning, and low-resource tasks (smaller data sets), which overfit…"
+              },
+              {
+                "paraId": "p12-5",
+                "section": "3.1 Baseline",
+                "page": 12,
+                "quote": "We use SentencePiece ( Kudo and Richardson , 2018 ) to encode text as WordPiece tokens ( Sennrich et al. , 2015 ; Kudo , 2018 ). For all experiments, we use a vocabulary of 32 , 000"
+              },
+              {
+                "paraId": "p13-5",
+                "section": "3.1 Baseline",
+                "page": 13,
+                "quote": "randomly samples and then drops out 15% of tokens in the input sequence. All consecutive spans of dropped-out tokens are replaced by a single sentinel token. Each sentinel token is assigned a token ID that is unique to the sequence. The sentinel IDs are special tokens which…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Self-attention computes each output as y_i = sum over j of w_ij times x_j. In words, every output is a weighted average of the input entries, with the weight w_ij set by the attention mechanism from x_i and x_j. An attention mask zeroes some weights. A causal mask sets w_ij to zero whenever j > i, so the model cannot see the future. A fully-visible mask allows every position. A prefix language model uses fully-visible masking on the prefix and causal masking after it.",
+            "sources": [
+              {
+                "paraId": "p15-4",
+                "section": "3.2 Architectures",
+                "page": 15,
+                "quote": "A major distinguishing factor for different architectures is the “mask” used by different attention mechanisms in the model. Recall that the self-attention operation in a Transformer takes a sequence as input and outputs a new sequence of the same length. Each entry of the…"
+              },
+              {
+                "paraId": "p15-5",
+                "section": "3.2 Architectures",
+                "page": 15,
+                "quote": "j w i,j x j , where w i,j is the scalar weight produced by the self-attention mechanism as a function of x i and x j . The attention mask is then used to zero out certain weights in order to constrain which entries of the input can be attended to at a given output timestep.…"
+              },
+              {
+                "paraId": "p15-7",
+                "section": "3.2 Architectures",
+                "page": 15,
+                "quote": "The encoder uses a “fully-visible” attention mask. Fully-visible masking allows a selfattention mechanism to attend to any entry of the input when producing each entry of its output. We visualize this masking pattern in Figure 3 , left. This form of masking is appropriate…"
+              },
+              {
+                "paraId": "p16-3",
+                "section": "3.2 Architectures",
+                "page": 16,
+                "quote": "The self-attention operations in the Transformer’s decoder use a “causal” masking pattern. When producing the i th entry of the output sequence, causal masking prevents the model"
+              },
+              {
+                "paraId": "p18-1",
+                "section": "3.2 Architectures",
+                "page": 18,
+                "quote": "This issue can be avoided in a Transformer-based language model simply by changing the masking pattern. Instead of using a causal mask, we use fully-visible masking during the prefix portion of the sequence. This masking pattern and a schematic of the resulting “prefix LM”…"
+              }
+            ]
+          },
+          {
+            "text": "Pre-training uses an inverse square root learning rate: 1 divided by the square root of max(n, k), where n is the current step and k is 10^4 warm-up steps. The rate stays constant at 0.01 for the first 10^4 steps and then decays.",
+            "sources": [
+              {
+                "paraId": "p12-2",
+                "section": "3.1 Baseline",
+                "page": 12,
+                "quote": "max( n, k ) where n is the current training iteration and k is the number of warm-up steps (set to 10 4"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "3.1 Baseline",
+                "page": 12,
+                "quote": "in all of our experiments). This sets a constant learning rate of 0.01 for the first 10 4 steps, then exponentially decays the learning rate until pre-training is over. We also experimented with using a triangular learning rate ( Howard and Ruder , 2018 ), which produced…"
+              }
+            ]
+          },
+          {
+            "text": "For multi-task mixing, the chance of sampling from task m is r_m = min(e_m, K) divided by the sum over all tasks n of min(e_n, K). Here e_m is the number of examples in task m and K is an artificial cap. The cap stops huge data sets, such as the unlabeled data, from crowding out the rest. Temperature scaling raises each r_m to the power 1/T and renormalizes. T = 1 matches the plain proportional rule, and larger T moves toward equal mixing.",
+            "sources": [
+              {
+                "paraId": "p31-3",
+                "section": "3.5 Training Strategy",
+                "page": 31,
+                "quote": "a given task is the task’s data set size. As such, a natural way to set the mixing proportions is to sample in proportion to the size of each task’s data set. This is equivalent to concatenating the data sets for all tasks and randomly sampling examples from the combined data…"
+              },
+              {
+                "paraId": "p31-4",
+                "section": "3.5 Training Strategy",
+                "page": 31,
+                "quote": "the batches. To get around this issue, we set an artificial “limit” on the data set sizes before computing the proportions. Specifically, if the number of examples in each of our N task’s data sets is e n , n ∈{ 1 , . . . , N } then we set probability of sampling an example…"
+              },
+              {
+                "paraId": "p31-5",
+                "section": "3.5 Training Strategy",
+                "page": 31,
+                "quote": "data set sizes is to adjust the “temperature” of the mixing rates. This approach was used by multilingual BERT to ensure that the model was sufficiently trained on lowresource languages. 14 To implement temperature scaling with temperature T , we raise"
+              },
+              {
+                "paraId": "p32-1",
+                "section": "3.5 Training Strategy",
+                "page": 32,
+                "quote": "each task’s mixing rate r m to the power of 1 ⁄ T and renormalize the rates so that they sum to 1. When T = 1, this approach is equivalent to examples-proportional mixing and as T increases the proportions become closer to equal mixing. We retain the data set size limit K…"
+              }
+            ]
+          },
+          {
+            "text": "For span corruption, the number of corrupted tokens is sequence length times corruption rate, and average span length is corrupted tokens divided by number of spans. With 500 tokens, 15% and 25 spans, that is 75 corrupted tokens and an average span length of 3. Separately, an encoder-decoder with L layers in each stack has about the same parameters as a language model with 2L layers, but the same compute as one with L layers.",
+            "sources": [
+              {
+                "paraId": "p24-2",
+                "section": "3.3 Unsupervised Objectives",
+                "page": 24,
+                "quote": "randomly to satisfy these specified parameters. For example, if we are processing a sequence of 500 tokens and we have specified that 15% of tokens should be corrupted and that there should be 25 total spans, then the total number of corrupted tokens would be 500 × 0.15 = 75…"
+              },
+              {
+                "paraId": "p18-6",
+                "section": "3.2 Architectures",
+                "page": 18,
+                "quote": "In the interest of experimentally comparing these architectural variants, we would like each model we consider to be equivalent in some meaningful way. We might say that two models are equivalent if they either have the same number of parameters or they require roughly the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The baseline matched existing models of similar size: SQuAD exact match 80.88 against 80.8 for BERT BASE, and MNLI-matched 84.24 against 84.4. Pre-training helped on almost all tasks; for example the GLUE score was 83.28, compared with 66.22 without pre-training. The exception was WMT English to French, a large data set where gains were marginal. Over 10 runs, the standard deviation was under 1% of the baseline score for most tasks.",
+            "sources": [
+              {
+                "paraId": "p14-1",
+                "section": "3.1 Baseline",
+                "page": 14,
+                "quote": "⋆ Baseline average 83.28 19.24 80.88 71.36 26.98 39.82 27.65 Baseline standard deviation 0.235 0.065 0.343 0.416 0.112 0.090 0.108 No pre-training 66.22 17.60 50.31 53.04 25.86 39.77 24.04"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "3.1 Baseline",
+                "page": 14,
+                "quote": "number of experiments we run. As a cheaper alternative, we train our baseline model 10 times from scratch (i.e. with different random initializations and data set shuffling) and assume that the variance over these runs of the base model also applies to each experimental…"
+              },
+              {
+                "paraId": "p14-8",
+                "section": "3.1 Baseline",
+                "page": 14,
+                "quote": "Our baseline results are shown in Table 1 . Overall, our results are comparable to existing models of similar size. For example, BERT BASE achieved an exact match score of 80.8 on SQuAD and an accuracy of 84.4 on MNLI-matched, whereas we achieve 80.88 and 84.24, respectively…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "3.1 Baseline",
+                "page": 15,
+                "quote": "enough data set that gains from pre-training tend to be marginal. We include this task in our experiments to test the behavior of transfer learning in the high-resource regime. Since we perform early stopping by selecting the best-performing checkpoint, the large disparity…"
+              },
+              {
+                "paraId": "p15-2",
+                "section": "3.1 Baseline",
+                "page": 15,
+                "quote": "As for inter-run variance, we find that for most tasks the standard deviation across runs is smaller than 1% of the task’s baseline score. Exceptions to this rule include CoLA, CB, and COPA, which are all low-resource tasks from the GLUE and SuperGLUE benchmarks. For example,…"
+              }
+            ]
+          },
+          {
+            "text": "On architectures, the encoder-decoder with the denoising objective was best on all tasks, with GLUE 83.28. Sharing parameters across encoder and decoder gave 82.81. Halving the layers gave 80.88, a language model 74.70 and a prefix LM 81.82. Denoising always beat plain language modeling as an objective.",
+            "sources": [
+              {
+                "paraId": "p19-8",
+                "section": "3.2 Architectures",
+                "page": 19,
+                "quote": "The scores achieved by each of the architectures we compare are shown in Table 2 . For all tasks, the encoder-decoder architecture with the denoising objective performed best. This variant has the highest parameter count (2 P ) but the same computational cost as the P…"
+              },
+              {
+                "paraId": "p20-1",
+                "section": "3.2 Architectures",
+                "page": 20,
+                "quote": "⋆ Encoder-decoder Denoising 2 P M 83.28 19.24 80.88 71.36 26.98 39.82 27.65 Enc-dec, shared Denoising P M 82.81 18.78 80.63 70.73 26.72 39.03 27.46 Enc-dec, 6 layers Denoising P M/ 2 80.88 18.97 77.59 68.42 26.38 38.40 26.95 Language model Denoising P M 74.70 17.93 61.14…"
+              },
+              {
+                "paraId": "p20-5",
+                "section": "3.2 Architectures",
+                "page": 20,
+                "quote": "the decoder-only prefix LM, suggesting that the addition of an explicit encoder-decoder attention is beneficial. Finally, we confirm the widely-held conception that using a denoising objective always results in better downstream task performance compared to a language…"
+              }
+            ]
+          },
+          {
+            "text": "Among objectives, BERT-style scored GLUE 82.96, against 80.69 for prefix language modeling and 73.17 for deshuffling. BERT-style variants performed similarly. A 50% corruption rate hurt GLUE (81.27) and SQuAD (79.80), while 15% gave 83.28. An average span length of 3 slightly outperformed i.i.d. corruption on most non-translation tasks and gave shorter sequences.",
+            "sources": [
+              {
+                "paraId": "p22-1",
+                "section": "3.3 Unsupervised Objectives",
+                "page": 22,
+                "quote": "Prefix language modeling 80.69 18.94 77.99 65.27 26.86 39.73 27.49 BERT-style ( Devlin et al. , 2018 ) 82.96 19.17 80.65 69.85 26.78 40.03 27.41 Deshuffling 73.17 18.59 67.61 58.47 26.11 39.30 25.62"
+              },
+              {
+                "paraId": "p23-1",
+                "section": "3.3 Unsupervised Objectives",
+                "page": 23,
+                "quote": "10% 82.82 19.00 80.38 69.55 26.87 39.28 27.44 ⋆ 15% 83.28 19.24 80.88 71.36 26.98 39.82 27.65 25% 83.00 19.54 80.96 70.48 27.04 39.83 27.47 50% 81.27 19.32 79.80 70.33 27.01 39.90 27.49"
+              },
+              {
+                "paraId": "p23-3",
+                "section": "3.3 Unsupervised Objectives",
+                "page": 23,
+                "quote": "So far, we have been corrupting 15% of the tokens, the value used in BERT ( Devlin et al. , 2018 ). Again, since our text-to-text framework differs from BERT’s, we are interested to see if a different corruption rate works better for us. We compare corruption rates of 10%,…"
+              },
+              {
+                "paraId": "p24-4",
+                "section": "3.3 Unsupervised Objectives",
+                "page": 24,
+                "quote": "5 and 10. Again, we find a limited difference between these objectives, though the version with an average span length of 10 slightly underperforms the other values in some cases. We also find in particular that using an average span length of 3 slightly (but significantly)"
+              },
+              {
+                "paraId": "p24-5",
+                "section": "3.3 Unsupervised Objectives",
+                "page": 24,
+                "quote": "outperforms the i.i.d. objective on most non-translation benchmarks. Fortunately, the span-corruption objective also provides some speedup during training compared to the i.i.d. noise approach because span corruption produces shorter sequences on average."
+              }
+            ]
+          },
+          {
+            "text": "On data, unfiltered C4 (6.1TB) scored GLUE 81.46 against 83.28 for C4. In-domain data helped in places: Wikipedia + TBC lifted SuperGLUE to 73.24 from 71.36, mostly because MultiRC exact match rose from 25.78 to 50.93. Repeating a truncated data set 64 times had limited effect, but 4,096 repeats dropped GLUE to 76.34.",
+            "sources": [
+              {
+                "paraId": "p26-6",
+                "section": "3.4 Pre-training Data set",
+                "page": 26,
+                "quote": "The results achieved after pre-training on each of these data sets is shown in Table 8 . A first obvious takeaway is that removing the heuristic filtering from C4 uniformly degrades performance and makes the unfiltered variant perform the worst in every task. Beyond this, we…"
+              },
+              {
+                "paraId": "p27-1",
+                "section": "3.4 Pre-training Data set",
+                "page": 27,
+                "quote": "⋆ C4 745GB 83.28 19.24 80.88 71.36 26.98 39.82 27.65 C4, unfiltered 6.1TB 81.46 19.14 78.78 68.04 26.55 39.34 27.21 RealNews-like 35GB 83.83 19.23 80.39 72.38 26.75 39.90 27.48 WebText-like 17GB 84.03 19.31 81.42 71.40 26.80 39.74 27.59 Wikipedia 16GB 81.85 19.31 81.29 68.01…"
+              },
+              {
+                "paraId": "p27-2",
+                "section": "3.4 Pre-training Data set",
+                "page": 27,
+                "quote": "produced a SuperGLUE score of 73.24, beating our baseline’s score (using C4) of 71.36. This is almost entirely attributable to a boost in performance from 25.78 (baseline, C4) to 50.93 (Wikipedia + TBC) on the Exact Match score for MultiRC (see Table 16 ). MultiRC is a…"
+              },
+              {
+                "paraId": "p28-1",
+                "section": "3.4 Pre-training Data set",
+                "page": 28,
+                "quote": "⋆ Full data set 0 83.28 19.24 80.88 71.36 26.98 39.82 27.65 2 29 64 82.87 19.19 80.97 72.03 26.83 39.74 27.63 2 27 256 82.62 19.20 79.78 69.97 27.02 39.71 27.33 2 25 1 , 024 79.55 18.57 76.27 64.76 26.38 39.56 26.80 2 23 4 , 096 76.34 18.33 70.92 59.29 26.37 38.84 25.81"
+              },
+              {
+                "paraId": "p28-5",
+                "section": "3.4 Pre-training Data set",
+                "page": 28,
+                "quote": "We note that these effects are limited when the pre-training data set is repeated only 64 times. This suggests that some amount of repetition of pre-training data might not be harmful. However, given that additional pre-training can be beneficial (as we will show in Section…"
+              }
+            ]
+          },
+          {
+            "text": "Updating all parameters (GLUE 83.28) beat gradual unfreezing (82.50) and adapter layers with d = 512 (81.54). Multi-task training without fine-tuning underperformed; equal mixing gave GLUE 76.13. Multi-task pre-training followed by fine-tuning gave 83.11, comparable to the baseline.",
+            "sources": [
+              {
+                "paraId": "p30-1",
+                "section": "3.5 Training Strategy",
+                "page": 30,
+                "quote": "⋆ All parameters 83.28 19.24 80.88 71.36 26.98 39.82 27.65 Adapter layers, d = 32 80.52 15.08 79.32 60.40 13.84 17.88 15.54 Adapter layers, d = 128 81.51 16.62 79.47 63.03 19.83 27.50 22.63 Adapter layers, d = 512 81.54 17.78 79.18 64.30 23.45 33.98 25.81 Adapter layers, d =…"
+              },
+              {
+                "paraId": "p33-1",
+                "section": "3.5 Training Strategy",
+                "page": 33,
+                "quote": "⋆ Baseline (pre-train/fine-tune) 83.28 19.24 80.88 71.36 26.98 39.82 27.65 Equal 76.13 19.02 76.51 63.37 23.89 34.31 26.78 Examples-proportional, K = 2 16 80.45 19.04 77.25 69.95 24.35 34.99 27.10 Examples-proportional, K = 2 17 81.56 19.12 77.00 67.91 24.36 35.00 27.25…"
+              },
+              {
+                "paraId": "p34-1",
+                "section": "3.5 Training Strategy",
+                "page": 34,
+                "quote": "⋆ Unsupervised pre-training + fine-tuning 83.28 19.24 80.88 71.36 26.98 39.82 27.65 Multi-task training 81.42 19.24 79.78 67.30 25.21 36.30 27.76 Multi-task pre-training + fine-tuning 83.11 19.12 80.26 71.03 27.08 39.80 28.07 Leave-one-out multi-task training 81.98 19.05…"
+              }
+            ]
+          },
+          {
+            "text": "With 4x compute, 1x size with 4x steps gave GLUE 85.33, 2x size with 2x steps gave 86.18, and 4x size gave 85.91. Ensembling 4 models gave CNNDM 20.10 against 19.24 for the baseline, though SuperGLUE did not improve much.",
+            "sources": [
+              {
+                "paraId": "p35-1",
+                "section": "3.6 Scaling",
+                "page": 35,
+                "quote": "⋆ Baseline 83.28 19.24 80.88 71.36 26.98 39.82 27.65 1 × size, 4 × training steps 85.33 19.33 82.45 74.72 27.08 40.66 27.93 1 × size, 4 × batch size 84.60 19.42 82.52 74.64 27.07 40.60 27.84 2 × size, 2 × training steps 86.18 19.66 84.18 77.18 27.52 41.03 28.19 4 × size, 1 ×…"
+              },
+              {
+                "paraId": "p35-5",
+                "section": "3.6 Scaling",
+                "page": 35,
+                "quote": "The performance achieved after applying these various scaling methods is shown in Table 13 . Unsurprisingly, increasing the training time and/or model size consistently improves the baseline. There was no clear winner between training for 4 × as many steps or using a 4 ×…"
+              }
+            ]
+          },
+          {
+            "text": "The final T5 used span corruption with mean span length 3, multi-task pre-training, and about 1 trillion pre-training tokens. Sizes were Small (60 million parameters), Base (220 million), Large (770 million), 3B and 11B. Beam search with width 4 was used for long outputs. T5 reached state-of-the-art on 18 of 24 tasks. GLUE average was 90.3, SuperGLUE rose from 84.6 to 88.9 against human 89.8, and SQuAD exact match improved by over one point. It did not reach state-of-the-art on any WMT task. Baseline-1T scored GLUE 84.80 and T5-Base 85.97, so scale was not the only factor.",
+            "sources": [
+              {
+                "paraId": "p36-4",
+                "section": "3.7 Putting It All Together",
+                "page": 36,
+                "quote": "much as BERT ( Devlin et al. , 2018 ), 1 ⁄ 16 as much as XLNet ( Yang et al. , 2019 ), 1 ⁄ 64 as much as RoBERTa ( Liu et al. , 2019c ), etc.). Fortunately, C4 is big enough that we can train for substantially longer without repeating data (which can be detrimental, as shown…"
+              },
+              {
+                "paraId": "p37-1",
+                "section": "3.7 Putting It All Together",
+                "page": 37,
+                "quote": "• Large. Since our baseline uses a BERT BASE -sized encoder and decoder, we also consider a variant where the encoder and decoder are both similar in size and structure to BERT LARGE . Specifically, this variant uses d model = 1 , 024, d ff = 4 , 096, d kv = 64, 16-headed…"
+              },
+              {
+                "paraId": "p37-2",
+                "section": "3.7 Putting It All Together",
+                "page": 37,
+                "quote": "• 3B and 11B. To further explore what kind of performance is possible when using larger models, we consider two additional variants. In both cases, we use d model = 1024, a 24 layer encoder and decoder, and d kv = 128. For the “3B” variant, we use d ff = 16 , 384 with…"
+              },
+              {
+                "paraId": "p38-1",
+                "section": "3.7 Putting It All Together",
+                "page": 38,
+                "quote": "with long output sequences, we found improved performance from using beam search ( Sutskever et al. , 2014 ). Specifically, we use a beam width of 4 and a length penalty"
+              },
+              {
+                "paraId": "p38-4",
+                "section": "3.7 Putting It All Together",
+                "page": 38,
+                "quote": "The results of this final set of experiments are shown in Table 14 . Overall, we achieved state-of-the-art performance on 18 out of the 24 tasks we consider. As expected, our largest (11 billion parameter) model performed best among our model size variants across all tasks."
+              },
+              {
+                "paraId": "p38-6",
+                "section": "3.7 Putting It All Together",
+                "page": 38,
+                "quote": "We achieved a state-of-the-art average GLUE score of 90.3. Notably, our performance was substantially better than the previous state-of-the-art for the natural language inference tasks MNLI, RTE, and WNLI. RTE and WNLI are two of the tasks where machine performance has…"
+              },
+              {
+                "paraId": "p38-7",
+                "section": "3.7 Putting It All Together",
+                "page": 38,
+                "quote": "For SQuAD, we outperformed the previous state-of-the-art (ALBERT ( Lan et al. , 2019 )) by over one point on the Exact Match score. SQuAD is a long-standing benchmark that"
+              },
+              {
+                "paraId": "p40-2",
+                "section": "3.7 Putting It All Together",
+                "page": 40,
+                "quote": "For SuperGLUE, we improved upon the state-of-the-art by a large margin (from an average score of 84.6 ( Liu et al. , 2019c ) to 88.9). SuperGLUE was designed to include tasks that were “beyond the scope of current state-of-the-art systems, but solvable by most…"
+              },
+              {
+                "paraId": "p40-4",
+                "section": "3.7 Putting It All Together",
+                "page": 40,
+                "quote": "We did not achieve state-of-the-art performance on any of the WMT translation tasks. This may be in part due to our use of an English-only unlabeled data set. We also note that most of the best results on these tasks use backtranslation ( Edunov et al. , 2018 ; Lample and…"
+              },
+              {
+                "paraId": "p41-1",
+                "section": "3.7 Putting It All Together",
+                "page": 41,
+                "quote": "⋆ Baseline 83.28 19.24 80.88 71.36 26.98 39.82 27.65 Baseline-1T 84.80 19.62 83.01 73.90 27.46 40.30 28.34 T5-Base 85.97 20.90 85.44 75.64 28.37 41.37 28.98"
+              },
+              {
+                "paraId": "p41-3",
+                "section": "3.7 Putting It All Together",
+                "page": 41,
+                "quote": "The performance of these three model configurations is shown in Table 15 . Consistent with the findings in Section 3.6 , we find that additional pre-training improves performance over the baseline. Nevertheless, T5-Base substantially outperforms baseline-1T on all downstream…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The study changes one factor at a time, which may miss interactions. Repeating every experiment was too costly, so the variance of the baseline is assumed to apply to all variants. The architectural differences from the original Transformer were not ablated. Some tasks, such as CoLA, CB and COPA, have high run-to-run variance, which can make GLUE and SuperGLUE averages harder to compare.",
+            "sources": [
+              {
+                "paraId": "p10-5",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "We systematically study these contributions by taking a reasonable baseline (described in Section 3.1 ) and altering one aspect of the setup at a time. For example, in Section 3.3 we measure the performance of different unsupervised objectives while keeping the rest of our…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2.1 Model",
+                "page": 5,
+                "quote": "Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer. While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "3.1 Baseline",
+                "page": 14,
+                "quote": "number of experiments we run. As a cheaper alternative, we train our baseline model 10 times from scratch (i.e. with different random initializations and data set shuffling) and assume that the variance over these runs of the base model also applies to each experimental…"
+              },
+              {
+                "paraId": "p15-2",
+                "section": "3.1 Baseline",
+                "page": 15,
+                "quote": "As for inter-run variance, we find that for most tasks the standard deviation across runs is smaller than 1% of the task’s baseline score. Exceptions to this rule include CoLA, CB, and COPA, which are all low-resource tasks from the GLUE and SuperGLUE benchmarks. For example,…"
+              }
+            ]
+          },
+          {
+            "text": "The model is pre-trained only on English and its vocabulary covers a fixed set of languages, and it did not reach state-of-the-art on translation. Humans score 100% on COPA and WSC, which T5 does not match. SQuAD is reported on the validation set. The authors also note that ROUGE gains do not always mean more coherent summaries, and that large models are costly to use.",
+            "sources": [
+              {
+                "paraId": "p12-6",
+                "section": "3.1 Baseline",
+                "page": 12,
+                "quote": "wordpieces. Since we ultimately fine-tune our model on English to German, French, and Romanian translation, we also require that our vocabulary covers these non-English languages. To address this, we classified pages from the Common Crawl scrape used in C4 as German, French,…"
+              },
+              {
+                "paraId": "p38-2",
+                "section": "3.7 Putting It All Together",
+                "page": 38,
+                "quote": "than the validation set. For CNN/Daily Mail, we use the standard test set distributed with the data set. For the WMT tasks, this corresponds to using newstest2014 for English-German, newstest2015 for English-French, and newstest2016 for English- Romanian. For GLUE and…"
+              },
+              {
+                "paraId": "p40-3",
+                "section": "3.7 Putting It All Together",
+                "page": 40,
+                "quote": "evaluation metrics used for these tasks may be biased towards machine-made predictions. On the other hand, humans achieve 100% accuracy on both COPA and WSC, which is significantly better than our model’s performance. This suggests that there remain linguistic tasks that are…"
+              },
+              {
+                "paraId": "p40-4",
+                "section": "3.7 Putting It All Together",
+                "page": 40,
+                "quote": "We did not achieve state-of-the-art performance on any of the WMT translation tasks. This may be in part due to our use of an English-only unlabeled data set. We also note that most of the best results on these tasks use backtranslation ( Edunov et al. , 2018 ; Lample and…"
+              },
+              {
+                "paraId": "p40-5",
+                "section": "3.7 Putting It All Together",
+                "page": 40,
+                "quote": "Finally, on CNN/Daily Mail we attain state-of-the-art performance, though only by a significant amount on the ROUGE-2-F score. It has been shown that improvements to the ROUGE score do not necessarily correspond to more coherent summaries ( Paulus et al. , 2017 ).…"
+              },
+              {
+                "paraId": "p43-1",
+                "section": "4.2 Outlook",
+                "page": 43,
+                "quote": "study is that larger models tend to perform better. The fact that the hardware used for running these models is continually getting cheaper and more powerful suggests that scaling up may continue to be a promising way to achieve better performance ( Sutton , 2019 ). However,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list directions for future work. They want methods that give stronger performance with cheaper models, citing distillation, parameter sharing and conditional computation. They want pre-training that extracts knowledge more efficiently without needing 1 trillion tokens, citing concurrent work that distinguishes real from machine-generated text. They also want a more rigorous measure of similarity between pre-training data and downstream tasks, and language-agnostic models that avoid fixing the languages ahead of time. They note that scaling up may continue to help.",
+            "sources": [
+              {
+                "paraId": "p43-1",
+                "section": "4.2 Outlook",
+                "page": 43,
+                "quote": "study is that larger models tend to perform better. The fact that the hardware used for running these models is continually getting cheaper and more powerful suggests that scaling up may continue to be a promising way to achieve better performance ( Sutton , 2019 ). However,…"
+              },
+              {
+                "paraId": "p43-2",
+                "section": "4.2 Outlook",
+                "page": 43,
+                "quote": "its performance on downstream tasks. The method we use in this work, which is currently common practice, is to train the model to denoise corrupted spans of text. We suspect that this simplistic technique may not be a very efficient way to teach the"
+              },
+              {
+                "paraId": "p43-3",
+                "section": "4.2 Outlook",
+                "page": 43,
+                "quote": "model general-purpose knowledge. More concretely, it would be useful to be able to attain good fine-tuning performance without needing to train our models on 1 trillion tokens of text first. Some concurrent work along these lines improves efficiency by pre-training a model to…"
+              },
+              {
+                "paraId": "p43-4",
+                "section": "4.2 Outlook",
+                "page": 43,
+                "quote": "in-domain data can improve performance on downstream tasks (Section 3.4 ). This finding mostly relies on basic observations like the fact that SQuAD was created using data from Wikipedia. It would be useful to formulate a more rigorous notion of the “similarity” between the…"
+              },
+              {
+                "paraId": "p43-6",
+                "section": "4.2 Outlook",
+                "page": 43,
+                "quote": "did not achieve state-of-the-art results on the translation tasks we studied. We also are interested in avoiding the logistical difficulty of needing to specify which languages a vocabulary can encode ahead of time. To address these issues, we are interested in further…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Common Crawl web text] --> B[Heuristic cleaning]\nB --> C[C4 data set]\nC --> D[Corrupt 15 percent of tokens in spans]\nD --> E[Replace each span with a sentinel token]\nE --> F[Encoder reads corrupted input]\nF --> G[Decoder predicts dropped spans]\nG --> H[Pre-trained T5]\nH --> I[Add task prefix to input text]\nI --> J[Fine-tune on each task]\nJ --> K[Generate output text]\nK --> L[Beam search for long outputs]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning",
-      "nlp"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Transformer encoder-decoder",
+        "explainer": "A Transformer uses self-attention to mix information across a sequence. The encoder reads the input, and the decoder generates the output one token at a time while attending to the encoder."
+      },
+      {
+        "name": "Pre-training and fine-tuning",
+        "explainer": "First train a model on a huge unlabeled data set to learn general language knowledge. Then continue training on a smaller labeled task data set so it adapts to that task."
+      },
+      {
+        "name": "Masked or denoising objectives",
+        "explainer": "You hide or corrupt some words in a sentence and train the model to recover them. It needs no human labels, so any raw text works as training data."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "transformers",
+      "transfer-learning",
+      "nlp",
+      "pre-training",
+      "text-to-text"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Fine-tune a small pre-trained text-to-text model on three tasks, such as sentiment classification, short summarization and English to Hindi translation. Use only task prefixes in the input, and compare the results against separate single-task models."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
