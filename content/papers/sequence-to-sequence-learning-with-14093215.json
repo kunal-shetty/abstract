@@ -13,31 +13,567 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1409.3215",
   "pageUrl": "https://arxiv.org/abs/1409.3215",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Deep Neural Networks (DNNs) are powerful models that have achieved excellent performance on difficult learning tasks. Although DNNs work well whenever large labeled training sets are available, they cannot be used to map sequences to sequences. In this paper, we present a general end-to-end approach to sequence learning that makes minimal assumptions on the sequence structure. Our method uses a multilayered Long Short-Term Memory (LSTM) to map the input sequence to a vector of a fixed dimensionality, and then another deep LSTM to decode the target sequence from the vector. Our main result is that on an English to French translation task from the WMT'14 dataset, the translations produced by the LSTM achieve a BLEU score of 34.8 on the entire test set, where the LSTM's BLEU score was penalized on out-of-vocabulary words. Additionally, the LSTM did not have difficulty on long sentences. For comparison, a phrase-based SMT system achieves a BLEU score of 33.3 on the same dataset. When we used the LSTM to rerank the 1000 hypotheses produced by the aforementioned SMT system, its BLEU score increases to 36.5, which is close to the previous best result on this task. The LSTM also learned sensible phrase and sentence representations that are sensitive to word order and are relatively invariant to the active and the passive voice. Finally, we found that reversing the order of the words in all source sentences (but not target sentences) improved the LSTM's performance markedly, because doing so introduced many short term dependencies between the source and the target sentence which made the optimization problem easier.",
   "content": {
-    "kind": "abstract",
-    "hook": "One network reads a sentence, another writes the translation",
-    "whyItMatters": "Seq2seq is the template behind translation, chatbots and summarisation.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "machine learning"
+    "kind": "story",
+    "hook": "Read the sentence backwards, translate better: the LSTM trick",
+    "whyItMatters": "Shows one LSTM can read a sentence and write another, so neural networks can handle variable-length sequences like translation.",
+    "heroStat": {
+      "value": "34.81",
+      "label": "BLEU on English to French, from a pure neural system, vs 33.30 for the phrase-based SMT baseline"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Deep neural networks need inputs and targets that fit fixed-size vectors. But translation, speech recognition and question answering work on sequences whose lengths are not known in advance, and input and output lengths can differ.",
+        "visual": {
+          "kind": "stat",
+          "value": "Fixed size",
+          "label": "DNNs need fixed-dimensional inputs and outputs, but sentences vary in length"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Use one LSTM to read the input sentence into a fixed-size vector, and another LSTM to generate the output from it. Reversing the source words (not the target) makes training much easier.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Reverse the source sentence",
+            "Encoder LSTM reads it into one vector",
+            "Decoder LSTM writes the translation",
+            "Stop at the end-of-sentence token"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Two 4-layer LSTMs with 1000 cells per layer. The encoder's last hidden state starts the decoder. A left-to-right beam search keeps the B most likely partial translations at each step.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Source sentence] --> B[Reverse word order]\nB --> C[Encoder LSTM]\nC --> D[Fixed vector v]\nD --> E[Decoder LSTM]\nE --> F[Beam search]\nF --> G[French translation]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On WMT'14 English to French, an ensemble of 5 reversed LSTMs scored 34.81 BLEU, above the SMT baseline's 33.30. Reranking the baseline's 1000-best lists gave 36.5.",
+        "visual": {
+          "kind": "bars",
+          "unit": "BLEU score on ntst14 (higher is better)",
+          "data": [
+            {
+              "label": "Single forward LSTM, beam 12",
+              "value": 26.17,
+              "highlight": false
+            },
+            {
+              "label": "Single reversed LSTM, beam 12",
+              "value": 30.59,
+              "highlight": false
+            },
+            {
+              "label": "Baseline SMT system",
+              "value": 33.3,
+              "highlight": false
+            },
+            {
+              "label": "Ensemble of 5 reversed LSTMs, beam 12",
+              "value": 34.81,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say this simple approach should do well on many other sequence learning problems given enough training data. They expect further work to bring even greater translation accuracy.",
+        "visual": {
+          "kind": "stat",
+          "value": "Other tasks",
+          "label": "Authors expect the approach to work on other sequence-to-sequence problems with enough data"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Deep Neural Networks (DNNs) are models that learn a computation through layers of simple units. They perform very well on hard problems such as speech recognition and visual object recognition. When the labeled training set has enough information, they can be trained with supervised backpropagation, the standard method of adjusting weights using the error signal.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Deep Neural Networks (DNNs) are extremely powerful machine learning models that achieve excellent performance on difficult problems such as speech recognition [13, 7] and visual object recognition [19, 6, 21, 20]. DNNs are powerful because they can perform arbitrary parallel…"
+              }
+            ]
+          },
+          {
+            "text": "There is a catch. DNNs can only be applied when inputs and targets can be encoded as vectors of fixed dimensionality. Many important problems are sequences whose lengths are not known beforehand. Speech recognition and machine translation are sequential problems, and question answering can be seen as mapping a sequence of question words to a sequence of answer words. The authors argue that a domain-independent method that maps sequences to sequences would therefore be useful.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Despite their flexibility and power, DNNs can only be applied to problems whose inputs and targets can be sensibly encoded with vectors of fixed dimensionality. It is a significant limitation, since many important problems are best expressed with sequences whose lengths are…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "sequence of words representing the answer. It is therefore clear that a domain-independent method that learns to map sequences to sequences would be useful."
+              }
+            ]
+          },
+          {
+            "text": "A Recurrent Neural Network (RNN) is a generalization of a feedforward network to sequences. It handles sequences easily when the alignment between input and output is known ahead of time. It is unclear how to use it when input and output have different lengths and a complicated, non-monotonic relationship. The simplest strategy is to map the input to a fixed-size vector with one RNN and decode it with another RNN. In principle that works, but it is hard to train because of long term dependencies. The Long Short-Term Memory (LSTM) is known to learn problems with long range temporal dependencies, so the authors expected it to succeed here.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "The Recurrent Neural Network (RNN) [31, 28] is a natural generalization of feedforward neural networks to sequences. Given a sequence of inputs ( x 1 , . . . , x T ) , a standard RNN computes a sequence of outputs ( y 1 , . . . , y T ) by iterating the following equation:"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "The RNN can easily map sequences to sequences whenever the alignment between the inputs the outputs is known ahead of time. However, it is not clear how to apply an RNN to problems whose input and the output sequences have different lengths with complicated and non-monotonic…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "The simplest strategy for general sequence learning is to map the input sequence to a fixed-sized vector using one RNN, and then to map the vector to the target sequence with another RNN (this approach has also been taken by Cho et al. [5]). While it could work in principle…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The idea is to use one LSTM to read the input sequence, one timestep at a time, to obtain a large fixed-dimensional vector. Another LSTM then extracts the output sequence from that vector. The second LSTM is essentially a recurrent neural network language model, except that it is conditioned on the input sequence. The vector v is the last hidden state of the first LSTM, and it becomes the initial hidden state of the second. Every sentence ends with a special end-of-sentence symbol, <EOS>, which lets the model define a distribution over sequences of all possible lengths.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Sequences pose a challenge for DNNs because they require that the dimensionality of the inputs and outputs is known and fixed. In this paper, we show that a straightforward application of the Long Short-Term Memory (LSTM) architecture [16] can solve general sequence to…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "The goal of the LSTM is to estimate the conditional probability p ( y 1 , . . . , y T ′ | x 1 , . . . , x T ) where ( x 1 , . . . , x T ) is an input sequence and y 1 , . . . , y T ′ is its corresponding output sequence whose length T ′ may differ from T . The LSTM computes…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "In this equation, each p ( y t | v, y 1 , . . . , y t − 1 ) distribution is represented with a softmax over all the words in the vocabulary. We use the LSTM formulation from Graves [10]. Note that we require that each sentence ends with a special end-of-sentence symbol “ <…"
+              }
+            ]
+          },
+          {
+            "text": "The real models differ from this basic description in three ways. First, two different LSTMs are used, one for the input and one for the output. This adds parameters at negligible computational cost and makes it natural to train on several language pairs at once. Second, deep LSTMs with four layers significantly outperformed shallow ones. Third, and most importantly, the order of the words in the input sentence is reversed. Instead of mapping a, b, c to the translation α, β, γ, the model maps c, b, a to α, β, γ. Now a is close to α and b is fairly close to β, which makes it easy for SGD (stochastic gradient descent) to establish communication between input and output.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "Our actual models differ from the above description in three important ways. First, we used two different LSTMs: one for the input sequence and another for the output sequence, because doing so increases the number model parameters at negligible computational cost and makes…"
+              }
+            ]
+          },
+          {
+            "text": "The data is the WMT'14 English to French dataset. The authors trained on a clean selected subset of 12M sentences, with 348M French words and 304M English words. They used a fixed vocabulary of the 160,000 most frequent source words and the 80,000 most frequent target words. Every other word was replaced by a special UNK token.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3.1 Dataset details",
+                "page": 4,
+                "quote": "We used the WMT’14 English to French dataset. We trained our models on a subset of 12M sentences consisting of 348M French words and 304M English words, which is a clean “selected” subset from [29]. We chose this translation task and this specific training set subset because…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3.1 Dataset details",
+                "page": 4,
+                "quote": "As typical neural language models rely on a vector representation for each word, we used a fixed vocabulary for both languages. We used 160,000 of the most frequent words for the source language and 80,000 of the most frequent words for the target language. Every…"
+              }
+            ]
+          },
+          {
+            "text": "Each LSTM has 4 layers with 1000 cells per layer and 1000 dimensional word embeddings, so a sentence is represented by 8000 real numbers. The full model has 384M parameters, of which 64M are pure recurrent connections. Training used SGD without momentum and a fixed learning rate of 0.7. After 5 epochs the learning rate was halved every half epoch, for a total of 7.5 epochs. Batches had 128 sequences, and parameters were initialized uniformly between -0.08 and 0.08. LSTMs can have exploding gradients, so the gradient norm was limited: if it exceeded 5, the gradient was scaled down. Putting sentences of roughly the same length in each minibatch gave a 2x speedup.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3.4 Training details",
+                "page": 5,
+                "quote": "We found that the LSTM models are fairly easy to train. We used deep LSTMs with 4 layers, with 1000 cells at each layer and 1000 dimensional word embeddings, with an input vocabulary of 160,000 and an output vocabulary of 80,000. Thus the deep LSTM uses 8000 real numbers to…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3.4 Training details",
+                "page": 5,
+                "quote": "• We used stochastic gradient descent without momentum, with a fixed learning rate of 0.7. After 5 epochs, we begun halving the learning rate every half epoch. We trained our models for a total of 7.5 epochs."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3.4 Training details",
+                "page": 5,
+                "quote": "• We used batches of 128 sequences for the gradient and divided it the size of the batch (namely, 128)."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3.4 Training details",
+                "page": 5,
+                "quote": "• Although LSTMs tend to not suffer from the vanishing gradient problem, they can have exploding gradients. Thus we enforced a hard constraint on the norm of the gradient [10, 25] by scaling it when its norm exceeded a threshold. For each training batch, we compute s = ∥ g ∥…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3.4 Training details",
+                "page": 5,
+                "quote": "• Different sentences have different lengths. Most sentences are short (e.g., length 20-30) but some sentences are long (e.g., length > 100), so a minibatch of 128 randomly chosen training sentences will have many short sentences and few long sentences, and as a result, much…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "• We initialized all of the LSTM’s parameters with the uniform distribution between -0.08 and 0.08 | s . | 1 There several variants of the BLEU score, and each variant is defined with a perl script."
+              }
+            ]
+          },
+          {
+            "text": "A single GPU processed about 1,700 words per second, which was too slow. The authors used an 8-GPU machine: each of the four LSTM layers sat on its own GPU, and the other four GPUs split the softmax. This reached 6,300 words per second, and training took about ten days.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "3.5 Parallelization",
+                "page": 5,
+                "quote": "A C++ implementation of deep LSTM with the configuration from the previous section on a single GPU processes a speed of approximately 1,700 words per second. This was too slow for our purposes, so we parallelized our model using an 8-GPU machine. Each layer of the LSTM was…"
+              }
+            ]
+          },
+          {
+            "text": "To translate, a simple left-to-right beam search keeps a small number B of partial hypotheses. At each step every hypothesis is extended with every vocabulary word, and only the B most likely are kept. A hypothesis that ends with <EOS> moves to the set of complete hypotheses. To rescore a 1000-best list from the SMT baseline, the authors took an even average of the baseline score and the LSTM's log probability.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "We search for the most likely translation using a simple left-to-right beam search decoder which maintains a small number B of partial hypotheses, where a partial hypothesis is a prefix of some translation. At each timestep we extend each partial hypothesis in the beam with…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "We also used the LSTM to rescore the 1000-best lists produced by the baseline system [29]. To rescore an n-best list, we computed the log probability of every hypothesis with our LSTM and took an even average with their score and the LSTM’s score."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The standard RNN equation says that at each step t, the hidden state h_t is a squashed (sigmoid) combination of the current input x_t and the previous hidden state h_(t-1), each multiplied by a weight matrix. The output y_t is another weight matrix applied to h_t. In words: the network keeps a running memory and updates it word by word.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "The Recurrent Neural Network (RNN) [31, 28] is a natural generalization of feedforward neural networks to sequences. Given a sequence of inputs ( x 1 , . . . , x T ) , a standard RNN computes a sequence of outputs ( y 1 , . . . , y T ) by iterating the following equation:"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "h t = sigm | | W hx x t + W hh h t − 1 | | y t = W yh h t | T ′ Y | t =1 | p ( y t | v, y 1 , . . . , y t − 1 ) (1)"
+              }
+            ]
+          },
+          {
+            "text": "The main model equation gives the probability of an output sentence y_1 to y_T' given an input sentence x_1 to x_T. It is a product, over each output position, of the probability of that word given the vector v and all earlier output words. Each of these is a softmax over the whole vocabulary. In words: the model writes the answer one word at a time, each time looking at the summary vector and what it has already written.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "The goal of the LSTM is to estimate the conditional probability p ( y 1 , . . . , y T ′ | x 1 , . . . , x T ) where ( x 1 , . . . , x T ) is an input sequence and y 1 , . . . , y T ′ is its corresponding output sequence whose length T ′ may differ from T . The LSTM computes…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "p ( y 1 , . . . , y T ′ | x 1 , . . . , x T ) ="
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2 The model",
+                "page": 3,
+                "quote": "In this equation, each p ( y t | v, y 1 , . . . , y t − 1 ) distribution is represented with a softmax over all the words in the vocabulary. We use the LSTM formulation from Graves [10]. Note that we require that each sentence ends with a special end-of-sentence symbol “ <…"
+              }
+            ]
+          },
+          {
+            "text": "The training objective is the average, over all sentence pairs in the training set S, of the log probability of the correct translation T given the source S. Maximizing it means making the model assign high probability to the true translations. At test time, the chosen translation is the T that maximizes p(T given S). Beam search approximates this search, since checking every possible sentence is not practical.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "The core of our experiments involved training a large deep LSTM on many sentence pairs. We trained it by maximizing the log probability of a correct translation T given the source sentence S , so the training objective is"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "where S is the training set. Once training is complete, we produce translations by finding the most likely translation according to the LSTM:"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "We search for the most likely translation using a simple left-to-right beam search decoder which maintains a small number B of partial hypotheses, where a partial hypothesis is a prefix of some translation. At each timestep we extend each partial hypothesis in the beam with…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors measured cased BLEU with multi-bleu.pl on tokenized text. This setup reproduces the 33.3 score of the SMT baseline. Evaluated the same way, the best WMT'14 system scores 37.0.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "3.6 Experimental Results",
+                "page": 5,
+                "quote": "We used the cased BLEU score [24] to evaluate the quality of our translations. We computed our BLEU scores using multi-bleu.pl 1 on the tokenized predictions and ground truth. This way of evaluating the BELU score is consistent with [5] and [2], and reproduces the 33.3 score…"
+              }
+            ]
+          },
+          {
+            "text": "Reversing the source sentences helped a lot. Test perplexity dropped from 5.8 to 4.7, and test BLEU of decoded translations rose from 25.9 to 30.6. In Table 1, a single forward LSTM with beam size 12 scored 26.17, while a single reversed LSTM scored 30.59. An ensemble of 5 reversed LSTMs scored 33.00 with beam size 1, 34.50 with beam size 2 and 34.81 with beam size 12. An ensemble of 2 reversed LSTMs with beam size 12 scored 33.27. The SMT baseline scored 33.30, and Bahdanau et al. scored 28.45. So a beam of size 2 gives most of the benefit of beam search.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "We search for the most likely translation using a simple left-to-right beam search decoder which maintains a small number B of partial hypotheses, where a partial hypothesis is a prefix of some translation. At each timestep we extend each partial hypothesis in the beam with…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.3 Reversing the Source Sentences",
+                "page": 4,
+                "quote": "While the LSTM is capable of solving problems with long term dependencies, we discovered that the LSTM learns much better when the source sentences are reversed (the target sentences are not reversed). By doing so, the LSTM’s test perplexity dropped from 5.8 to 4.7, and the…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "test BLEU score (ntst14) | Bahdanau et al. [2] | 28.45 | Baseline System [29] | 33.30 | Single forward LSTM, beam size 12 | 26.17 | Single reversed LSTM, beam size 12 | 30.59 | Ensemble of 5 reversed LSTMs, beam size 1 | 33.00 | Ensemble of 2 reversed LSTMs, beam size 12 |…"
+              }
+            ]
+          },
+          {
+            "text": "For rescoring the baseline's 1000-best lists, a single forward LSTM gave 35.61, a single reversed LSTM gave 35.85, and an ensemble of 5 reversed LSTMs gave 36.5. That is 3.2 BLEU points above the baseline and within 0.5 BLEU points of the best WMT'14 result of 37.0. Cho et al. scored 34.54, and oracle rescoring of the 1000-best lists is about 45.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Finally, we used the LSTM to rescore the publicly available 1000-best lists of the SMT baseline on the same task [29]. By doing so, we obtained a BLEU score of 36.5, which improves the baseline by 3.2 BLEU points and is close to the previous best published result on this task…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "Method",
+                "page": 6,
+                "quote": "task by a sizeable margin, despite its inability to handle out-of-vocabulary words. The LSTM is within 0.5 BLEU points of the best WMT’14 result if it is used to rescore the 1000-best list of the baseline system."
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "test BLEU score (ntst14) | Bahdanau et al. [2] | 28.45 | Baseline System [29] | 33.30 | Single forward LSTM, beam size 12 | 26.17 | Single reversed LSTM, beam size 12 | 30.59 | Ensemble of 5 reversed LSTMs, beam size 1 | 33.00 | Ensemble of 2 reversed LSTMs, beam size 12 |…"
+              }
+            ]
+          },
+          {
+            "text": "The LSTM did well on long sentences. Figure 3 shows no degradation on sentences with fewer than 35 words and only a minor degradation on the longest ones. Table 3 shows long example translations. The authors also projected LSTM hidden states to 2 dimensions with PCA. Phrases cluster by meaning, are sensitive to word order, and are fairly insensitive to replacing active voice with passive voice.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "3.7 Performance on long sentences",
+                "page": 6,
+                "quote": "We were surprised to discover that the LSTM did well on long sentences, which is shown quantitatively in figure 3. Table 3 presents several examples of long sentences and their translations."
+              },
+              {
+                "paraId": "p6-5",
+                "section": "3.8 Model Analysis",
+                "page": 6,
+                "quote": "One of the attractive features of our model is its ability to turn a sequence of words into a vector of fixed dimensionality. Figure 2 visualizes some of the learned representations. The figure clearly shows that the representations are sensitive to the order of words, while…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "test BLEU score (ntst14) | Bahdanau et al. [2] | 28.45 | Baseline System [29] | 33.30 | Single forward LSTM, beam size 12 | 26.17 | Single reversed LSTM, beam size 12 | 30.59 | Ensemble of 5 reversed LSTMs, beam size 1 | 33.00 | Ensemble of 2 reversed LSTMs, beam size 12 |…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Type | Sentence | Our model | Ulrich UNK , membre du conseil d’ administration du constructeur automobile Audi , | affirme qu’ il s’ agit d’ une pratique courante depuis des ann ́ees pour que les t ́el ́ephones | portables puissent ˆetre collect ́es avant les r ́eunions du…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The vocabulary is limited to 80,000 target words, and the score is penalized whenever the reference contains a word outside it. The LSTM ensemble does not beat the best WMT'14 system. The paper calls its approach relatively unoptimized, with a naive softmax over 80,000 words, and training took about ten days on 8 GPUs. Beam search is also approximate.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "The main result of this work is the following. On the WMT’14 English to French translation task, we obtained a BLEU score of 34.81 by directly extracting translations from an ensemble of 5 deep LSTMs (with 384M parameters and 8,000 dimensional state each) using a simple…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.2 Decoding and Rescoring",
+                "page": 4,
+                "quote": "We search for the most likely translation using a simple left-to-right beam search decoder which maintains a small number B of partial hypotheses, where a partial hypothesis is a prefix of some translation. At each timestep we extend each partial hypothesis in the beam with…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.4 Training details",
+                "page": 5,
+                "quote": "We found that the LSTM models are fairly easy to train. We used deep LSTMs with 4 layers, with 1000 cells at each layer and 1000 dimensional word embeddings, with an input vocabulary of 160,000 and an output vocabulary of 80,000. Thus the deep LSTM uses 8000 real numbers to…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3.5 Parallelization",
+                "page": 5,
+                "quote": "A C++ implementation of deep LSTM with the configuration from the previous section on a single GPU processes a speed of approximately 1,700 words per second. This was too slow for our purposes, so we parallelized our model using an 8-GPU machine. Each layer of the LSTM was…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "Method",
+                "page": 6,
+                "quote": "task by a sizeable margin, despite its inability to handle out-of-vocabulary words. The LSTM is within 0.5 BLEU points of the best WMT’14 result if it is used to rescore the 1000-best list of the baseline system."
+              }
+            ]
+          },
+          {
+            "text": "The authors admit they do not have a complete explanation for why reversing helps. They believe it adds many short term dependencies and greatly reduces the problem's minimal time lag, though the average distance between corresponding words stays the same. They could not train a standard RNN on the non-reversed problem. They believe a standard RNN would train easily on reversed sources, but they did not verify this experimentally.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "3.3 Reversing the Source Sentences",
+                "page": 4,
+                "quote": "While we do not have a complete explanation to this phenomenon, we believe that it is caused by the introduction of many short term dependencies to the dataset. Normally, when we concatenate a source sentence with a target sentence, each word in the source sentence is far…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "We were surprised by the extent of the improvement obtained by reversing the words in the source sentences. We conclude that it is important to find a problem encoding that has the greatest number of short term dependencies, as they make the learning problem much simpler. In…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper links its work to earlier and parallel efforts. Kalchbrenner and Blunsom were the first to map a whole sentence to a vector, using convolutional networks that lose word order. Cho et al. used an LSTM-like RNN mainly inside an SMT system. Bahdanau et al. used an attention mechanism to deal with poor performance on long sentences, and Pouget-Abadie et al. translated pieces of the source sentence. The authors suspect the latter could get similar gains simply by reversing source sentences.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "There have been a number of related attempts to address the general sequence to sequence learning problem with neural networks. Our approach is closely related to Kalchbrenner and Blunsom [18] who were the first to map the entire input sentence to vector, and is related to…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4 Related work",
+                "page": 8,
+                "quote": "Our work is closely related to Kalchbrenner and Blunsom [18], who were the first to map the input sentence into a vector and then back to a sentence, although they map sentences to vectors using convolutional neural networks, which lose the ordering of the words. Similarly to…"
+              }
+            ]
+          },
+          {
+            "text": "Looking ahead, the authors conclude that their simple approach should do well on many other sequence learning problems given enough data. They also say that finding a problem encoding with the most short term dependencies is important, and that further work will likely lead to even greater translation accuracy.",
+            "sources": [
+              {
+                "paraId": "p8-5",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "In this work, we showed that a large deep LSTM, that has a limited vocabulary and that makes almost no assumption about problem structure can outperform a standard SMT-based system whose vocabulary is unlimited on a large-scale MT task. The success of our simple LSTM-based…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "We were surprised by the extent of the improvement obtained by reversing the words in the source sentences. We conclude that it is important to find a problem encoding that has the greatest number of short term dependencies, as they make the learning problem much simpler. In…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "Most importantly, we demonstrated that a simple, straightforward and a relatively unoptimized approach can outperform an SMT system, so further work will likely lead to even greater translation accuracies. These results suggest that our approach will likely do well on other…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nA[Source sentence] --> B[Reverse word order]\nB --> C[Encoder LSTM 4 layers]\nC --> D[Last hidden state v]\nD --> E[Decoder LSTM 4 layers]\nE --> F[Softmax over 80k words]\nF --> G[Beam search]\nG --> H{EOS produced?}\nH -- no --> E\nH -- yes --> I[Complete translation]\nI --> J[Optional rescoring of SMT 1000-best list]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Recurrent neural networks (RNNs)",
+        "explainer": "An RNN reads a sequence one item at a time and keeps a hidden state, a running memory updated at every step. The same weights are reused at each step, so it can handle sequences of any length."
+      },
+      {
+        "name": "LSTM",
+        "explainer": "A Long Short-Term Memory is an RNN with gates that control what to remember or forget. This lets it carry information across many steps, where plain RNNs struggle."
+      },
+      {
+        "name": "Softmax and beam search",
+        "explainer": "Softmax turns scores into probabilities over all words in a vocabulary. Beam search generates text by keeping the few best partial sentences at each step instead of only the single best one."
+      }
+    ],
+    "tags": [
+      "seq2seq",
+      "lstm",
+      "machine-translation",
+      "deep-learning",
+      "nlp"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small encoder-decoder LSTM in PyTorch that translates short English sentences to Hindi or French using a small public parallel dataset. Train it twice, with normal and reversed source sentences, and compare perplexity and BLEU. Then try beam sizes 1, 2 and 5."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v1"
   }
 }
