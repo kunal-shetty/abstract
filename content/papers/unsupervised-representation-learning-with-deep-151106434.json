@@ -13,31 +13,627 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1511.06434",
   "pageUrl": "https://arxiv.org/abs/1511.06434",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "In recent years, supervised learning with convolutional networks (CNNs) has seen huge adoption in computer vision applications. Comparatively, unsupervised learning with CNNs has received less attention. In this work we hope to help bridge the gap between the success of CNNs for supervised learning and unsupervised learning. We introduce a class of CNNs called deep convolutional generative adversarial networks (DCGANs), that have certain architectural constraints, and demonstrate that they are a strong candidate for unsupervised learning. Training on various image datasets, we show convincing evidence that our deep convolutional adversarial pair learns a hierarchy of representations from object parts to scenes in both the generator and discriminator. Additionally, we use the learned features for novel tasks - demonstrating their applicability as general image representations.",
   "content": {
-    "kind": "abstract",
-    "hook": "The GAN design that finally produced convincing images",
-    "whyItMatters": "DCGAN gave stable training rules that every later GAN built on.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning",
-      "computer vision"
+    "kind": "story",
+    "hook": "Can a GAN teach itself to see? DCGAN says yes",
+    "whyItMatters": "Simple architecture rules made GANs train stably and gave reusable image features without any labels.",
+    "heroStat": {
+      "value": "22.48%",
+      "label": "SVHN test error with only 1000 labels, using DCGAN discriminator features"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Supervised CNNs are widely used, but unsupervised learning with CNNs gets less attention. GANs looked promising for learning features from unlabeled images, yet they were unstable to train and often produced nonsensical outputs.",
+        "visual": {
+          "kind": "stat",
+          "value": "Unstable",
+          "label": "GANs often produced nonsensical outputs and were hard to scale with CNNs"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Follow a small set of architecture rules: strided convolutions instead of pooling, batchnorm, no fully connected hidden layers, ReLU with Tanh output in the generator, LeakyReLU in the discriminator. This made training stable.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Strided convolutions replace pooling",
+            "Batchnorm in both networks",
+            "Remove fully connected hidden layers",
+            "ReLU and Tanh output in generator",
+            "LeakyReLU in discriminator"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The generator turns a 100-dimensional noise vector into a 64 × 64 image using fractionally-strided convolutions. The discriminator uses strided convolutions and a sigmoid output. Its features are later reused for classification.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Noise Z 100 dim] --> B[Generator conv stack]\nB --> C[64x64 image]\nC --> D[Discriminator conv stack]\nE[Real images] --> D\nD --> F[Real or fake]\nD --> G[Features for L2-SVM]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Trained on Imagenet-1k, the discriminator features with a linear L2-SVM reach 82.8% on CIFAR-10, beating the K-means methods but not Exemplar CNN. On SVHN with 1000 labels, test error was 22.48%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% accuracy, higher is better",
+          "data": [
+            {
+              "label": "1 Layer K-means",
+              "value": 80.6,
+              "highlight": false
+            },
+            {
+              "label": "3 Layer K-means Learned RF",
+              "value": 82,
+              "highlight": false
+            },
+            {
+              "label": "DCGAN + L2-SVM",
+              "value": 82.8,
+              "highlight": true
+            },
+            {
+              "label": "Exemplar CNN",
+              "value": 84.3,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say the generator's latent space supports vector arithmetic, which could cut the data needed for conditional generative modeling. They also propose extending the framework to video frame prediction and audio.",
+        "visual": {
+          "kind": "stat",
+          "value": "3",
+          "label": "averaged example Z vectors gave stable vector arithmetic on visual concepts"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Supervised learning with convolutional networks (CNNs) has been adopted widely in computer vision. Unsupervised learning with CNNs has received less attention. This paper tries to narrow that gap. The authors propose training Generative Adversarial Networks (GANs) on unlabeled images and then reusing parts of the generator and discriminator as feature extractors for supervised tasks such as image classification.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "In recent years, supervised learning with convolutional networks (CNNs) has seen huge adoption in computer vision applications. Comparatively, unsupervised learning with CNNs has received less attention. In this work we hope to help bridge the gap between the success of CNNs…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Learning reusable feature representations from large unlabeled datasets has been an area of active research. In the context of computer vision, one can leverage the practically unlimited amount of unlabeled images and videos to learn good intermediate representations, which…"
+              }
+            ]
+          },
+          {
+            "text": "A GAN has two networks. The generator makes images from random noise. The discriminator tries to tell generated images from real ones. The authors argue GANs are an attractive alternative to maximum likelihood methods. They also note that GANs avoid a heuristic cost function such as pixel-wise mean-square error. The catch is that GANs were known to be unstable to train, often giving generators that produce nonsensical outputs. Little published work tried to understand or visualize what GANs learn internally.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Learning reusable feature representations from large unlabeled datasets has been an area of active research. In the context of computer vision, one can leverage the practically unlimited amount of unlabeled images and videos to learn good intermediate representations, which…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier unsupervised representation learning used clustering such as K-means, auto-encoders that compress and reconstruct an image, and deep belief networks. For generating images, the variational approach often gave blurry samples. The original GAN gave noisy, incomprehensible images. The Laplacian pyramid extension (LAPGAN) gave better images, but objects looked wobbly because noise built up when chaining several models. Earlier attempts to scale up GANs with CNNs had been unsuccessful.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "Unsupervised representation learning is a fairly well studied problem in general computer vision research, as well as in the context of images. A classic approach to unsupervised representation learning is to do clustering on the data (for example using K-means), and leverage…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 R ELATED W ORK",
+                "page": 2,
+                "quote": "Parametric models for generating images has been explored extensively (for example on MNIST digits or for texture synthesis (Portilla & Simoncelli, 2000)). However, generating natural images of the real world have had not much success until recently. A variational sampling…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 2,
+                "quote": "Historical attempts to scale up GANs using CNNs to model images have been unsuccessful. This motivated the authors of LAPGAN (Denton et al., 2015) to develop an alternative approach to iteratively upscale low resolution generated images which can be modeled more reliably. We…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "After extensive model exploration, the authors found a family of architectures, called DCGANs, that trained stably across datasets and allowed higher resolution and deeper generative models. The approach adopts three recent changes to CNN design. First, pooling layers (such as max-pooling) are replaced by strided convolutions in the discriminator and fractionally-strided convolutions in the generator. This lets each network learn its own downsampling or upsampling. Fractionally-strided convolutions are sometimes wrongly called deconvolutions.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "The first is the all convolutional net (Springenberg et al., 2014) which replaces deterministic spatial pooling functions (such as maxpooling) with strided convolutions, allowing the network to learn its own spatial downsampling. We use this approach in our generator,…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Under review as a conference paper at ICLR 2016 | Core to our approach is adopting and modifying three recently demonstrated changes to CNN architectures. | Architecture guidelines for stable Deep Convolutional GANs | • Replace any pooling layers with strided convolutions…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 1: DCGAN generator used for LSUN scene modeling. A 100 dimensional uniform distribution Z is projected to a small spatial extent convolutional representation with many feature maps. A series of four fractionally-strided…"
+              }
+            ]
+          },
+          {
+            "text": "Second, fully connected hidden layers are removed. The authors tried global average pooling, which increased stability but hurt convergence speed. A middle ground worked well: the highest convolutional features connect directly to the generator input and the discriminator output. In the generator, a uniform noise vector Z goes through one matrix multiplication and is reshaped into a 4-dimensional tensor to start the convolution stack. In the discriminator, the last convolution layer is flattened and fed to a single sigmoid output.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "Second is the trend towards eliminating fully connected layers on top of convolutional features. The strongest example of this is global average pooling which has been utilized in state of the art image classification models (Mordvintsev et al.). We found global average…"
+              }
+            ]
+          },
+          {
+            "text": "Third, batch normalization rescales the input of each unit to zero mean and unit variance. This helps with poor initialization and gradient flow in deeper models. It was critical for getting deep generators to start learning and prevented the generator from collapsing all samples to a single point. Applying it to every layer caused sample oscillation and instability. So it is not applied to the generator output layer or the discriminator input layer.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "Third is Batch Normalization (Ioffe & Szegedy, 2015) which stabilizes learning by normalizing the input to each unit to have zero mean and unit variance. This helps deal with training problems that arise due to poor initialization and helps gradient flow in deeper models.…"
+              }
+            ]
+          },
+          {
+            "text": "The generator uses ReLU everywhere except the output, which uses Tanh. A bounded activation let the model learn faster to saturate and cover the color space. The discriminator uses LeakyReLU, which worked well especially at higher resolution. The original GAN paper used maxout instead. Figure 1 shows the LSUN generator. A 100-dimensional uniform Z becomes a small, many-feature-map representation. Four fractionally-strided convolutions then produce a 64 × 64 image, with no fully connected or pooling layers.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "The ReLU activation (Nair & Hinton, 2010) is used in the generator with the exception of the output layer which uses the Tanh function. We observed that using a bounded activation allowed the model to learn more quickly to saturate and cover the color space of the training…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 1: DCGAN generator used for LSUN scene modeling. A 100 dimensional uniform distribution Z is projected to a small spatial extent convolutional representation with many feature maps. A series of four fractionally-strided…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Under review as a conference paper at ICLR 2016 | Core to our approach is adopting and modifying three recently demonstrated changes to CNN architectures. | Architecture guidelines for stable Deep Convolutional GANs | • Replace any pooling layers with strided convolutions…"
+              }
+            ]
+          },
+          {
+            "text": "Training details: images were only scaled to the range [-1, 1]. Models used mini-batch SGD with batch size 128, weights drawn from a zero-centered Normal with standard deviation 0.02, and a LeakyReLU slope of 0.2. The Adam optimizer was used with learning rate 0.0002, because the suggested 0.001 was too high. The momentum term β1 was set to 0.5, since the suggested 0.9 caused oscillation and instability.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 3,
+                "quote": "No pre-processing was applied to training images besides scaling to the range of the tanh activation function [-1, 1]. All models were trained with mini-batch stochastic gradient descent (SGD) with a mini-batch size of 128. All weights were initialized from a zero-centered…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 1: DCGAN generator used for LSUN scene modeling. A 100 dimensional uniform distribution Z is projected to a small spatial extent convolutional representation with many feature maps. A series of four fractionally-strided…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper does not write out formal equations. Its core ideas can be stated in words. Batch normalization takes the inputs to a unit across a mini-batch and shifts and scales them so they have zero mean and unit variance. This keeps signals in a steady range, which helps gradients flow and avoids the generator collapsing to one output.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "Third is Batch Normalization (Ioffe & Szegedy, 2015) which stabilizes learning by normalizing the input to each unit to have zero mean and unit variance. This helps deal with training problems that arise due to poor initialization and helps gradient flow in deeper models.…"
+              }
+            ]
+          },
+          {
+            "text": "The adversarial training objective is described only in words: the discriminator learns to separate real from generated images, and the generator learns to fool it. The final discriminator layer is a sigmoid, which squashes a score into a value between 0 and 1 that can be read as how real the image looks.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Learning reusable feature representations from large unlabeled datasets has been an area of active research. In the context of computer vision, one can leverage the practically unlimited amount of unlabeled images and videos to learn good intermediate representations, which…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "Second is the trend towards eliminating fully connected layers on top of convolutional features. The strongest example of this is global average pooling which has been utilized in state of the art image classification models (Mordvintsev et al.). We found global average…"
+              }
+            ]
+          },
+          {
+            "text": "The latent vector arithmetic follows the word-vector idea of vector(King) minus vector(Man) plus vector(Woman) landing near vector(Queen). For images, the Z vectors of several example samples for a concept are averaged. The averaged vectors are added and subtracted, and the result is fed to the generator. The output image then shows the combined concept. Averaging three examples was needed for stable results.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 8,
+                "quote": "In the context of evaluating learned representations of words (Mikolov et al., 2013) demonstrated that simple arithmetic operations revealed rich linear structure in representation space. One canonical example demonstrated that the vector(”King”) - vector(”Man”) +…"
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 7: Vector arithmetic for visual concepts. For each column, the Z vectors of samples are averaged. Arithmetic was then performed on the mean vectors creating a new vector Y . The center sample on the right hand side is…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Three datasets were used: LSUN bedrooms (a little over 3 million training examples), Imagenet-1k (32 × 32 min-resized center crops), and a newly assembled Faces dataset. The faces came from web image queries of people names taken from dbpedia, giving 3M images of 10K people. An OpenCV face detector kept sufficiently high-resolution detections, leaving approximately 350,000 face boxes. No data augmentation was used.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 3,
+                "quote": "We trained DCGANs on three datasets, Large-scale Scene Understanding (LSUN) (Yu et al., 2015), Imagenet-1k and a newly assembled Faces dataset. Details on the usage of each of these datasets are given below."
+              },
+              {
+                "paraId": "p4-1",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 4,
+                "quote": "As visual quality of samples from generative image models has improved, concerns of over-fitting and memorization of training samples have risen. To demonstrate how our model scales with more data and higher resolution generation, we train a model on the LSUN bedrooms dataset…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 4,
+                "quote": "We scraped images containing human faces from random web image queries of peoples names. The people names were acquired from dbpedia, with a criterion that they were born in the modern era. This dataset has 3M images from 10K people. We run an OpenCV face detector on these…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 5,
+                "quote": "We use Imagenet-1k (Deng et al., 2009) as a source of natural images for unsupervised training. We train on 32 × 32 min-resized center crops. No data augmentation was applied to the images."
+              }
+            ]
+          },
+          {
+            "text": "To reduce the chance of memorization, the authors removed near-duplicate bedroom images. They fit a 3072-128-3072 de-noising autoencoder, binarized the code layer into a hash, and removed approximately 275,000 near duplicates. Visual inspection of hash collisions suggested a false positive rate below 1 in 100. They also showed samples after one epoch (Fig. 2) and after five epochs (Fig. 3) to argue the samples are not simply memorized.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 4,
+                "quote": "As visual quality of samples from generative image models has improved, concerns of over-fitting and memorization of training samples have risen. To demonstrate how our model scales with more data and higher resolution generation, we train a model on the LSUN bedrooms dataset…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4 D ETAILS OF ADVERSARIAL TRAINING",
+                "page": 4,
+                "quote": "To further decrease the likelihood of the generator memorizing input examples (Fig.2) we perform a simple image de-duplication process. We fit a 3072-128-3072 de-noising dropout regularized RELU autoencoder on 32x32 downsampled center-crops of training examples. The resulting…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 2: Generated bedrooms after one training pass through the dataset. Theoretically, the model could learn to memorize training examples, but this is experimentally unlikely as we train with a small learning rate and…"
+              }
+            ]
+          },
+          {
+            "text": "For CIFAR-10, a DCGAN was trained on Imagenet-1k. The discriminator's convolutional features from all layers were max-pooled to a 4 × 4 grid, flattened and concatenated into a 28672-dimensional vector, and a regularized linear L2-SVM was trained on top. This reached 82.8% accuracy. That beats 1 Layer K-means (80.6%) and 3 Layer K-means Learned RF (82.0%) and View Invariant K-means (81.9%). Exemplar CNN reached 84.3%. With 400 examples per class, DCGAN scored 73.8% (± 0.4%). The DCGAN was never trained on CIFAR-10, which the authors take as evidence of domain robustness.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "One common technique for evaluating the quality of unsupervised representation learning algorithms is to apply them as a feature extractor on supervised datasets and evaluate the performance of linear models fitted on top of these features."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "On the CIFAR-10 dataset, a very strong baseline performance has been demonstrated from a well tuned single layer feature extraction pipeline utilizing K-means as a feature learning algorithm. When using a very large amount of feature maps (4800) this technique achieves 80.6%…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "Table 1: CIFAR-10 classification results using our pre-trained model. Our DCGAN is not pretrained on CIFAR-10, but on Imagenet-1k, and the features are used to classify CIFAR-10 images."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "Model Accuracy Accuracy (400 per class) max # of features units 1 Layer K-means 80.6% 63.7% ( ± 0.7%) 4800 3 Layer K-means Learned RF 82.0% 70.7% ( ± 0.7%) 3200 View Invariant K-means 81.9% 72.6% ( ± 0.7%) 6400 Exemplar CNN 84.3% 77.4% ( ± 0.2%) 1024 DCGAN (ours) + L2-SVM…"
+              }
+            ]
+          },
+          {
+            "text": "On SVHN with 1000 labels, the same feature pipeline with an L2-SVM gave 22.48% test error. The authors call this state of the art for 1000 labels. It improved on SWWAE with dropout (23.56%). A purely supervised CNN of the same architecture, tuned by random search over 64 hyperparameter trials, got 28.87% validation error. The authors conclude the architecture alone is not the key factor.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "On the StreetView House Numbers dataset (SVHN)(Netzer et al., 2011), we use the features of the discriminator of a DCGAN for supervised purposes when labeled data is scarce. Following similar dataset preparation rules as in the CIFAR-10 experiments, we split off a validation…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "Model error rate KNN 77.93% TSVM 66.55% M1+KNN 65.63% M1+TSVM 54.33% M1+M2 36.02% SWWAE without dropout 27.83% SWWAE with dropout 23.56% DCGAN (ours) + L2-SVM 22.48% Supervised CNN with the same architecture 28.87% (validation)"
+              }
+            ]
+          },
+          {
+            "text": "For internals, they avoided nearest-neighbor checks and log-likelihood, citing them as unreliable. Walking between random points in Z gave smooth transitions, such as a room without a window turning into one with a giant window (Fig. 4). Guided backpropagation showed discriminator features responding to beds and windows, unlike random features. To test the generator, a logistic regression on 150 samples with 52 hand-drawn window boxes found about 200 feature maps linked to windows. Dropping them made the network mostly forget to draw windows, replacing them with other objects. Averaged Z vectors also supported arithmetic on objects and face pose (Figs. 7 and 8).",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "trivially fooled (Theis et al., 2015) by small image transforms. We also do not use log-likelihood metrics to quantitatively assess the model, as it is a poor (Theis et al., 2015) metric."
+              },
+              {
+                "paraId": "p7-3",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "The first experiment we did was to understand the landscape of the latent space. Walking on the manifold that is learnt can usually tell us about signs of memorization (if there are sharp transitions) and about the way in which the space is hierarchically collapsed. If…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "Previous work has demonstrated that supervised training of CNNs on large image datasets results in very powerful learned features (Zeiler & Fergus, 2014). Additionally, supervised CNNs trained on scene classification learn object detectors (Oquab et al., 2014). We demonstrate…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "On 150 samples, 52 window bounding boxes were drawn manually. On the second highest convolution layer features, logistic regression was fit to predict whether a feature activation was on a window (or not), by using the criterion that activations inside the drawn bounding…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "The generated images with and without the window dropout are shown in Fig.6, and interestingly, the network mostly forgets to draw windows in the bedrooms, replacing them with other objects."
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 8,
+                "quote": "In the context of evaluating learned representations of words (Mikolov et al., 2013) demonstrated that simple arithmetic operations revealed rich linear structure in representation space. One canonical example demonstrated that the vector(”King”) - vector(”Man”) +…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 4: Top rows: Interpolation between a series of 9 random points in Z show that the space learned has smooth transitions, with every image in the space plausibly looking like a bedroom. In the 6th row, you see a room…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 5: On the right, guided backpropagation visualizations of maximal axis-aligned responses for the first 6 learned convolutional features from the last convolution layer in the discriminator. Notice a significant minority…"
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 7: Vector arithmetic for visual concepts. For each column, the Z vectors of samples are averaged. Arithmetic was then performed on the mean vectors creating a new vector Y . The center sample on the right hand side is…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 8: A ”turn” vector was created from four averaged samples of faces looking left vs looking right. By adding interpolations along this axis to random samples we were able to reliably transform their pose. | A…"
+              }
+            ]
+          },
+          {
+            "text": "A supplementary MNIST test used a nearest neighbor classifier on generated conditional samples. DCGAN got 2.98% test error at 50K samples and 1.48% at 10M samples, against 6.28% and 5.65% for a baseline GAN. Real data gave 3.1%.",
+            "sources": [
+              {
+                "paraId": "p14-1",
+                "section": "8 S UPPLEMENTARY M ATERIAL",
+                "page": 14,
+                "quote": "We propose to apply standard classification metrics to a conditional version of our model, evaluating the conditional distributions learned. We trained a DCGAN on MNIST (splitting off a 10K validation set) as well as a permutation invariant GAN baseline and evaluated the…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "8 S UPPLEMENTARY M ATERIAL",
+                "page": 14,
+                "quote": "Model Test Error @50K samples Test Error @10M samples AlignMNIST - 1.4% InfiMNIST - 2.6% Real Data 3.1% - GAN 6.28% 5.65% DCGAN (ours) 2.98% 1.48%"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say some instability remains. When models are trained longer, they sometimes collapse a subset of filters to a single oscillating mode. DCGAN features still score below Exemplar CNN on CIFAR-10. Figure 3 shows signs of visual under-fitting, with repeated noise textures such as bed base boards, after five epochs.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "7 C ONCLUSION AND F UTURE W ORK",
+                "page": 9,
+                "quote": "We propose a more stable set of architectures for training generative adversarial networks and we give evidence that adversarial networks learn good representations of images for supervised learning and generative modeling. There are still some forms of model instability…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "On the CIFAR-10 dataset, a very strong baseline performance has been demonstrated from a well tuned single layer feature extraction pipeline utilizing K-means as a feature learning algorithm. When using a very large amount of feature maps (4800) this technique achieves 80.6%…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 2: Generated bedrooms after one training pass through the dataset. Theoretically, the model could learn to memorize training examples, but this is experimentally unlikely as we train with a small learning rate and…"
+              }
+            ]
+          },
+          {
+            "text": "Other caveats: global average pooling hurt convergence speed. Vector arithmetic on single samples was unstable, so averaging three examples was needed. Removing windows lowered visual quality. The supervised-CNN comparison on SVHN is reported as validation error, while DCGAN's number is test error. The approach was not evaluated with log-likelihood.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "3 A PPROACH AND M ODEL A RCHITECTURE",
+                "page": 3,
+                "quote": "Second is the trend towards eliminating fully connected layers on top of convolutional features. The strongest example of this is global average pooling which has been utilized in state of the art image classification models (Mordvintsev et al.). We found global average…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 8,
+                "quote": "In the context of evaluating learned representations of words (Mikolov et al., 2013) demonstrated that simple arithmetic operations revealed rich linear structure in representation space. One canonical example demonstrated that the vector(”King”) - vector(”Man”) +…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 5: On the right, guided backpropagation visualizations of maximal axis-aligned responses for the first 6 learned convolutional features from the last convolution layer in the discriminator. Notice a significant minority…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "Model error rate KNN 77.93% TSVM 66.55% M1+KNN 65.63% M1+TSVM 54.33% M1+M2 36.02% SWWAE without dropout 27.83% SWWAE with dropout 23.56% DCGAN (ours) + L2-SVM 22.48% Supervised CNN with the same architecture 28.87% (validation)"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 7,
+                "quote": "trivially fooled (Theis et al., 2015) by small image transforms. We also do not use log-likelihood metrics to quantitatively assess the model, as it is a poor (Theis et al., 2015) metric."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list several next steps. They want to fix the remaining instability. They suggest extending the framework to other domains, such as video for frame prediction and audio for pre-trained features in speech synthesis. They also call for further study of the learned latent space.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "7 C ONCLUSION AND F UTURE W ORK",
+                "page": 9,
+                "quote": "We propose a more stable set of architectures for training generative adversarial networks and we give evidence that adversarial networks learn good representations of images for supervised learning and generative modeling. There are still some forms of model instability…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "7 C ONCLUSION AND F UTURE W ORK",
+                "page": 11,
+                "quote": "to other domains such as video (for frame prediction) and audio (pre-trained features for speech synthesis) should be very interesting. Further investigations into the properties of the learnt latent space would be interesting as well."
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 7: Vector arithmetic for visual concepts. For each column, the Z vectors of samples are averaged. Arithmetic was then performed on the mean vectors creating a new vector Y . The center sample on the right hand side is…"
+              }
+            ]
+          },
+          {
+            "text": "They note that fine-tuning the discriminator's representations could improve classification, but they leave it for future work. They also say that further exploring vector arithmetic could dramatically reduce the data needed for conditional generative modeling of complex image distributions, and they describe this as the first demonstration of such attribute control in purely unsupervised models. They also suggest extended experiments removing other objects from generated images.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "5 E MPIRICAL V ALIDATION OF DCGAN S CAPABILITIES",
+                "page": 6,
+                "quote": "On the CIFAR-10 dataset, a very strong baseline performance has been demonstrated from a well tuned single layer feature extraction pipeline utilizing K-means as a feature learning algorithm. When using a very large amount of feature maps (4800) this technique achieves 80.6%…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 8,
+                "quote": "These demonstrations suggest interesting applications can be developed using Z representations learned by our models. It has been previously demonstrated that conditional generative models can learn to convincingly model object attributes like scale, rotation, and position…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "6 I NVESTIGATING AND VISUALIZING THE INTERNALS OF THE NETWORKS",
+                "page": 9,
+                "quote": "models. Further exploring and developing the above mentioned vector arithmetic could dramatically reduce the amount of data needed for conditional generative modeling of complex image distributions."
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "Under review as a conference paper at ICLR 2016 | Figure 5: On the right, guided backpropagation visualizations of maximal axis-aligned responses for the first 6 learned convolutional features from the last convolution layer in the discriminator. Notice a significant minority…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nZ[Uniform noise Z 100 dim] --> FC[Matrix multiply and reshape]\nFC --> G1[Fractionally-strided conv + batchnorm + ReLU]\nG1 --> G2[Four fractionally-strided convs in total]\nG2 --> GO[Tanh output no batchnorm]\nGO --> IMG[Generated 64x64 image]\nREAL[Real training images] --> D1[Strided conv no batchnorm LeakyReLU]\nIMG --> D1\nD1 --> D2[More strided convs + batchnorm + LeakyReLU]\nD2 --> FL[Flatten last conv layer]\nFL --> SIG[Single sigmoid output]\nD2 --> FEAT[Max-pool features to 4x4 grid]\nFEAT --> SVM[Linear L2-SVM classifier]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "A CNN slides small learnable filters over an image to detect patterns like edges and parts. Stacking layers builds up from simple shapes to whole objects. Strided convolutions shrink the image, like pooling does."
+      },
+      {
+        "name": "Generative adversarial networks",
+        "explainer": "Two networks play a game. The generator makes fake images from random noise, and the discriminator guesses real or fake. Each improves by trying to beat the other."
+      },
+      {
+        "name": "Batch normalization",
+        "explainer": "It rescales a layer's inputs over each mini-batch to have zero mean and unit variance. This makes deep networks easier and more stable to train."
+      }
+    ],
+    "tags": [
+      "gan",
+      "deep-learning",
+      "unsupervised-learning",
+      "computer-vision",
+      "representation-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small DCGAN in PyTorch that follows the paper's rules (strided convs, batchnorm, ReLU/Tanh generator, LeakyReLU discriminator, Adam with learning rate 0.0002 and β1 0.5). Train it on a face or MNIST dataset, then interpolate between latent vectors."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
