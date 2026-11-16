@@ -13,30 +13,693 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2006.11239",
   "pageUrl": "https://arxiv.org/abs/2006.11239",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present high quality image synthesis results using diffusion probabilistic models, a class of latent variable models inspired by considerations from nonequilibrium thermodynamics. Our best results are obtained by training on a weighted variational bound designed according to a novel connection between diffusion probabilistic models and denoising score matching with Langevin dynamics, and our models naturally admit a progressive lossy decompression scheme that can be interpreted as a generalization of autoregressive decoding. On the unconditional CIFAR10 dataset, we obtain an Inception score of 9.46 and a state-of-the-art FID score of 3.17. On 256x256 LSUN, we obtain sample quality similar to ProgressiveGAN. Our implementation is available at https://github.com/hojonathanho/diffusion",
   "content": {
-    "kind": "abstract",
-    "hook": "Start with pure noise and slowly sculpt an image",
-    "whyItMatters": "DDPM made diffusion models work well and started the current image generation wave.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Teach a network to remove noise, and it learns to draw images",
+    "whyItMatters": "It showed diffusion models can generate high quality images, with a state-of-the-art FID of 3.17 on unconditional CIFAR10.",
+    "heroStat": {
+      "value": "3.17",
+      "label": "FID score on unconditional CIFAR10 (lower is better), reported as state of the art"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Diffusion models were straightforward to define and efficient to train, but no one had shown they could generate high quality images. GANs, autoregressive models, flows and VAEs were the ones producing striking samples.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Straightforward to define",
+            "Efficient to train",
+            "No demonstration of high quality samples yet"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Gradually add small amounts of Gaussian noise to an image until the signal is destroyed. Then train a neural network to reverse this, one step at a time, simply by predicting the noise that was added.",
+        "visual": {
+          "kind": "stat",
+          "value": "T = 1000",
+          "label": "noising steps used in all experiments"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Training: take an image, pick a random step t, add noise in one shot, and ask a U-Net to predict that noise. Sampling: start from pure noise and denoise repeatedly for T steps.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Real image x0] --> B[Add Gaussian noise for random step t]\n  B --> C[Noisy image xt]\n  C --> D[U-Net predicts the noise]\n  D --> E[Squared error against true noise]\n  E --> F[Gradient descent step]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On unconditional CIFAR10, the model reaches an FID of 3.17 and an Inception score of 9.46. FID is a score for how close generated images are to real ones; lower is better.",
+        "visual": {
+          "kind": "bars",
+          "unit": "FID on unconditional CIFAR10 (lower is better)",
+          "data": [
+            {
+              "label": "NCSN",
+              "value": 25.32,
+              "highlight": false
+            },
+            {
+              "label": "SNGAN",
+              "value": 21.7,
+              "highlight": false
+            },
+            {
+              "label": "SNGAN-DDLS",
+              "value": 15.42,
+              "highlight": false
+            },
+            {
+              "label": "StyleGAN2 + ADA (v1)",
+              "value": 3.26,
+              "highlight": false
+            },
+            {
+              "label": "Ours (L simple)",
+              "value": 3.17,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors suggest diffusion models may be useful for data compression, representation learning and creative uses in art, photography and music. They also warn that better generators make fake images easier to produce.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Possible use: data compression",
+            "Possible use: representation learning on unlabeled data",
+            "Possible use: art, photography and music",
+            "Risk: fake images and dataset biases"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "A generative model learns from a dataset and then produces new examples that look like they came from it. When this paper was written, the well-known families were generative adversarial networks (GANs), autoregressive models, flows and variational autoencoders (VAEs), all of which had produced striking image and audio samples.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Deep generative models of all kinds have recently exhibited high quality samples in a wide variety of data modalities. Generative adversarial networks (GANs), autoregressive models, flows, and variational autoencoders (VAEs) have synthesized striking image and audio samples […"
+              }
+            ]
+          },
+          {
+            "text": "This paper works on a different family called diffusion probabilistic models, or diffusion models for short. A diffusion model is a Markov chain, meaning a sequence of steps where each step depends only on the one just before it. The forward (diffusion) process takes a real image and gradually adds noise until the original signal is destroyed. The reverse process is learned: it undoes the noising one step at a time. When each step adds only a small amount of Gaussian noise, the reverse steps can also be Gaussians, which keeps the neural network setup simple.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "This paper presents progress in diffusion probabilistic models [ 53 ]. A diffusion probabilistic model (which we will call a “diffusion model” for brevity) is a parameterized Markov chain trained using variational inference to produce samples matching the data after finite…"
+              }
+            ]
+          },
+          {
+            "text": "The authors say diffusion models were straightforward to define and efficient to train, but to the best of their knowledge nobody had shown they could generate high quality samples. The paper's main claim is that they can, sometimes better than published results for other kinds of generative models.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Diffusion models are straightforward to define and efficient to train, but to the best of our knowledge, there has been no demonstration that they are capable of generating high quality samples. We show that diffusion models actually are capable of generating high quality…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The forward process is fixed, not learned. It adds Gaussian noise according to a variance schedule β_1, ..., β_T, where each β says how much noise is added at that step. The authors hold these values constant, so the forward process has no learnable parameters. You also do not need to run the chain step by step: the noisy image at any step t can be sampled directly from the original image in closed form.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "What distinguishes diffusion models from other types of latent variable models is that the approximate posterior q ( x 1: T | x 0 ) , called the forward process or diffusion process , is fixed to a Markov chain that gradually adds Gaussian noise to the data according to a…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "The forward process variances β t can be learned by reparameterization [ 33 ] or held constant as hyperparameters, and expressiveness of the reverse process is ensured in part by the choice of Gaussian conditionals in p θ ( x t − 1 | x t ) , because both processes have the…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 3,
+                "quote": "We ignore the fact that the forward process variances β t are learnable by reparameterization and instead fix them to constants (see Section 4 for details). Thus, in our implementation, the approximate posterior q has no learnable parameters, so L T is a constant during…"
+              }
+            ]
+          },
+          {
+            "text": "The reverse process starts from standard Gaussian noise, written x_T, and applies learned Gaussian transitions step by step down to the image x_0. Each transition has a mean and a variance. The authors set the variance to untrained constants that depend only on the step number, and report that two different choices gave similar results. Only the mean comes from the neural network.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "p θ ( x 0: T ) d x 1: T , where x 1 , . . . , x T are latents of the same dimensionality as the data x 0 ∼ q ( x 0 ) . The joint distribution p θ ( x 0: T ) is called the reverse process , and it is defined as a Markov chain with learned Gaussian transitions starting at p ( x…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "p θ ( x t − 1 | x t ) , p θ ( x t − 1 | x t ) := N ( x t − 1 ; μ θ ( x t , t ) , Σ θ ( x t , t )) (1)"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 3,
+                "quote": "Now we discuss our choices in p θ ( x t − 1 | x t ) = N ( x t − 1 ; μ θ ( x t , t ) , Σ θ ( x t , t )) for 1 < t ≤ T . First, we set Σ θ ( x t , t ) = σ 2"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 3,
+                "quote": "1 − ̄ α t β t had similar results. The first choice is optimal for x 0 ∼N ( 0 , I ) , and the second is optimal for x 0 deterministically set to one point. These are the two extreme choices corresponding to upper and lower bounds on reverse process entropy for data with…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "E q | | + | X | t> 1 | − log p θ ( x 0 | x 1 ) | {z } L 0 | | (5) | where ̃ μ t ( x t , x 0 ) := | √ ̄ α t − 1 β t | 1 − ̄ α t x 0 + | √ α t (1 − ̄ α t − 1 ) | 1 − ̄ α t x t and ̃ β t := 1 − ̄ α t − 1 | 1 − ̄ α t β t (7) | 3.1 Forward process and L T | 3.2 Reverse process…"
+              }
+            ]
+          },
+          {
+            "text": "The key design choice is what the network should output. The most straightforward option is to predict the mean of the slightly less noisy image. The authors instead make the network, written ε_θ, predict the noise ε that was mixed into the image; the mean is then computed from the noisy image and the predicted noise. Predicting the clean image x_0 directly gave worse sample quality early in their experiments.",
+            "sources": [
+              {
+                "paraId": "p3-13",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 3,
+                "quote": "where C is a constant that does not depend on θ . So, we see that the most straightforward parameterization of μ θ is a model that predicts ̃ μ t , the forward process posterior mean. However, we can expand Eq. (8) further by reparameterizing Eq. (4) as x t ( x 0 , ε ) = √ ̄…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "where ε θ is a function approximator intended to predict ε from x t . To sample x t − 1 ∼ p θ ( x t − 1 | x t ) is"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "To summarize, we can train the reverse process mean function approximator μ θ to predict ̃ μ t , or by modifying its parameterization, we can train it to predict ε . (There is also the possibility of predicting x 0 , but we found this to lead to worse sample quality early in…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Algorithm 1 Training | ∇ θ | 6: until converged | Algorithm 2 Sampling | 4: x t − 1 = 1 √ α t | | | + σ t z 5: end for 6: return x 0 | Equation (10) reveals that μ θ must predict 1 √ α t | | x t − β t √ 1 − ̄ α t ε | | given x t . Since x t is available as input to…"
+              }
+            ]
+          },
+          {
+            "text": "Training (Algorithm 1) is a short loop: pick a training image, pick a step t uniformly at random from 1 to T, sample Gaussian noise, build the noisy image, and take a gradient descent step so the predicted noise moves closer to the true noise. Sampling (Algorithm 2) starts from Gaussian noise and loops from t = T down to 1, each time using the predicted noise to compute a less noisy image and then adding a little fresh noise, except at the last step. The authors note that this sampling resembles Langevin dynamics and the training objective resembles denoising score matching.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "1: repeat 2: x 0 ∼ q ( x 0 ) 3: t ∼ Uniform( { 1 , . . . , T } ) 4: ε ∼N ( 0 , I ) 5: Take gradient descent step on"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "ε − ε θ ( √ ̄ α t x 0 + √ 1 − ̄ α t ε , t )"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "1: x T ∼N ( 0 , I ) 2: for t = T, . . . , 1 do 3: z ∼N ( 0 , I ) if t > 1 , else z = 0"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "+ σ t z , where z ∼N ( 0 , I ) . The complete sampling procedure, Algorithm 2, resembles Langevin dynamics with ε θ as a learned gradient of the data density. Furthermore, with the parameterization (11), Eq. (10) simplifies to:"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "which resembles denoising score matching over multiple noise scales indexed by t [ 55 ]. As Eq. (12) is equal to (one term of) the variational bound for the Langevin-like reverse process (11), we see that optimizing an objective resembling denoising score matching is…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Algorithm 1 Training | ∇ θ | 6: until converged | Algorithm 2 Sampling | 4: x t − 1 = 1 √ α t | | | + σ t z 5: end for 6: return x 0 | Equation (10) reveals that μ θ must predict 1 √ α t | | x t − β t √ 1 − ̄ α t ε | | given x t . Since x t is available as input to…"
+              }
+            ]
+          },
+          {
+            "text": "The network is a U-Net backbone similar to an unmasked PixelCNN++ with group normalization throughout. Parameters are shared across all steps, and the step number is given to the network through the Transformer sinusoidal position embedding. Self-attention is used at the 16 × 16 feature map resolution. Pixel values, which are integers from 0 to 255, are scaled linearly to [−1, 1].",
+            "sources": [
+              {
+                "paraId": "p5-10",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "To represent the reverse process, we use a U-Net backbone similar to an unmasked PixelCNN++ [ 52 , 48 ] with group normalization throughout [ 66 ]. Parameters are shared across time, which is specified to the network using the Transformer sinusoidal position embedding [ 60 ].…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "We assume that image data consists of integers in { 0 , 1 , . . . , 255 } scaled linearly to [ − 1 , 1] . This ensures that the neural network reverse process operates on consistently scaled inputs starting from the standard normal prior p ( x T ) . To obtain discrete log…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Forward step, Eq. (2): q(x_t | x_{t−1}) = N(x_t; √(1 − β_t) x_{t−1}, β_t I). In words: to get the next image, shrink the current image slightly by the factor √(1 − β_t) and add Gaussian noise with variance β_t.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "What distinguishes diffusion models from other types of latent variable models is that the approximate posterior q ( x 1: T | x 0 ) , called the forward process or diffusion process , is fixed to a Markov chain that gradually adds Gaussian noise to the data according to a…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "q ( x t | x t − 1 ) , q ( x t | x t − 1 ) := N ( x t ;"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "! | p ✓ ( x t − 1 | x t ) | q ( x t | x t − 1 ) | Figure 2: The directed graphical model considered in this work. | Diffusion models [ 53 ] are latent variable models of the form p θ ( x 0 ) := | R | p θ ( x 0: T ) := p ( x T ) | T Y | t =1 | q ( x 1: T | x 0 ) := | T Y | t…"
+              }
+            ]
+          },
+          {
+            "text": "Jumping to any step, Eq. (4): q(x_t | x_0) = N(x_t; √ᾱ_t x_0, (1 − ᾱ_t) I), where α_t = 1 − β_t and ᾱ_t is the product of α_1 up to α_t. Equivalently, x_t = √ᾱ_t x_0 + √(1 − ᾱ_t) ε, with ε drawn from a standard Gaussian. In words: a noisy image at step t is a weighted mix of the clean image and one draw of pure noise.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "The forward process variances β t can be learned by reparameterization [ 33 ] or held constant as hyperparameters, and expressiveness of the reverse process is ensured in part by the choice of Gaussian conditionals in p θ ( x t − 1 | x t ) , because both processes have the…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "q ( x t | x 0 ) = N ( x t ; √ ̄ α t x 0 , (1 − ̄ α t ) I ) (4)"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 3,
+                "quote": "where C is a constant that does not depend on θ . So, we see that the most straightforward parameterization of μ θ is a model that predicts ̃ μ t , the forward process posterior mean. However, we can expand Eq. (8) further by reparameterizing Eq. (4) as x t ( x 0 , ε ) = √ ̄…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "! | p ✓ ( x t − 1 | x t ) | q ( x t | x t − 1 ) | Figure 2: The directed graphical model considered in this work. | Diffusion models [ 53 ] are latent variable models of the form p θ ( x 0 ) := | R | p θ ( x 0: T ) := p ( x T ) | T Y | t =1 | q ( x 1: T | x 0 ) := | T Y | t…"
+              }
+            ]
+          },
+          {
+            "text": "Variational bound, Eqs. (3) and (5): training minimises a quantity L that is an upper bound on the negative log likelihood of the data. The authors rewrite L as a sum of KL divergences (a KL divergence measures how different two probability distributions are). L_T compares the fully noised image with standard Gaussian noise, each L_{t−1} compares the model's reverse step with the true reverse step when the clean image is known, and L_0 covers the final reconstruction. All compared distributions are Gaussians, so the terms have closed form expressions. L_T is a constant here and is ignored.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "! | p ✓ ( x t − 1 | x t ) | q ( x t | x t − 1 ) | Figure 2: The directed graphical model considered in this work. | Diffusion models [ 53 ] are latent variable models of the form p θ ( x 0 ) := | R | p θ ( x 0: T ) := p ( x T ) | T Y | t =1 | q ( x 1: T | x 0 ) := | T Y | t…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "D KL ( q ( x T | x 0 ) ∥ p ( x T )) | {z } L T"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "D KL ( q ( x t − 1 | x t , x 0 ) ∥ p θ ( x t − 1 | x t )) | {z } L t − 1"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "(See Appendix A for details. The labels on the terms are used in Section 3.) Equation (5) uses KL divergence to directly compare p θ ( x t − 1 | x t ) against forward process posteriors, which are tractable when conditioned on x 0 :"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Consequently, all KL divergences in Eq. (5) are comparisons between Gaussians, so they can be calculated in a Rao-Blackwellized fashion with closed form expressions instead of high variance Monte Carlo estimates."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 3,
+                "quote": "We ignore the fact that the forward process variances β t are learnable by reparameterization and instead fix them to constants (see Section 4 for details). Thus, in our implementation, the approximate posterior q has no learnable parameters, so L T is a constant during…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "E q | | + | X | t> 1 | − log p θ ( x 0 | x 1 ) | {z } L 0 | | (5) | where ̃ μ t ( x t , x 0 ) := | √ ̄ α t − 1 β t | 1 − ̄ α t x 0 + | √ α t (1 − ̄ α t − 1 ) | 1 − ̄ α t x t and ̃ β t := 1 − ̄ α t − 1 | 1 − ̄ α t β t (7) | 3.1 Forward process and L T | 3.2 Reverse process…"
+              }
+            ]
+          },
+          {
+            "text": "Reverse mean, Eq. (11): μ_θ(x_t, t) = (1/√α_t) (x_t − (β_t / √(1 − ᾱ_t)) ε_θ(x_t, t)). In words: take the current noisy image, subtract a scaled copy of the noise the network predicts, and rescale. This gives the centre of the distribution for the next, cleaner image.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Algorithm 1 Training | ∇ θ | 6: until converged | Algorithm 2 Sampling | 4: x t − 1 = 1 √ α t | | | + σ t z 5: end for 6: return x 0 | Equation (10) reveals that μ θ must predict 1 √ α t | | x t − β t √ 1 − ̄ α t ε | | given x t . Since x t is available as input to…"
+              }
+            ]
+          },
+          {
+            "text": "Simplified loss, Eq. (14): L_simple(θ) = E[ ‖ε − ε_θ(√ᾱ_t x_0 + √(1 − ᾱ_t) ε, t)‖² ], averaged over random steps t, images x_0 and noise ε. In words: the squared difference between the true noise and the predicted noise. It is the per-step term of the full bound (Eq. 12) with its weighting factor removed. The authors explain that this down-weights steps with small t, where very little noise needs removing, so the network can focus on harder denoising tasks at larger t.",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Table 1: CIFAR10 results. NLL measured in bits/dim. | Model IS FID NLL Test (Train) | Conditional | EBM [11] 8.30 37.9 JEM [17] 8.76 38.4 BigGAN [3] 9.22 14.73 StyleGAN2 + ADA (v1) [29] 10.06 2.67 | Unconditional | Objective IS FID | ̃ μ prediction (baseline) | ε prediction…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Algorithm 1 Training | ∇ θ | 6: until converged | Algorithm 2 Sampling | 4: x t − 1 = 1 √ α t | | | + σ t z 5: end for 6: return x 0 | Equation (10) reveals that μ θ must predict 1 √ α t | | x t − β t √ 1 − ̄ α t ε | | given x t . Since x t is available as input to…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "training. However, we found it beneficial to sample quality (and simpler to implement) to train on the following variant of the variational bound:"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "1 and edge effects. The t > 1 cases correspond to an unweighted version of Eq. (12), analogous to the loss weighting used by the NCSN denoising score matching model [ 55 ]. ( L T does not appear because the forward process variances β t are fixed.) Algorithm 1 displays the…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "Since our simplified objective (14) discards the weighting in Eq. (12), it is a weighted variational bound that emphasizes different aspects of reconstruction compared to the standard variational bound [ 18 , 22 ]. In particular, our diffusion process setup in Section 4…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "All experiments use T = 1000 steps, with noise variances increasing linearly from β_1 = 10^−4 to β_T = 0.02.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "We set T = 1000 for all experiments so that the number of neural network evaluations needed during sampling matches previous work [ 53 , 55 ]. We set the forward process variances to constants increasing linearly from β 1 = 10 − 4 to β T = 0.02 . These constants were chosen…"
+              }
+            ]
+          },
+          {
+            "text": "On unconditional CIFAR10 (unconditional means the model is not given class labels), the model trained with L_simple gets an Inception score of 9.46 ± 0.11 and an FID score of 3.17. Both measure sample quality; for FID, lower is better. The authors state this FID is better than most models in the literature, including class conditional ones. In Table 1, the unconditional StyleGAN2 + ADA (v1) has FID 3.26 and NCSN has 25.32. The FID is computed against the training set, as is standard; against the test set it is 5.24.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We present high quality image synthesis results using diffusion probabilistic models, a class of latent variable models inspired by considerations from nonequilibrium thermodynamics. Our best results are obtained by training on a weighted variational bound designed according…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "Diffusion (original) [53] ≤ 5.40 Gated PixelCNN [59] 4.60 65.93 3.03 (2.90) Sparse Transformer [7] 2.80 PixelIQN [43] 5.29 49.46 EBM [11] 6.78 38.2 NCSNv2 [56] 31.75 NCSN [55] 8.87 ± 0.12 25.32 SNGAN [39] 8.22 ± 0.05 21.7 SNGAN-DDLS [4] 9.09 ± 0.10 15.42 StyleGAN2 + ADA (v1)…"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "Table 1 shows Inception scores, FID scores, and negative log likelihoods (lossless codelengths) on CIFAR10. With our FID score of 3.17, our unconditional model achieves better sample quality than most models in the literature, including class conditional models. Our FID score…"
+              }
+            ]
+          },
+          {
+            "text": "On 256 × 256 LSUN, the FID is 7.89 for Church and 4.90 for Bedroom, and the authors describe sample quality as similar to ProgressiveGAN. CelebA-HQ 256 × 256 samples are also shown.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Figure 3: LSUN Church samples. FID= 7.89 | Figure 4: LSUN Bedroom samples. FID= 4.90 | Algorithm 3 Sending x 0 | Algorithm 4 Receiving | 4.2 Reverse process parameterization and training objective ablation | 4.3 Progressive coding"
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We present high quality image synthesis results using diffusion probabilistic models, a class of latent variable models inspired by considerations from nonequilibrium thermodynamics. Our best results are obtained by training on a weighted variational bound designed according…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "We find that training our models on the true variational bound yields better codelengths than training on the simplified objective, as expected, but the latter yields the best sample quality. See Fig. 1 for CIFAR10 and CelebA-HQ 256 × 256 samples, Fig. 3 and Fig. 4 for LSUN…"
+              }
+            ]
+          },
+          {
+            "text": "An ablation (a test that changes one design choice at a time) compares what the network predicts and which loss is used. Predicting the mean with the true variational bound and fixed variance gives FID 13.22; predicting noise with the same bound gives 13.51, approximately as good. Predicting noise with L_simple gives 3.17. Learning the variances instead of fixing them gave FID 23.69 for mean prediction and was unstable to train for noise prediction.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "Table 2: Unconditional CIFAR10 reverse process parameterization and training objective ablation. Blank entries were unstable to train and generated poor samples with out-ofrange scores."
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "L , learned diagonal Σ 7.28 ± 0.10 23.69 L , fixed isotropic Σ 8.06 ± 0.09 13.22 ∥ ̃ μ − ̃ μ θ ∥ 2 – –"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "L , learned diagonal Σ – – L , fixed isotropic Σ 7.67 ± 0.13 13.51 ∥ ̃ ε − ε θ ∥ 2 ( L simple ) 9.46 ± 0.11 3.17"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "In Table 2, we show the sample quality effects of reverse process parameterizations and training objectives (Section 3.2). We find that the baseline option of predicting ̃ μ works well only when trained on the true variational bound instead of unweighted mean squared error, a…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also view the model as a compressor. Their best CIFAR10 model has a rate of 1.78 bits/dim and a distortion of 1.97 bits/dim, and they conclude that more than half of the lossless codelength describes imperceptible distortions. When they watch generation in progress, large scale image features appear first and details appear last.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Since our samples are nonetheless of high quality, we conclude that diffusion models have an inductive bias that makes them excellent lossy compressors. Treating the variational bound terms L 1 + · · · + L T as rate and L 0 as distortion, our CIFAR10 model with the highest…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "Progressive generation We also run a progressive unconditional generation process given by progressive decompression from random bits. In other words, we predict the result of the reverse process, ˆ x 0 , while sampling from the reverse process using Algorithm 2. Figures 6…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The models do not have competitive log likelihoods compared to other likelihood-based models. Log likelihood reflects how much probability a model gives to real data, reported here as bits per dimension. The L_simple model's test value is ≤ 3.75 and the model trained on the true bound gets ≤ 3.70. Training on the true variational bound gives better codelengths, while the simplified objective gives the best sample quality, so the best numbers on the two measures come from different objectives.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Despite their sample quality, our models do not have competitive log likelihoods compared to other likelihood-based models (our models do, however, have log likelihoods better than the large estimates annealed importance sampling has been reported to produce for energy based…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 5,
+                "quote": "Diffusion (original) [53] ≤ 5.40 Gated PixelCNN [59] 4.60 65.93 3.03 (2.90) Sparse Transformer [7] 2.80 PixelIQN [43] 5.29 49.46 EBM [11] 6.78 38.2 NCSNv2 [56] 31.75 NCSN [55] 8.87 ± 0.12 25.32 SNGAN [39] 8.22 ± 0.05 21.7 SNGAN-DDLS [4] 9.09 ± 0.10 15.42 StyleGAN2 + ADA (v1)…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "We find that training our models on the true variational bound yields better codelengths than training on the simplified objective, as expected, but the latter yields the best sample quality. See Fig. 1 for CIFAR10 and CelebA-HQ 256 × 256 samples, Fig. 3 and Fig. 4 for LSUN…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Table 1 also shows the codelengths of our CIFAR10 models. The gap between train and test is at most 0.03 bits per dimension, which is comparable to the gaps reported with other likelihood-based models and indicates that our diffusion model is not overfitting (see Appendix D…"
+              }
+            ]
+          },
+          {
+            "text": "Sampling in this setup uses T = 1000 neural network evaluations, a number chosen to match previous work. The paper does not present this as a weakness, but notes that Gaussian diffusions can be made shorter for fast sampling or longer for model expressiveness.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "We set T = 1000 for all experiments so that the number of neural network evaluations needed during sampling matches previous work [ 53 , 55 ]. We set the forward process variances to constants increasing linearly from β 1 = 10 − 4 to β T = 0.02 . These constants were chosen…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "We can therefore interpret the Gaussian diffusion model (2) as a kind of autoregressive model with a generalized bit ordering that cannot be expressed by reordering data coordinates. Prior work has shown that such reorderings introduce inductive biases that have an impact on…"
+              }
+            ]
+          },
+          {
+            "text": "Learning the reverse variances made training unstable. In the interpolation experiment, attributes like pose and hairstyle vary smoothly but eyewear does not. The authors also list risks shared with other generative models: fake images and videos, and reinforcing biases present in training datasets.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "In Table 2, we show the sample quality effects of reverse process parameterizations and training objectives (Section 3.2). We find that the baseline option of predicting ̃ μ works well only when trained on the true variational bound instead of unweighted mean squared error, a…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "t remain the same. Fig. 8 (right) shows interpolations and reconstructions of original CelebA-HQ 256 × 256 images ( t = 500 ). The reverse process produces high-quality reconstructions, and plausible interpolations that smoothly vary attributes such as pose, skin tone,…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "Broader Impact",
+                "page": 9,
+                "quote": "Unfortunately, there are numerous well-known malicious uses of generative models. Sample generation techniques can be employed to produce fake images and videos of high profile figures for political purposes. While fake images were manually created long before software tools…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper names a few directions itself. The final decoding step could use a more powerful decoder such as a conditional autoregressive model, which is left to future work. The authors look forward to investigating diffusion models in other data modalities and as components in other types of generative models and machine learning systems.",
+            "sources": [
+              {
+                "paraId": "p4-11",
+                "section": "3 Diffusion models and denoising autoencoders",
+                "page": 4,
+                "quote": "where D is the data dimensionality and the i superscript indicates extraction of one coordinate. (It would be straightforward to instead incorporate a more powerful decoder like a conditional autoregressive model, but we leave that to future work.) Similar to the discretized…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "6 Conclusion",
+                "page": 9,
+                "quote": "We have presented high quality image samples using diffusion models, and we have found connections among diffusion models and variational inference for training Markov chains, denoising score matching and annealed Langevin dynamics (and energy-based models by extension),…"
+              }
+            ]
+          },
+          {
+            "text": "They also suggest the link to score matching could have implications for energy-based models, and that the progressive decoding view may lead to more general designs for subscale orderings or sampling strategies in autoregressive models. The broader impact section mentions possible uses in data compression, representation learning on unlabeled data, and creative work in art, photography and music.",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "5 Related Work",
+                "page": 8,
+                "quote": "By the known connection between score matching and energy-based modeling, our work could have implications for other recent work on energy-based models [ 67 – 69 , 12 , 70 , 13 , 11 , 41 , 17 , 8 ]. Our rate-distortion curves are computed over time in one evaluation of the…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "Broader Impact",
+                "page": 9,
+                "quote": "On the other hand, diffusion models may be useful for data compression, which, as data becomes higher resolution and as global internet traffic increases, might be crucial to ensure accessibility of the internet to wide audiences. Our work might contribute to representation…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  subgraph Training\n    A[Pick training image x0] --> B[Pick random step t from 1 to T]\n    B --> C[Sample Gaussian noise]\n    C --> D[Mix image and noise to get xt in one shot]\n    D --> E[U-Net with time embedding predicts the noise]\n    E --> F[Squared error between true and predicted noise]\n    F --> G[Gradient descent update]\n  end\n  subgraph Sampling\n    H[Start from pure Gaussian noise xT] --> I[U-Net predicts noise in xt]\n    I --> J[Subtract scaled noise to get mean of previous step]\n    J --> K[Add small fresh noise if t is above 1]\n    K --> L{Reached t equal to 1}\n    L -- No --> I\n    L -- Yes --> M[Return image x0]\n  end\n  G -.-> I",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Gaussian (normal) distribution",
+        "explainer": "A bell-shaped probability distribution described by a mean (its centre) and a variance (how spread out it is). Gaussian noise means adding random numbers drawn from this distribution to every pixel."
+      },
+      {
+        "name": "Markov chain",
+        "explainer": "A sequence of random steps where the next state depends only on the current state, not on the full history. Here, each noisier or cleaner image depends only on the image one step before it."
+      },
+      {
+        "name": "Training a neural network with gradient descent",
+        "explainer": "You define a loss (a number that says how wrong the network is), compute how the loss changes with each weight, and nudge the weights in the direction that reduces the loss. Repeat over many random batches of data."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "diffusion-models",
+      "generative-models",
+      "image-generation",
+      "deep-learning",
+      "denoising"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement the paper's Algorithm 1 (training) and Algorithm 2 (sampling) with a small U-Net on a small image dataset such as MNIST or CIFAR10. Use a linear noise schedule, train the network to predict the added noise with the simple squared-error loss, then save the image at several steps during sampling to see large features appear before fine details."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
