@@ -160,7 +160,7 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
 
   return (
     <div className="fixed inset-0 mx-auto max-w-xl bg-bg text-fg [touch-action:pan-x_pan-y] sm:border-x sm:border-line">
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between px-4 py-3">
+      <header className="absolute inset-x-0 top-0 z-30 flex items-center justify-between border-b border-line bg-bg/90 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur-md">
         <span className="pointer-events-auto text-lg font-extrabold tracking-tight">Abstract</span>
         <nav className="pointer-events-auto flex items-center gap-2 text-sm">
           <span className="flex items-center gap-1 rounded-full bg-chip px-3 py-1.5 backdrop-blur" title="Daily streak · papers understood">
@@ -169,6 +169,9 @@ export function Feed({ initialPaperId }: { initialPaperId?: string }) {
           </span>
           <Link href="/library" className="rounded-full bg-chip px-3 py-1.5 backdrop-blur">
             Library {user.saved.length ? `(${user.saved.length})` : ""}
+          </Link>
+          <Link href="/guide" aria-label="How to use Abstract" className="flex h-8 w-8 items-center justify-center rounded-full bg-chip font-semibold backdrop-blur">
+            ?
           </Link>
           <ThemeToggle />
           <AccountButton />
