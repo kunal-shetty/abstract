@@ -11,30 +11,710 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1908.10084",
   "pageUrl": "https://arxiv.org/abs/1908.10084",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "BERT (Devlin et al., 2018) and RoBERTa (Liu et al., 2019) has set a new state-of-the-art performance on sentence-pair regression tasks like semantic textual similarity (STS). However, it requires that both sentences are fed into the network, which causes a massive computational overhead: Finding the most similar pair in a collection of 10,000 sentences requires about 50 million inference computations (~65 hours) with BERT. The construction of BERT makes it unsuitable for semantic similarity search as well as for unsupervised tasks like clustering. In this publication, we present Sentence-BERT (SBERT), a modification of the pretrained BERT network that use siamese and triplet network structures to derive semantically meaningful sentence embeddings that can be compared using cosine-similarity. This reduces the effort for finding the most similar pair from 65 hours with BERT / RoBERTa to about 5 seconds with SBERT, while maintaining the accuracy from BERT. We evaluate SBERT and SRoBERTa on common STS tasks and transfer learning tasks, where it outperforms other state-of-the-art sentence embeddings methods.",
   "content": {
-    "kind": "abstract",
-    "hook": "Compare the meaning of two sentences in milliseconds",
-    "whyItMatters": "Sentence-BERT embeddings power semantic search and most RAG systems.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp"
+    "kind": "story",
+    "hook": "From 65 hours to about 5 seconds: BERT that embeds sentences",
+    "whyItMatters": "It makes BERT-level sentence comparison fast enough for semantic search and clustering over thousands of sentences.",
+    "heroStat": {
+      "value": "65 hours → ~5 seconds",
+      "label": "Time to find the most similar pair among 10,000 sentences: BERT vs SBERT"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "BERT scores a sentence pair by reading both sentences together. Finding the most similar pair among 10,000 sentences needs about 50 million such runs, about 65 hours on a V100 GPU. That is too slow for search or clustering.",
+        "visual": {
+          "kind": "stat",
+          "value": "~65 hours",
+          "label": "BERT's time to find the most similar pair in 10,000 sentences"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "SBERT runs each sentence through BERT separately and turns it into one fixed-size vector, called a sentence embedding. Similar sentences get nearby vectors, so comparing two sentences becomes a cheap cosine-similarity calculation.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Embed every sentence once with SBERT",
+            "Store the fixed-size vectors",
+            "Compare any two vectors with cosine similarity",
+            "Similar sentences end up close in vector space"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Two copies of BERT with shared weights (a siamese network) each read one sentence. The output vectors are averaged (MEAN pooling) to give embeddings u and v. Fine-tuning on NLI data makes cosine similarity between them meaningful.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart TD\n  A[Sentence A] --> B[BERT]\n  C[Sentence B] --> D[BERT with same weights]\n  B --> E[Mean pooling gives u]\n  D --> F[Mean pooling gives v]\n  E --> G[Cosine similarity of u and v]\n  F --> G"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Across seven STS tasks, without any STS training data, SBERT-NLI-large averages 76.55, ahead of Universal Sentence Encoder at 71.22 and InferSent at 65.01. Plain averaged BERT embeddings score only 54.81, below averaged GloVe.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Spearman rank correlation ρ × 100, higher is better",
+          "data": [
+            {
+              "label": "Avg. BERT embeddings",
+              "value": 54.81,
+              "highlight": false
+            },
+            {
+              "label": "Avg. GloVe embeddings",
+              "value": 61.32,
+              "highlight": false
+            },
+            {
+              "label": "InferSent - Glove",
+              "value": 65.01,
+              "highlight": false
+            },
+            {
+              "label": "Universal Sentence Encoder",
+              "value": 71.22,
+              "highlight": false
+            },
+            {
+              "label": "SBERT-NLI-large",
+              "value": 76.55,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say SBERT opens BERT to tasks it could not handle before: large-scale semantic similarity comparison, clustering, and information retrieval via semantic search. They released their code as the sentence-transformers repository.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Large-scale semantic similarity comparison",
+            "Clustering of sentences",
+            "Information retrieval via semantic search",
+            "Code released: sentence-transformers"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "BERT is a pre-trained transformer network that set state-of-the-art results on many language tasks, including semantic textual similarity (STS), where a model must say how close in meaning two sentences are. For this, BERT works as a cross-encoder: both sentences are fed into the network together, separated by a special [SEP] token, and a simple regression function on top predicts the score.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "BERT set new state-of-the-art performance on various sentence classification and sentence-pair regression tasks. BERT uses a cross-encoder: Two sentences are passed to the transformer network and the target value is predicted. However, this setup is unsuitable for various…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Related Work",
+                "page": 2,
+                "quote": "BERT ( Devlin et al. , 2018 ) is a pre-trained transformer network ( Vaswani et al. , 2017 ), which set for various NLP tasks new state-of-the-art results, including question answering, sentence classification, and sentence-pair regression. The input for BERT for…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Related Work",
+                "page": 2,
+                "quote": "new state-of-the-art performance on the Semantic Textual Semilarity (STS) benchmark ( Cer et al. , 2017 ). RoBERTa ( Liu et al. , 2019 ) showed, that the performance of BERT can further improved by small adaptations to the pre-training process. We also tested XLNet ( Yang et…"
+              }
+            ]
+          },
+          {
+            "text": "The trouble is that a cross-encoder must run once for every pair. To find the most similar pair in a collection of 10 000 sentences, BERT needs 49 995 000 inference computations, which takes about 65 hours on a V100 GPU. In the same way, finding which of the over 40 million Quora questions is closest to a new question would take over 50 hours for a single query.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "BERT set new state-of-the-art performance on various sentence classification and sentence-pair regression tasks. BERT uses a cross-encoder: Two sentences are passed to the transformer network and the target value is predicted. However, this setup is unsuitable for various…"
+              }
+            ]
+          },
+          {
+            "text": "A common way around this is to give each sentence its own vector (a sentence embedding) so that sentences with similar meaning sit close together. People had started doing this with BERT by averaging its output layer or by taking the output of the first token, called [CLS]. The authors note that nobody had checked whether these vectors are actually useful, and they show that this practice gives rather bad embeddings, often worse than averaging GloVe word vectors.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "A common method to address clustering and semantic search is to map each sentence to a vector space such that semantically similar sentences are close. Researchers have started to input individual sentences into BERT and to derive fixedsize sentence embeddings. The most…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 Related Work",
+                "page": 2,
+                "quote": "A large disadvantage of the BERT network structure is that no independent sentence embeddings are computed, which makes it difficult to derive sentence embeddings from BERT. To bypass this limitations, researchers passed single sentences through BERT and then derive a fixed…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier sentence embedding methods such as InferSent (a siamese BiLSTM trained on NLI data) and Universal Sentence Encoder (a transformer trained with unsupervised learning plus SNLI) started training from random initialization. SBERT instead starts from pre-trained BERT or RoBERTa and only fine-tunes it, so it can be tuned in less than 20 minutes.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "2 Related Work",
+                "page": 2,
+                "quote": "Sentence embeddings are a well studied area with dozens of proposed methods. Skip-Thought ( Kiros et al. , 2015 ) trains an encoder-decoder architecture to predict the surrounding sentences. InferSent ( Conneau et al. , 2017 ) uses labeled data of the Stanford Natural…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Related Work",
+                "page": 3,
+                "quote": "Previous neural sentence embedding methods started the training from a random initialization. In this publication, we use the pre-trained BERT and RoBERTa network and only fine-tune it to yield useful sentence embeddings. This reduces significantly the needed training time:…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Sentence-BERT (SBERT) adds a pooling step on top of BERT or RoBERTa to turn the many output vectors (one per token) into one fixed-size sentence embedding. The paper tries three pooling strategies: taking the CLS token output, taking the mean of all output vectors (MEAN), and taking a max-over-time of the output vectors (MAX). MEAN is the default.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "SBERT adds a pooling operation to the output of BERT / RoBERTa to derive a fixed sized sentence embedding. We experiment with three pooling strategies: Using the output of the CLS -token, computing the mean of all output vectors ( MEAN - strategy), and computing a…"
+              }
+            ]
+          },
+          {
+            "text": "To make these embeddings meaningful, BERT is fine-tuned inside a siamese network. Siamese means two copies of the same network with tied (shared) weights: sentence A goes through one copy, sentence B through the other, giving embeddings u and v. A triplet network follows the same idea with three sentences. The weights are updated so that the resulting embeddings can be compared with cosine similarity.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "In order to fine-tune BERT / RoBERTa, we create siamese and triplet networks ( Schroff et al. , 2015 ) to update the weights such that the produced sentence embeddings are semantically meaningful and can be compared with cosine-similarity."
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Sentence A Sentence B | BERT BERT | u v | pooling pooling | (u, v, |u-v|) | Softmax classifier | Figure 1: SBERT architecture with classification objective function, e.g., for fine-tuning on SNLI dataset. The two BERT networks have tied weights (siamese network structure). |…"
+              }
+            ]
+          },
+          {
+            "text": "What sits on top of u and v during training depends on the available training data. The paper uses three objectives: a classification objective (for labelled pairs such as NLI), a regression objective (for pairs with similarity scores), and a triplet objective (for an anchor, a positive and a negative sentence).",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Sentence A Sentence B | BERT BERT | u v | pooling pooling | (u, v, |u-v|) | Softmax classifier | Figure 1: SBERT architecture with classification objective function, e.g., for fine-tuning on SNLI dataset. The two BERT networks have tied weights (siamese network structure). |…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "Classification Objective Function. We concatenate the sentence embeddings u and v with the element-wise difference | u − v | and multiply it with the trainable weight W t ∈ R 3 n × k :"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "Regression Objective Function. The cosinesimilarity between the two sentence embeddings u and v is computed (Figure 2 ). We use meansquared-error loss as the objective function."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "Triplet Objective Function. Given an anchor sentence a , a positive sentence p , and a negative sentence n , triplet loss tunes the network such that the distance between a and p is smaller than the distance between a and n . Mathematically, we minimize the following loss…"
+              }
+            ]
+          },
+          {
+            "text": "The main model is trained on SNLI, a collection of 570,000 sentence pairs labelled contradiction, entailment or neutral, combined with MultiNLI, which has 430,000 sentence pairs. It is fine-tuned with a 3-way softmax classifier for one epoch, using a batch size of 16, the Adam optimizer with learning rate 2e−5, and a linear learning-rate warm-up over 10% of the training data.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "We train SBERT on the combination of the SNLI ( Bowman et al. , 2015 ) and the Multi-Genre NLI"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 Model",
+                "page": 4,
+                "quote": "( Williams et al. , 2018 ) dataset. The SNLI is a collection of 570,000 sentence pairs annotated with the labels contradiction , eintailment , and neutral . MultiNLI contains 430,000 sentence pairs and covers a range of genres of spoken and written text. We fine-tune SBERT…"
+              }
+            ]
+          },
+          {
+            "text": "At inference time the classifier is dropped. Only u and v are used, and their cosine similarity is the similarity score. To compute embeddings faster, the authors also use smart batching: sentences of similar length are grouped together so that each mini-batch is padded only to its longest sentence.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "6 Ablation Study",
+                "page": 8,
+                "quote": "The most important component is the elementwise difference | u − v | . Note, that the concatenation mode is only relevant for training the softmax classifier. At inference, when predicting similarities for the STS benchmark dataset, only the sentence embeddings u and v are…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "7 Computational Efficiency",
+                "page": 8,
+                "quote": "For our comparison we use the sentences from the STS benchmark ( Cer et al. , 2017 ). We compute average GloVe embeddings using a simple for-loop with python dictionary lookups and NumPy. InferSent 4 is based on PyTorch. For Universal Sentence Encoder, we use the Tensor- Flow…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Sentence A Sentence B | BERT BERT | u v | pooling pooling | (u, v, |u-v|) | Softmax classifier | Figure 1: SBERT architecture with classification objective function, e.g., for fine-tuning on SNLI dataset. The two BERT networks have tied weights (siamese network structure). |…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Pair count: n · (n − 1) / 2. This is the number of distinct pairs you can make from n sentences. For n = 10 000 it gives 49 995 000, which is why a pair-by-pair model like BERT becomes so slow.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "BERT set new state-of-the-art performance on various sentence classification and sentence-pair regression tasks. BERT uses a cross-encoder: Two sentences are passed to the transformer network and the target value is predicted. However, this setup is unsuitable for various…"
+              }
+            ]
+          },
+          {
+            "text": "Classification objective: o = softmax(W_t(u, v, |u − v|)). Take the two sentence embeddings u and v, also compute their element-wise difference |u − v|, and join all three into one long vector. Multiply it by a trainable weight matrix W_t (of size 3n × k, where n is the embedding dimension and k the number of labels) and apply softmax to get label probabilities. Training minimises cross-entropy loss.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "Classification Objective Function. We concatenate the sentence embeddings u and v with the element-wise difference | u − v | and multiply it with the trainable weight W t ∈ R 3 n × k :"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "where n is the dimension of the sentence embeddings and k the number of labels. We optimize cross-entropy loss. This structure is depicted in Figure 1 ."
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Sentence A Sentence B | BERT BERT | u v | pooling pooling | (u, v, |u-v|) | Softmax classifier | Figure 1: SBERT architecture with classification objective function, e.g., for fine-tuning on SNLI dataset. The two BERT networks have tied weights (siamese network structure). |…"
+              }
+            ]
+          },
+          {
+            "text": "Regression objective: compute the cosine similarity between u and v and train with mean-squared-error loss, so the predicted similarity is pushed towards the gold score.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "Regression Objective Function. The cosinesimilarity between the two sentence embeddings u and v is computed (Figure 2 ). We use meansquared-error loss as the objective function."
+              }
+            ]
+          },
+          {
+            "text": "Triplet objective: max(||s_a − s_p|| − ||s_a − s_n|| + ε, 0). Here s_a, s_p and s_n are the embeddings of an anchor, a positive and a negative sentence. The loss becomes zero only when the positive is at least ε closer to the anchor than the negative is. The paper uses Euclidean distance and sets ε = 1.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "Triplet Objective Function. Given an anchor sentence a , a positive sentence p , and a negative sentence n , triplet loss tunes the network such that the distance between a and p is smaller than the distance between a and n . Mathematically, we minimize the following loss…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "3 Model",
+                "page": 3,
+                "quote": "with s x the sentence embedding for a / n / p , || · || a distance metric and margin ε . Margin ε ensures that s p is at least ε closer to s a than s n . As metric we use Euclidean distance and we set ε = 1 in our experiments."
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Sentence A Sentence B | BERT BERT | u v | pooling pooling | (u, v, |u-v|) | Softmax classifier | Figure 1: SBERT architecture with classification objective function, e.g., for fine-tuning on SNLI dataset. The two BERT networks have tied weights (siamese network structure). |…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Unsupervised STS: without any STS-specific training data, the models are tested on seven tasks (STS 2012-2016, the STS benchmark and SICK-Relatedness). The metric is Spearman's rank correlation between cosine similarity and the human labels, which checks whether the model orders pairs the way people do. Averaged BERT embeddings score 54.81 and the BERT CLS vector 29.19, both below averaged GloVe at 61.32. SBERT-NLI-base reaches 74.89 and SBERT-NLI-large 76.55, against 65.01 for InferSent and 71.22 for Universal Sentence Encoder. The paper reports this as an improvement of 11.7 points over InferSent and 5.5 points over Universal Sentence Encoder.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 Model",
+                "page": 4,
+                "quote": "Model STS12 STS13 STS14 STS15 STS16 STSb SICK-R Avg. Avg. GloVe embeddings 55.14 70.66 59.73 68.25 63.66 58.02 53.76 61.32 Avg. BERT embeddings 38.78 57.98 57.98 63.15 61.06 46.35 58.40 54.81 BERT CLS-vector 20.16 30.01 20.09 36.88 38.08 16.50 42.63 29.19 InferSent - Glove…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Model",
+                "page": 4,
+                "quote": "Table 1: Spearman rank correlation ρ between the cosine similarity of sentence representations and the gold labels for various Textual Similarity (STS) tasks. Performance is reported by convention as ρ × 100 . STS12-STS16: SemEval 2012-2016, STSb: STSbenchmark, SICK-R: SICK…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 4,
+                "quote": "We evaluate the performance of SBERT for STS without using any STS specific training data. We use the STS tasks 2012 - 2016 ( Agirre et al. , 2012 , 2013 , 2014 , 2015 , 2016 ), the STS benchmark ( Cer et al. , 2017 ), and the SICK-Relatedness dataset ( Marelli et al. , 2014…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 4,
+                "quote": "STS. Instead, we compute the Spearman’s rank correlation between the cosine-similarity of the sentence embeddings and the gold labels. The setup for the other sentence embedding methods is equivalent, the similarity is computed by cosinesimilarity. The results are depicted in…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 4,
+                "quote": "The results shows that directly using the output of BERT leads to rather poor performances. Averaging the BERT embeddings achieves an average correlation of only 54.81, and using the CLS - token output only achieves an average correlation of 29.19. Both are worse than…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We fine-tune SBERT on NLI data, which creates sentence embeddings that significantly outperform other state-of-the-art sentence embedding methods like InferSent ( Conneau et al. , 2017 ) and Universal Sentence Encoder ( Cer et al. , 2018 ). On seven Semantic Textual…"
+              }
+            ]
+          },
+          {
+            "text": "Supervised STS: on the STS benchmark (8,628 sentence pairs), SBERT is fine-tuned with the regression objective. Trained only on STSb, SBERT-STSb-base scores 84.67 ± 0.19 and the cross-encoder BERT-STSb-base 84.30 ± 0.76. Training first on NLI and then on STSb gives SBERT a slight improvement of 1-2 points.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 4,
+                "quote": "The STS benchmark (STSb) ( Cer et al. , 2017 ) provides is a popular dataset to evaluate supervised STS systems. The data includes 8,628 sentence pairs from the three categories captions , news , and forums . It is divided into train (5,749), dev (1,500) and test (1,379).…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "Model Spearman Not trained for STS Avg. GloVe embeddings 58.02 Avg. BERT embeddings 46.35 InferSent - GloVe 68.03 Universal Sentence Encoder 74.92 SBERT-NLI-base 77.03 SBERT-NLI-large 79.23 Trained on STS benchmark dataset BERT-STSb-base 84.30 ± 0.76 SBERT-STSb-base 84.67 ±…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "We use the training set to fine-tune SBERT using the regression objective function. At prediction time, we compute the cosine-similarity between the sentence embeddings. All systems are trained with 10 random seeds to counter variances ( Reimers and Gurevych , 2018 )."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "The results are depicted in Table 2 . We experimented with two setups: Only training on STSb, and first training on NLI, then training on STSb. We observe that the later strategy leads to a slight improvement of 1-2 points. This two-step approach had an especially large…"
+              }
+            ]
+          },
+          {
+            "text": "Other datasets: on the Argument Facet Similarity (AFS) corpus with 10-fold cross-validation, SBERT is nearly on par with BERT (Spearman 74.13 for SBERT-AFS-base versus 74.84 for BERT-AFS-base). On the Wikipedia section triplets dataset, trained with the triplet objective, SBERT-WikiSec-base reaches an accuracy of 0.8042, compared with 0.74 for the BiLSTM approach of Dor et al.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "We evaluate SBERT on the Argument Facet Similarity (AFS) corpus by Misra et al. ( 2016 ). The AFS corpus annotated 6,000 sentential argument pairs from social media dialogs on three controversial topics: gun control , gay marriage , and death penalty . The data was annotated…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "Unsupervised methods like tf-idf, average GloVe embeddings or InferSent perform rather badly on this dataset with low scores. Training SBERT in the 10-fold cross-validation setup gives a performance that is nearly on-par with BERT."
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 6,
+                "quote": "Model r ρ Unsupervised methods tf-idf 46.77 42.95 Avg. GloVe embeddings 32.40 34.00 InferSent - GloVe 27.08 26.63 10-fold Cross-Validation SVR ( Misra et al. , 2016 ) 63.33 - BERT-AFS-base 77.20 74.84 SBERT-AFS-base 76.57 74.13 BERT-AFS-large 78.68 76.38 SBERT-AFS-large 77.85…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 6,
+                "quote": "We use the dataset from Dor et al. We use the Triplet Objective, train SBERT for one epoch on the about 1.8 Million training triplets and evaluate it on the 222,957 test triplets. Test triplets are from a distinct set of Wikipedia articles. As evaluation metric, we use…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 6,
+                "quote": "Results are presented in Table 4 . Dor et al. finetuned a BiLSTM architecture with triplet loss to derive sentence embeddings for this dataset. As the table shows, SBERT clearly outperforms the BiLSTM approach by Dor et al."
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Model Accuracy mean-vectors 0.65 skip-thoughts-CS 0.62 Dor et al. 0.74 SBERT-WikiSec-base 0.8042 SBERT-WikiSec-large 0.8078 SRoBERTa-WikiSec-base 0.7945 SRoBERTa-WikiSec-large 0.7973 | We compare the SBERT sentence embeddings to other sentence embeddings methods on the…"
+              }
+            ]
+          },
+          {
+            "text": "SentEval: here the embeddings are used as features for a logistic regression classifier on seven classification tasks. SBERT achieves the best performance in 5 out of 7 tasks. SBERT-NLI-large averages 87.69, against 85.59 for InferSent and 85.10 for Universal Sentence Encoder, with large gains on the sentiment tasks MR, CR and SST.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "5 Evaluation - SentEval",
+                "page": 6,
+                "quote": "SentEval ( Conneau and Kiela , 2018 ) is a popular toolkit to evaluate the quality of sentence embeddings. Sentence embeddings are used as features for a logistic regression classifier. The logistic regression classifier is trained on various tasks in a 10-fold…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5 Evaluation - SentEval",
+                "page": 7,
+                "quote": "Model MR CR SUBJ MPQA SST TREC MRPC Avg. Avg. GloVe embeddings 77.25 78.30 91.17 87.85 80.18 83.0 72.87 81.52 Avg. fast-text embeddings 77.96 79.23 91.68 87.81 82.15 83.6 74.49 82.42 Avg. BERT embeddings 78.66 86.25 94.37 88.66 84.40 92.8 69.45 84.94 BERT CLS-vector 78.68…"
+              },
+              {
+                "paraId": "p6-11",
+                "section": "5 Evaluation - SentEval",
+                "page": 6,
+                "quote": "The results can be found in Table 5 . SBERT is able to achieve the best performance in 5 out of 7 tasks. The average performance increases by about 2 percentage points compared to InferSent as well as the Universal Sentence Encoder. Even though transfer learning is not the…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5 Evaluation - SentEval",
+                "page": 7,
+                "quote": "It appears that the sentence embeddings from SBERT capture well sentiment information: We observe large improvements for all sentiment tasks (MR, CR, and SST) from SentEval in comparison to InferSent and Universal Sentence Encoder."
+              }
+            ]
+          },
+          {
+            "text": "Ablation: with the classification objective on NLI data, pooling has a rather minor impact (MEAN 80.78, MAX 79.07, CLS 79.80), while the way u and v are combined matters much more. Using only (u, v) gives 66.04, while (u, v, |u − v|) gives 80.78; adding the element-wise product u ∗ v lowered it to 80.44. With the regression objective, MAX pooling performs significantly worse (69.92 versus 87.44 for MEAN).",
+            "sources": [
+              {
+                "paraId": "p7-10",
+                "section": "6 Ablation Study",
+                "page": 7,
+                "quote": "NLI STSb Pooling Strategy MEAN 80.78 87.44 MAX 79.07 69.92 CLS 79.80 86.62 Concatenation ( u, v ) 66.04 - ( | u − v | ) 69.78 - ( u ∗ v ) 70.54 - ( | u − v | , u ∗ v ) 78.37 - ( u, v, u ∗ v ) 77.44 - ( u, v, | u − v | ) 80.78 - ( u, v, | u − v | , u ∗ v ) 80.44 -"
+              },
+              {
+                "paraId": "p7-11",
+                "section": "6 Ablation Study",
+                "page": 7,
+                "quote": "Table 6: SBERT trained on NLI data with the classification objective function, on the STS benchmark (STSb) with the regression objective function. Configurations are evaluated on the development set of the STSb using cosine-similarity and Spearman’s rank correlation. For the…"
+              },
+              {
+                "paraId": "p7-12",
+                "section": "6 Ablation Study",
+                "page": 7,
+                "quote": "When trained with the classification objective function on NLI data, the pooling strategy has a rather minor impact. The impact of the concatenation mode is much larger. InferSent ( Conneau"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 Ablation Study",
+                "page": 8,
+                "quote": "et al. , 2017 ) and Universal Sentence Encoder ( Cer et al. , 2018 ) both use ( u, v, | u − v | , u ∗ v ) as input for a softmax classifier. However, in our architecture, adding the element-wise u ∗ v decreased the performance."
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6 Ablation Study",
+                "page": 8,
+                "quote": "The most important component is the elementwise difference | u − v | . Note, that the concatenation mode is only relevant for training the softmax classifier. At inference, when predicting similarities for the STS benchmark dataset, only the sentence embeddings u and v are…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "6 Ablation Study",
+                "page": 8,
+                "quote": "When trained with the regression objective function, we observe that the pooling strategy has a large impact. There, the MAX strategy perform significantly worse than MEAN or CLS -token strategy. This is in contrast to ( Conneau et al. , 2017 ), who found it beneficial for…"
+              }
+            ]
+          },
+          {
+            "text": "Speed: on a GPU, SBERT-base with smart batching computes 2042 sentences per second, against 1876 for InferSent and 1318 for Universal Sentence Encoder. With embeddings, the 10,000-sentence search takes about 5 seconds for the embeddings and about 0.01 seconds for the cosine similarities.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "7 Computational Efficiency",
+                "page": 8,
+                "quote": "Model CPU GPU Avg. GloVe embeddings 6469 - InferSent 137 1876 Universal Sentence Encoder 67 1318 SBERT-base 44 1378 SBERT-base - smart batching 83 2042"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "7 Computational Efficiency",
+                "page": 8,
+                "quote": "On CPU, InferSent is about 65% faster than SBERT. This is due to the much simpler network architecture. InferSent uses a single Bi- LSTM layer, while BERT uses 12 stacked transformer layers. However, an advantage of transformer networks is the computational efficiency on…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Performances were measured on a server with Intel i7-5820K CPU @ 3.30GHz, Nvidia Tesla | 4 https://github.com/facebookresearch/ InferSent | 5 https://tfhub.dev/google/ universal-sentence-encoder-large/3 | V100 GPU, CUDA 9.2 and cuDNN. The results are depicted in Table 7 . |…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "most similar sentence pair in a collection of 10,000 sentences is reduced from 65 hours with BERT to the computation of 10,000 sentence embeddings (~5 seconds with SBERT) and computing cosinesimilarity (~0.01 seconds). By using optimized index structures, finding the most…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "SBERT does not win everywhere. On SICK-R it scores below Universal Sentence Encoder, and on the TREC question-type task it is significantly worse. The authors suggest this is because Universal Sentence Encoder was trained on more suitable data, such as news, discussion forums and question-answering data, while SBERT saw only Wikipedia (via BERT) and NLI data.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 4,
+                "quote": "Using the described siamese network structure and fine-tuning mechanism substantially improves the correlation, outperforming both InferSent and Universal Sentence Encoder substantially. The only dataset where SBERT performs worse than Universal Sentence Encoder is SICK-R.…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5 Evaluation - SentEval",
+                "page": 7,
+                "quote": "The only dataset where SBERT is significantly worse than Universal Sentence Encoder is the TREC dataset. Universal Sentence Encoder was pre-trained on question-answering data, which appears to be beneficial for the question-type classification task of the TREC dataset."
+              }
+            ]
+          },
+          {
+            "text": "The cross-encoder BERT can still be more accurate when it is affordable. With NLI plus STSb training, BERT-NLI-STSb-base scores 88.33 ± 0.19 against 85.35 ± 0.17 for SBERT-NLI-STSb-base. In the cross-topic AFS setup, where the test topic is unseen, SBERT drops by about 7 points Spearman correlation compared with BERT, because it must map each sentence to a vector on its own instead of comparing the two sentences directly with attention.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "Model Spearman Not trained for STS Avg. GloVe embeddings 58.02 Avg. BERT embeddings 46.35 InferSent - GloVe 68.03 Universal Sentence Encoder 74.92 SBERT-NLI-base 77.03 SBERT-NLI-large 79.23 Trained on STS benchmark dataset BERT-STSb-base 84.30 ± 0.76 SBERT-STSb-base 84.67 ±…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "However, in the cross-topic evaluation, we observe a performance drop of SBERT by about 7 points Spearman correlation. To be considered similar, arguments should address the same claims and provide the same reasoning. BERT is able to use attention to compare directly both…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 6,
+                "quote": "Model r ρ Unsupervised methods tf-idf 46.77 42.95 Avg. GloVe embeddings 32.40 34.00 InferSent - GloVe 27.08 26.63 10-fold Cross-Validation SVR ( Misra et al. , 2016 ) 63.33 - BERT-AFS-base 77.20 74.84 SBERT-AFS-base 76.57 74.13 BERT-AFS-large 78.68 76.38 SBERT-AFS-large 77.85…"
+              }
+            ]
+          },
+          {
+            "text": "On CPU, InferSent is about 65% faster than SBERT because it uses a single BiLSTM layer while BERT uses 12 stacked transformer layers. The authors also state that SBERT embeddings are not meant for transfer learning to other tasks; for that they consider ordinary BERT fine-tuning more suitable. Replacing BERT with RoBERTa did not yield a significant improvement.",
+            "sources": [
+              {
+                "paraId": "p8-7",
+                "section": "7 Computational Efficiency",
+                "page": 8,
+                "quote": "On CPU, InferSent is about 65% faster than SBERT. This is due to the much simpler network architecture. InferSent uses a single Bi- LSTM layer, while BERT uses 12 stacked transformer layers. However, an advantage of transformer networks is the computational efficiency on…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5 Evaluation - SentEval",
+                "page": 6,
+                "quote": "The purpose of SBERT sentence embeddings are not to be used for transfer learning for other tasks. Here, we think fine-tuning BERT as described by Devlin et al. ( 2018 ) for new tasks is the more suitable method, as it updates all layers of the BERT network. However, SentEval…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "8 Conclusion",
+                "page": 8,
+                "quote": "To overcome this shortcoming, we presented Sentence-BERT (SBERT). SBERT fine-tunes BERT in a siamese / triplet network architecture. We evaluated the quality on various common benchmarks, where it could achieve a significant improvement over state-of-the-art sentence…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate future-work section, but it points to a few open directions. For argument similarity on unseen topics, the authors say the task appears to require more than just two topics of training data for SBERT to work on par with BERT. They also note that optimized index structures (citing Johnson et al.) can reduce the Quora search from 50 hours to a few milliseconds once embeddings exist.",
+            "sources": [
+              {
+                "paraId": "p5-10",
+                "section": "4 Evaluation - Semantic Textual Similarity",
+                "page": 5,
+                "quote": "However, in the cross-topic evaluation, we observe a performance drop of SBERT by about 7 points Spearman correlation. To be considered similar, arguments should address the same claims and provide the same reasoning. BERT is able to use attention to compare directly both…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "most similar sentence pair in a collection of 10,000 sentences is reduced from 65 hours with BERT to the computation of 10,000 sentence embeddings (~5 seconds with SBERT) and computing cosinesimilarity (~0.01 seconds). By using optimized index structures, finding the most…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also mentions a related line of work, poly-encoders by Humeau et al., which tackles the same cross-encoder overhead but, according to the authors, has a non-symmetric score function and too much overhead for clustering. The SBERT code is made available in the sentence-transformers repository so that others can build on it.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 Related Work",
+                "page": 2,
+                "quote": "Humeau et al. ( 2019 ) addresses the run-time overhead of the cross-encoder from BERT and present a method (poly-encoders) to compute a score between m context vectors and pre-"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 Related Work",
+                "page": 3,
+                "quote": "computed candidate embeddings using attention. This idea works for finding the highest scoring sentence in a larger collection. However, polyencoders have the drawback that the score function is not symmetric and the computational overhead is too large for use-cases like…"
+              },
+              {
+                "paraId": "t1",
+                "section": "Tables, captions and short text (page 1)",
+                "page": 1,
+                "quote": "Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks | Nils Reimers and Iryna Gurevych Ubiquitous Knowledge Processing Lab (UKP-TUDA) Department of Computer Science, Technische Universit ̈at Darmstadt | www.ukp.tu-darmstadt.de | 1 Code available:…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Sentence A] --> B[BERT or RoBERTa]\n  C[Sentence B] --> D[BERT or RoBERTa with tied weights]\n  B --> E[Pooling, MEAN by default]\n  D --> F[Pooling, MEAN by default]\n  E --> G[Embedding u]\n  F --> H[Embedding v]\n  G --> I[Concatenate u, v and absolute difference]\n  H --> I\n  I --> J[Softmax classifier for training on NLI]\n  G --> K[Cosine similarity of u and v]\n  H --> K\n  K --> L[Similarity score from -1 to 1]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "BERT and fine-tuning",
+        "explainer": "BERT is a transformer model pre-trained on large amounts of text. It outputs one vector per input token. Fine-tuning means continuing to train this pre-trained model for a short time on a smaller labelled dataset so that it adapts to a specific task."
+      },
+      {
+        "name": "Embeddings",
+        "explainer": "An embedding is a list of numbers (a vector) that represents a word or sentence. The aim is that items with similar meaning get vectors that are close together, so a computer can compare meaning by comparing numbers."
+      },
+      {
+        "name": "Cosine similarity",
+        "explainer": "Cosine similarity measures the angle between two vectors. It ranges from -1 to 1: values near 1 mean the vectors point in almost the same direction, which is read as the two items being similar. It is very cheap to compute."
+      }
+    ],
+    "tags": [
+      "nlp",
+      "sentence-embeddings",
+      "bert",
+      "semantic-search",
+      "siamese-networks"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a duplicate-question finder for your college doubt forum or a FAQ page. Embed every existing question once using the paper's sentence-transformers code, store the vectors, and for each new question return the five closest ones by cosine similarity. As a baseline, do the same with averaged GloVe word vectors and compare which method ranks true duplicates higher on a small set you label by hand."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
