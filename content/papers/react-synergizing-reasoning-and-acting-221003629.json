@@ -18,32 +18,569 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2210.03629",
   "pageUrl": "https://arxiv.org/abs/2210.03629",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "While large language models (LLMs) have demonstrated impressive capabilities across tasks in language understanding and interactive decision making, their abilities for reasoning (e.g. chain-of-thought prompting) and acting (e.g. action plan generation) have primarily been studied as separate topics. In this paper, we explore the use of LLMs to generate both reasoning traces and task-specific actions in an interleaved manner, allowing for greater synergy between the two: reasoning traces help the model induce, track, and update action plans as well as handle exceptions, while actions allow it to interface with external sources, such as knowledge bases or environments, to gather additional information. We apply our approach, named ReAct, to a diverse set of language and decision making tasks and demonstrate its effectiveness over state-of-the-art baselines, as well as improved human interpretability and trustworthiness over methods without reasoning or acting components. Concretely, on question answering (HotpotQA) and fact verification (Fever), ReAct overcomes issues of hallucination and error propagation prevalent in chain-of-thought reasoning by interacting with a simple Wikipedia API, and generates human-like task-solving trajectories that are more interpretable than baselines without reasoning traces. On two interactive decision making benchmarks (ALFWorld and WebShop), ReAct outperforms imitation and reinforcement learning methods by an absolute success rate of 34% and 10% respectively, while being prompted with only one or two in-context examples. Project site with code: https://react-lm.github.io",
   "content": {
-    "kind": "abstract",
-    "hook": "Give a language model tools and let it think out loud",
-    "whyItMatters": "ReAct is the pattern behind most AI agents that search, calculate and act.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Think, act, observe: how ReAct lets LLMs look things up",
+    "whyItMatters": "Letting a language model reason and use tools together makes its answers more grounded and easier to inspect.",
+    "heroStat": {
+      "value": "34%",
+      "label": "absolute success-rate gain over imitation and reinforcement learning methods on ALFWorld"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Chain-of-thought reasoning relies only on what the model already knows, so it can hallucinate facts. Action-only agents can search or act, but do not reason about goals. The two abilities had mostly been studied separately.",
+        "visual": {
+          "kind": "stat",
+          "value": "56%",
+          "label": "of the chain-of-thought failures studied on HotpotQA were hallucinated reasoning or facts"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "ReAct lets the model write a thought, take an action, and read the observation, in a loop. Thoughts plan and track progress; actions fetch information from outside sources such as Wikipedia.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Thought: reason about what to do next",
+            "Action: query the environment",
+            "Observation: read what came back",
+            "Repeat until the finish action"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A frozen PaLM-540B model sees a few human-written example trajectories. For questions, it alternates thoughts with three Wikipedia actions: search, lookup and finish. Each observation is added to the context for the next step.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart TD\n  A[Question plus few-shot examples] --> B[Frozen LLM]\n  B --> C[Thought]\n  C --> D[Action]\n  D --> E[Wikipedia search or lookup]\n  E --> F[Observation]\n  F --> B\n  D --> G[Finish with answer]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On ALFWorld, the best ReAct trial reached 71% success, against 45% for action-only prompting and 37% for the BUTLER imitation learning agent. On WebShop, ReAct reached a 40.0 success rate versus 30.1 for Act.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% success rate (higher is better)",
+          "data": [
+            {
+              "label": "ReAct (best of 6)",
+              "value": 71,
+              "highlight": true
+            },
+            {
+              "label": "ReAct-IM (best of 6)",
+              "value": 53,
+              "highlight": false
+            },
+            {
+              "label": "Act (best of 6)",
+              "value": 45,
+              "highlight": false
+            },
+            {
+              "label": "BUTLER (best of 8)",
+              "value": 37,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say reasoning traces make the model easier to inspect and correct, even by editing a thought. They suggest more human-written finetuning data, multi-task training and reinforcement learning as next steps, and warn about risky actions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Finetune with more human-written data",
+            "Scale up with multi-task training",
+            "Combine with reinforcement learning",
+            "Study human thought editing further"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models (LLMs) can be prompted to write out step-by-step reasoning before giving an answer. This is called chain-of-thought (CoT) prompting. The paper describes CoT as a \"static black box\": the model uses only its own internal representations and is not grounded in the external world. This can lead to fact hallucination (the model states made-up facts) and error propagation, where one wrong step spoils the steps after it.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "answers from questions in arithmetic, commonsense, and symbolic reasoning tasks (Wei et al., 2022). However, this “chain-of-thought” reasoning is a static black box, in that the model uses its own internal representations to generate thoughts and is not grounded in the…"
+              }
+            ]
+          },
+          {
+            "text": "A separate line of work used pre-trained language models to plan and act in interactive environments. According to the authors, these systems mostly predict actions and do not use the language model to reason abstractly about high-level goals or to keep a working memory. Nobody had studied how reasoning and acting could be combined for general task solving, or whether the combination helps compared with either one alone.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "answers from questions in arithmetic, commonsense, and symbolic reasoning tasks (Wei et al., 2022). However, this “chain-of-thought” reasoning is a static black box, in that the model uses its own internal representations to generate thoughts and is not grounded in the…"
+              }
+            ]
+          },
+          {
+            "text": "The inspiration comes from how people work. The paper gives a cooking example: between two actions we talk to ourselves to track progress, to adjust the plan when something is missing, and to realise when we need to look something up. We also act, such as opening a cookbook, to support our reasoning.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "A unique feature of human intelligence is the ability to seamlessly combine task-oriented actions with verbal reasoning (or inner speech, Alderson-Day & Fernyhough, 2015), which has been theorized to play an important role in human cognition for enabling self-regulation or…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "ReAct prompts an LLM to produce verbal reasoning traces and task actions in an interleaved way. Reasoning helps the model create, maintain and adjust plans (the paper calls this \"reason to act\"). Actions let it interact with an external environment such as Wikipedia and bring new information into its reasoning (\"act to reason\").",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "In this work, we present ReAct , a general paradigm to combine reasoning and acting with language models for solving diverse language reasoning and decision making tasks (Figure 1). ReAct prompts LLMs to generate both verbal reasoning traces and actions pertaining to a task…"
+              }
+            ]
+          },
+          {
+            "text": "The main setup uses a frozen model, PaLM-540B, meaning its weights are not changed. It is given a few in-context examples in the prompt. Each example is a human-written trajectory of thoughts, actions and environment observations that solves one task instance. For reasoning-heavy tasks, the model alternates thought, action and observation at every step. For decision-making tasks with many actions, thoughts appear only sparsely, and the model itself decides when to think.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "1 I NTRODUCTION",
+                "page": 3,
+                "quote": "However, as the language space L is unlimited, learning in this augmented action space is difficult and requires strong language priors. In this paper, we mainly focus on the setup where a frozen large language model, PaLM-540B (Chowdhery et al., 2022) 1 , is prompted with…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "1 I NTRODUCTION",
+                "page": 4,
+                "quote": "appear sparsely in the most relevant positions of a trajectory, so we let the language model decide the asynchronous occurrence of thoughts and actions for itself."
+              }
+            ]
+          },
+          {
+            "text": "For question answering and fact checking, the authors built a simple Wikipedia API with three actions. search[entity] returns the first 5 sentences of that entity's page, or suggests the top-5 similar entities if the page does not exist. lookup[string] returns the next sentence on the page containing the string, like Ctrl+F in a browser. finish[answer] ends the task with an answer. The authors note this is much weaker than state-of-the-art retrievers; the purpose is to force the model to retrieve through explicit reasoning in language.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 4,
+                "quote": "Action Space We design a simple Wikipedia web API with three types of actions to support interactive information retrieval: (1) search [ entity ], which returns the first 5 sentences from the corresponding entity wiki page if it exists, or else suggests top-5 similar entities…"
+              }
+            ]
+          },
+          {
+            "text": "The prompts use 6 hand-written examples for HotpotQA and 3 for Fever. The thoughts in them break a question into parts, pull out facts from observations, apply commonsense or arithmetic, suggest a new search when one fails, and state the final answer. Baselines are made by removing parts of these same examples: Standard (no thoughts, actions or observations), CoT (thoughts only), Act (actions and observations only), and CoT-SC, which samples 21 CoT trajectories at decoding temperature 0.7 and takes the majority answer.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 4,
+                "quote": "ReAct Prompting For HotpotQA and Fever, we randomly select 6 and 3 cases 2 from the training set and manually compose ReAct -format trajectories to use as few-shot exemplars in the prompts. Similar to Figure 1(d), each trajectory consists of multiple…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 5,
+                "quote": "search reformulation (“maybe I can search/look up x instead”), and synthesize the final answer (“...so the answer is x”). See Appendix C for more details."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 5,
+                "quote": "Baselines We systematically ablate ReAct trajectories to build prompts for multiple baselines (with formats as Figure 1(1a-1c)): (a) Standard prompting ( Standard ), which removes all thoughts, actions, observations in ReAct trajectories. (b) Chain-of-thought prompting ( CoT…"
+              }
+            ]
+          },
+          {
+            "text": "Because ReAct is more grounded while CoT is better at structuring reasoning, the authors also combine them. In ReAct → CoT-SC, if ReAct cannot answer within 7 steps on HotpotQA or 5 steps on FEVER, the system falls back to CoT-SC. In CoT-SC → ReAct, if the model's internal knowledge does not seem confident, the system falls back to ReAct.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 5,
+                "quote": "Combining Internal and External Knowledge As will be detail in Section 3.3, we observe that the problem solving process demonstrated by ReAct is more factual and grounded, whereas CoT is more accurate in formulating reasoning structure but can easily suffer from hallucinated…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper starts from the standard agent setup. At time step t the agent receives an observation o_t and chooses an action a_t using a policy π(a_t | c_t). The context c_t = (o_1, a_1, ..., o_{t-1}, a_{t-1}, o_t) is simply everything the agent has seen and done so far. In words: the policy is a rule that picks the next action from the full history. Learning this rule is hard when the link from history to the right action is highly implicit and needs a lot of computation.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "1 I NTRODUCTION",
+                "page": 3,
+                "quote": "Consider a general setup of an agent interacting with an environment for task solving. At time step t , an agent receives an observation o t ∈O from the environment and takes an action a t ∈A following some policy π ( a t | c t ) , where c t = ( o 1 , a 1 , · · · , o t − 1 ,…"
+              }
+            ]
+          },
+          {
+            "text": "ReAct changes one thing: the action space becomes Â = A ∪ L, where A is the original set of actions and L is the space of language. An action in L is called a thought. A thought does not change the environment, so no observation comes back. Instead it updates the context as c_{t+1} = (c_t, â_t). In words: the thought is appended to the history so that later thoughts and actions can use it.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "1 I NTRODUCTION",
+                "page": 3,
+                "quote": "The idea of ReAct is simple: we augment the agent’s action space to ˆ A = A ∪L , where L is the space of language. An action ˆ a t ∈L in the language space, which we will refer to as a thought or a reasoning trace , does not affect the external environment, thus leading to no…"
+              }
+            ]
+          },
+          {
+            "text": "Since the language space L is unlimited, learning in this bigger action space is difficult and needs strong language priors, which is why a large pre-trained LLM is used. One more small rule appears in the combined method: with n CoT-SC samples, if the majority answer occurs fewer than n/2 times, the system switches to ReAct.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "1 I NTRODUCTION",
+                "page": 3,
+                "quote": "However, as the language space L is unlimited, learning in this augmented action space is difficult and requires strong language priors. In this paper, we mainly focus on the setup where a frozen large language model, PaLM-540B (Chowdhery et al., 2022) 1 , is prompted with…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 5,
+                "quote": "Combining Internal and External Knowledge As will be detail in Section 3.3, we observe that the problem solving process demonstrated by ReAct is more factual and grounded, whereas CoT is more accurate in formulating reasoning structure but can easily suffer from hallucinated…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "ReAct is tested on four benchmarks: HotpotQA (multi-hop question answering over two or more Wikipedia passages), Fever (deciding whether a claim is SUPPORTS, REFUTES or NOT ENOUGH INFO), ALFWorld (a text-based household game) and WebShop (online shopping navigation).",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "1 I NTRODUCTION",
+                "page": 3,
+                "quote": "We conduct empirical evaluations of ReAct and state-of-the-art baselines on four diverse benchmarks: question answering (HotPotQA, Yang et al., 2018), fact verification (Fever, Thorne et al., 2018), text-based game (ALFWorld, Shridhar et al., 2020b), and webpage navigation…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 4,
+                "quote": "Domains We consider two datasets challenging knowledge retrieval and reasoning: (1) Hot- PotQA (Yang et al., 2018), a multi-hop question answering benchmark that requires reasoning over two or more Wikipedia passages, and (2) FEVER (Thorne et al., 2018), a fact verification…"
+              }
+            ]
+          },
+          {
+            "text": "On HotpotQA exact match, ReAct scores 27.4 against 25.7 for Act and 29.4 for CoT. On Fever accuracy, ReAct scores 60.9 against 58.9 for Act and 56.3 for CoT. So ReAct beats Act on both tasks, beats CoT on Fever, and is slightly behind CoT on HotpotQA. The best results come from the combinations: ReAct → CoT-SC reaches 35.1 on HotpotQA and CoT-SC → ReAct reaches 64.6 on Fever, compared with 33.4 and 60.4 for CoT-SC alone.",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Published as a conference paper at ICLR 2023 | Prompt Method a HotpotQA Fever (EM) (Acc) | Standard 28.7 57.1 CoT (Wei et al., 2022) 29.4 56.3 CoT-SC (Wang et al., 2022a) 33.4 60.4 | Act 25.7 58.9 ReAct 27.4 60.9 CoT-SC → ReAct 34.2 64.6 ReAct → CoT-SC 35.1 62.0 | Supervised…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 5,
+                "quote": "ReAct outperforms Act consistently Table 1 shows HotpotQA and Fever results using PaLM- 540B as the base model with different prompting methods. We note that ReAct is better than Act on both tasks, demonstrating the value of reasoning to guide acting, especially for…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "ReAct vs. CoT On the other hand, ReAct outperforms CoT on Fever (60.9 vs. 56.3) and slightly lags behind CoT on HotpotQA (27.4 vs. 29.4). Fever claims for SUPPORTS/REFUTES might only differ by a slight amount (see Appendix D.1), so acting to retrieve accurate and up-to-date…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "ReAct + CoT -SC perform best for prompting LLMs Also shown in Table 1, the best prompting method on HotpotQA and Fever are ReAct → CoT-SC and CoT-SC → ReAct respectively. Furthermore, Figure 2 shows how different methods perform with respect to the number of CoT-SC samples…"
+              }
+            ]
+          },
+          {
+            "text": "The authors manually studied 200 HotpotQA trajectories (50 correct and 50 incorrect from each of ReAct and CoT). Hallucination made up 56% of CoT's failures and 0% of ReAct's. ReAct had more reasoning errors (47% versus 16%), and 23% of its failures came from searches that returned nothing useful.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "Reasoning error Wrong reasoning trace (including failing to recover from repetitive steps) 47% 16% Search result error Search return empty or does not contain useful information 23% - Hallucination Hallucinated reasoning trace or facts 0% 56% Label ambiguity Right prediction…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "ReAct vs. CoT On the other hand, ReAct outperforms CoT on Fever (60.9 vs. 56.3) and slightly lags behind CoT on HotpotQA (27.4 vs. 29.4). Fever claims for SUPPORTS/REFUTES might only differ by a slight amount (see Appendix D.1), so acting to retrieve accurate and up-to-date…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "A) Hallucination is a serious problem for CoT , resulting in much higher false positive rate than ReAct (14% vs. 6%) in success mode, and make up its major failure mode (56%). In contrast, the problem solving trajectory of ReAct is more grounded, fact-driven, and trustworthy,…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "C) For ReAct , successfully retrieving informative knowledge via search is critical. Noninformative search, which counts for 23% of the error cases, derails the model reasoning and gives it a hard time to recover and reformulate thoughts. This is perhaps an expected trade-off…"
+              }
+            ]
+          },
+          {
+            "text": "For finetuning, 3,000 trajectories with correct answers generated by ReAct were used to train the smaller PaLM-8B and PaLM-62B models. With prompting alone, ReAct was the worst of four methods on these smaller models. After finetuning it became the best: PaLM-8B finetuned ReAct outperformed all PaLM-62B prompting methods, and PaLM-62B finetuned ReAct outperformed all 540B prompting methods.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 5,
+                "quote": "Finetuning Due to the challenge of manually annotating reasoning traces and actions at scale, we consider a bootstraping approach similar to Zelikman et al. (2022), using 3,000 trajectories with correct answers generated by ReAct (also for other baselines) to finetune smaller…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "ReAct performs best for fine-tuning Figure 3 shows the scaling effect of prompting/finetuning four methods ( Standard , CoT , Act , ReAct ) on HotpotQA. With PaLM-8/62B, prompting ReAct performs worst among four methods due to the difficulty to learn both reasoning and acting…"
+              }
+            ]
+          },
+          {
+            "text": "On ALFWorld, evaluated on 134 unseen games, the best ReAct trial reached 71% average success, against 45% for the best Act trial and 37% for BUTLER, an imitation learning agent. Even the worst ReAct trial (48%) beat the best trial of both. On WebShop, ReAct reached a score of 66.6 and success rate of 40.0, against 62.3 and 30.1 for Act, and 62.4 and 28.7 for the imitation plus reinforcement learning method. Human experts scored 82.1 and 59.6.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "4 D ECISION M AKING T ASKS",
+                "page": 7,
+                "quote": "ALFWorld ALFWorld (Shridhar et al., 2020b) (Figure 1(2)) is a synthetic text-based game designed to align with the embodied ALFRED benchmark (Shridhar et al., 2020a). It includes 6 types of tasks in which an agent needs to achieve a high-level goal (e.g. examine paper under…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4 D ECISION M AKING T ASKS",
+                "page": 8,
+                "quote": "Results ReAct outperforms Act on both ALFWorld (Table 3) and Webshop (Table 4). On ALFWorld, the best ReAct trial achieves an average success rate of 71%, significantly outperforming the best Act (45%) and BUTLER (37%) trials. In fact, even the worse ReAct trial (48%) beats…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "4 D ECISION M AKING T ASKS",
+                "page": 8,
+                "quote": "On Webshop, one-shot Act prompting already performs on par with IL and IL+RL methods. With additional sparse reasoning, ReAct achieves significantly better performance, with an absolute 10% improvement over the previous best success rate. By checking examples, we find that…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Published as a conference paper at ICLR 2023 | Method Pick Clean Heat Cool Look Pick 2 All | Method Score SR | Act 62.3 30.1 ReAct 66.6 40.0 | IL 59.9 29.1 IL+RL 62.4 28.7 | Human 82.1 59.6 Expert | Table 4: Score and success rate (SR) on Webshop. IL/IL+RL taken from Yao et…"
+              }
+            ]
+          },
+          {
+            "text": "An ablation called ReAct-IM limited thoughts to dense, Inner-Monologue-style feedback about the current goal and subgoal. Full ReAct did much better (71 versus 53 overall success rate). The authors also ran GPT-3 (text-davinci-002), which scored 30.8 on HotpotQA and 78.4 on ALFWorld against 29.4 and 70.9 for PaLM-540B, suggesting ReAct prompting works across different LLMs.",
+            "sources": [
+              {
+                "paraId": "p8-9",
+                "section": "4 D ECISION M AKING T ASKS",
+                "page": 8,
+                "quote": "To demonstrate the differences between ReAct and IM, and to highlight the importance of internal reasoning vs. simple reactions to external feedback, we ran an ablation experiment using a thought pattern composed of IM-like dense external feedback. As can be seen in Table 3,…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "6 C ONCLUSION",
+                "page": 14,
+                "quote": "We run additional GPT-3 (Brown et al., 2020) experiments to confirm ReAct prompting performance is general across different large language models. As shown in Table 5, GPT-3 (text-davinci-002, greedy decoding) consistently outperforms PaLM-540B on HotpotQA and ALFWorld,…"
+              },
+              {
+                "paraId": "t14",
+                "section": "Tables, captions and short text (page 14)",
+                "page": 14,
+                "quote": "Published as a conference paper at ICLR 2023 | A A DDITIONAL R ESULTS | A.1 GPT-3 E XPERIMENTS | PaLM-540B GPT-3 | HotpotQA (exact match) 29.4 30.8 ALFWorld (success rate %) 70.9 78.4 | A.2 R E A CT OBTAINS UP - TO - DATE KNOWLEDGE ON H OTPOT QA | D 6WDQGDUG | $QVZHU …"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Interleaving thought, action and observation makes ReAct more grounded but less flexible in how it forms reasoning steps, giving a higher reasoning error rate than CoT. One frequent error is the model repeating its previous thoughts and actions in a loop; the authors suspect greedy decoding is a cause. Uninformative search results can also derail the model and make recovery hard.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "B) While interleaving reasoning, action and observation steps improves ReAct ’s groundedness and trustworthiness, such a structural constraint also reduces its flexibility in formulating reasoning steps , leading to more reasoning error rate than CoT . we note that there is…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "C) For ReAct , successfully retrieving informative knowledge via search is critical. Noninformative search, which counts for 23% of the error cases, derails the model reasoning and gives it a hard time to recover and reformulate thoughts. This is perhaps an expected trade-off…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "4 We suspect that this could be due to the sub-optimal greedy decoding procedure, and future work using better decoding (e.g. beam search) might help address this issue."
+              }
+            ]
+          },
+          {
+            "text": "All prompting methods remain far from supervised state-of-the-art systems, which reach 67.5 on HotpotQA and 89.5 on Fever, and WebShop results are still far from expert humans. The authors also note that complex tasks with large action spaces need more demonstrations, which can exceed the input length limit of in-context learning.",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Published as a conference paper at ICLR 2023 | Prompt Method a HotpotQA Fever (EM) (Acc) | Standard 28.7 57.1 CoT (Wei et al., 2022) 29.4 56.3 CoT-SC (Wang et al., 2022a) 33.4 60.4 | Act 25.7 58.9 ReAct 27.4 60.9 CoT-SC → ReAct 34.2 64.6 ReAct → CoT-SC 35.1 62.0 | Supervised…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "ReAct performs best for fine-tuning Figure 3 shows the scaling effect of prompting/finetuning four methods ( Standard , CoT , Act , ReAct ) on HotpotQA. With PaLM-8/62B, prompting ReAct performs worst among four methods due to the difficulty to learn both reasoning and acting…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "4 D ECISION M AKING T ASKS",
+                "page": 8,
+                "quote": "On Webshop, one-shot Act prompting already performs on par with IL and IL+RL methods. With additional sparse reasoning, ReAct achieves significantly better performance, with an absolute 10% improvement over the previous best success rate. By checking examples, we find that…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "6 C ONCLUSION",
+                "page": 9,
+                "quote": "We have proposed ReAct – a simple yet effective method for synergizing reasoning and acting in large language models. Through a diverse set of experiments on multi-hop question-answering, fact checking, and interactive decision-making tasks, we show that ReAct leads to…"
+              }
+            ]
+          },
+          {
+            "text": "The ethics statement warns that connecting an LLM to an action space has potential dangers, such as looking up inappropriate or private information or taking harmful actions. The experiments reduce this risk by limiting interaction to Wikipedia and WebShop. The main model, PaLM, was also not openly accessible, so the authors released all prompts and GPT-3 code.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "6 C ONCLUSION",
+                "page": 10,
+                "quote": "ReAct prompts large language models to generate more human interpretable, diagnosable, and controllable task-solving trajectories than previous methods. However, hooking up a large language model with an action space to interact with external environments (e.g. the web,…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "6 C ONCLUSION",
+                "page": 10,
+                "quote": "Our main experiments are done on PaLM (Chowdhery et al., 2022), which is not an openly accessible model yet. To increase reproducibility, we have included all used prompts in Appendix C, additional experiments using GPT-3 (Brown et al., 2020) in Appendix A.1, and associated…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors believe finetuning with more human-written data may be a better way to get the most out of ReAct. They suggest scaling it up with multi-task training and combining it with complementary paradigms such as reinforcement learning to build stronger agents.",
+            "sources": [
+              {
+                "paraId": "p6-9",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "ReAct performs best for fine-tuning Figure 3 shows the scaling effect of prompting/finetuning four methods ( Standard , CoT , Act , ReAct ) on HotpotQA. With PaLM-8/62B, prompting ReAct performs worst among four methods due to the difficulty to learn both reasoning and acting…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "6 C ONCLUSION",
+                "page": 10,
+                "quote": "with initial promising results, but learning from more high-quality human annotations will be the desiderata to further improve the performance. Scaling up ReAct with multi-task training and combining it with complementary paradigms like reinforcement learning could result in…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "1 I NTRODUCTION",
+                "page": 3,
+                "quote": "To summarize, our key contributions are the following: (1) we introduce ReAct , a novel promptbased paradigm to synergize reasoning and acting in language models for general task solving; (2) we perform extensive experiments across diverse benchmarks to showcase the advantage…"
+              }
+            ]
+          },
+          {
+            "text": "They also show a human-in-the-loop example on ALFWorld: by editing just two thoughts in a failing trajectory, a human made ReAct change its behaviour and succeed. They call this an exciting direction for human alignment and leave a systematic study for future work. Other suggested directions are better decoding, for example beam search, to avoid repetition loops, and adding reasoning to Internet-augmented language models for up-to-date answers.",
+            "sources": [
+              {
+                "paraId": "p14-4",
+                "section": "6 C ONCLUSION",
+                "page": 14,
+                "quote": "We also explore human-in-the-loop interaction with ReAct , to allow a human to inspect and edit ReAct ’s reasoning traces. Figure 5 shows that by simply removing a hallucinating sentence in Act 17 and adding some hints in Act 23, ReAct can be made to change its behavior…"
+              },
+              {
+                "paraId": "p15-3",
+                "section": "6 C ONCLUSION",
+                "page": 15,
+                "quote": "is difficult for Act and previous RL methods, as a human cannot change the model parameters, and changing a few actions might not edit the rest of the model behavior. This paradigm is also more than human dialogue to update the goal or subgoal as in Huang et al. (2022b) —…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "3 K NOWLEDGE -I NTENSIVE R EASONING T ASKS",
+                "page": 6,
+                "quote": "4 We suspect that this could be due to the sub-optimal greedy decoding procedure, and future work using better decoding (e.g. beam search) might help address this issue."
+              },
+              {
+                "paraId": "t14",
+                "section": "Tables, captions and short text (page 14)",
+                "page": 14,
+                "quote": "Published as a conference paper at ICLR 2023 | A A DDITIONAL R ESULTS | A.1 GPT-3 E XPERIMENTS | PaLM-540B GPT-3 | HotpotQA (exact match) 29.4 30.8 ALFWorld (success rate %) 70.9 78.4 | A.2 R E A CT OBTAINS UP - TO - DATE KNOWLEDGE ON H OTPOT QA | D 6WDQGDUG | $QVZHU …"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Question, claim or instruction] --> B[Prompt with few-shot human trajectories]\n  B --> C[Frozen LLM PaLM-540B]\n  C --> D{Next output}\n  D -->|Thought| E[Reasoning trace appended to context]\n  E --> C\n  D -->|Action| F[External environment such as Wikipedia API]\n  F --> G[Observation appended to context]\n  G --> C\n  D -->|Finish| H[Final answer]\n  C -.-> I[No answer within step limit]\n  I --> J[Back off to CoT-SC majority answer]\n  J --> H",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "ai",
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Few-shot prompting",
+        "explainer": "Instead of retraining a language model, you put a handful of worked examples in the prompt. The model copies the pattern of those examples when it answers a new input. Its weights stay unchanged, which is why the model is called frozen."
+      },
+      {
+        "name": "Chain-of-thought prompting",
+        "explainer": "You ask the model to write its reasoning step by step before giving the final answer, like showing your working in a maths exam. This often improves answers, but the steps come only from what the model already knows."
+      },
+      {
+        "name": "Agent, environment and policy",
+        "explainer": "An agent repeatedly sees an observation from an environment and picks an action. The rule it uses to choose the next action from what it has seen so far is called a policy. Games, web browsing and search tools can all be environments."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "llm-agents",
+      "prompting",
+      "reasoning",
+      "tool-use",
+      "question-answering"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small ReAct agent in Python: write a loop where an LLM API outputs a Thought and an Action, your code runs search, lookup or finish against Wikipedia, and the Observation is appended to the prompt. Test it on a small sample of HotpotQA questions, compare it with an action-only prompt and a chain-of-thought prompt, and label the failures as reasoning errors, search errors or hallucinations."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
