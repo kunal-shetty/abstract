@@ -12,30 +12,699 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1609.02907",
   "pageUrl": "https://arxiv.org/abs/1609.02907",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present a scalable approach for semi-supervised learning on graph-structured data that is based on an efficient variant of convolutional neural networks which operate directly on graphs. We motivate the choice of our convolutional architecture via a localized first-order approximation of spectral graph convolutions. Our model scales linearly in the number of graph edges and learns hidden layer representations that encode both local graph structure and features of nodes. In a number of experiments on citation networks and on a knowledge graph dataset we demonstrate that our approach outperforms related methods by a significant margin.",
   "content": {
-    "kind": "abstract",
-    "hook": "Neural networks for data shaped like a network",
-    "whyItMatters": "GCNs brought deep learning to graphs such as social networks and molecules.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "One simple layer lets a graph teach a network with few labels",
+    "whyItMatters": "GCNs classify graph nodes with very few labels, using graph structure and features together, at cost linear in edges.",
+    "heroStat": {
+      "value": "81.5%",
+      "label": "GCN accuracy on Cora with only 20 labels per class (best earlier baseline: 75.7%)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "In a graph like a citation network, only a few nodes have labels. Older methods push connected nodes towards similar outputs, assuming edges mean similarity. But edges can carry other information too.",
+        "visual": {
+          "kind": "stat",
+          "value": "0.001",
+          "label": "NELL label rate: labeled nodes divided by total nodes"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Skip the extra regularization term. Feed the adjacency matrix straight into the network, so each layer mixes a node's features with its neighbours'. The rule comes from a first-order approximation of spectral graph convolutions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Add self-connections to the graph",
+            "Normalize by node degree",
+            "Multiply by node features and weights",
+            "Apply a non-linearity"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Precompute the normalized adjacency matrix once. A two-layer GCN applies it, a weight matrix and ReLU, then again with a second weight matrix and softmax. Loss is cross-entropy on labeled nodes only.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Adjacency A plus self loops] --> B[Normalized A hat]\n X[Node features X] --> C[A hat X W0]\n B --> C\n C --> D[ReLU]\n D --> E[A hat H W1]\n B --> E\n E --> F[Softmax gives Z]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On Cora, GCN reaches 81.5% accuracy, ahead of Planetoid at 75.7% and ICA at 75.1%. It trains in 4 seconds versus Planetoid's 13. On Pubmed, GCN took longer: 38 seconds versus 25.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% accuracy, higher is better",
+          "data": [
+            {
+              "label": "DeepWalk",
+              "value": 67.2,
+              "highlight": false
+            },
+            {
+              "label": "ICA",
+              "value": 75.1,
+              "highlight": false
+            },
+            {
+              "label": "Planetoid*",
+              "value": 75.7,
+              "highlight": false
+            },
+            {
+              "label": "GCN",
+              "value": 81.5,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims GCN is an efficient way to encode graph structure and node features. It names mini-batch training, edge features, directed edges and a learnable self-connection weight as future directions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Mini-batch training for huge graphs",
+            "Support for edge features and directed edges",
+            "Learnable self-connection weight lambda",
+            "Deeper models, helped by residual connections"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Many datasets are graphs: documents linked by citations, or entities linked by relations in a knowledge graph. This paper tackles node classification, meaning deciding the label of each node, such as a document's topic, when only a small subset of nodes has labels. This setting is called graph-based semi-supervised learning, because the model learns from both labeled and unlabeled nodes.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "We consider the problem of classifying nodes (such as documents) in a graph (such as a citation network), where labels are only available for a small subset of nodes. This problem can be framed as graph-based semi-supervised learning, where label information is smoothed over…"
+              }
+            ]
+          },
+          {
+            "text": "A common older approach adds a graph Laplacian regularization term to the loss, so the loss is L = L0 + λ L_reg. Here L0 is the supervised loss on labeled nodes and λ is a weighting factor. The Laplacian is Δ = D − A, where A is the adjacency matrix (which nodes are connected) and D is the degree matrix (how many connections each node has). The regularizer sums, over connected pairs, the squared difference between the model's outputs for the two nodes. That pushes neighbours towards similar predictions.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "We consider the problem of classifying nodes (such as documents) in a graph (such as a citation network), where labels are only available for a small subset of nodes. This problem can be framed as graph-based semi-supervised learning, where label information is smoothed over…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "A ij ∥ f ( X i ) − f ( X j ) ∥ 2 = f ( X ) ⊤ ∆ f ( X ) . (1)"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Here, L 0 denotes the supervised loss w.r.t. the labeled part of the graph, f ( · ) can be a neural networklike differentiable function, λ is a weighing factor and X is a matrix of node feature vectors X i . ∆= D − A denotes the unnormalized graph Laplacian of an undirected…"
+              }
+            ]
+          },
+          {
+            "text": "This relies on the assumption that connected nodes tend to share a label. The authors note this may limit modeling capacity, since edges might carry other information. Embedding methods such as DeepWalk need a multi-step pipeline, with random walk generation and then semi-supervised training, and each step must be optimized separately.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "j A ij . The formulation of Eq. 1 relies on the assumption that connected nodes in the graph are likely to share the same label. This assumption, however, might restrict modeling capacity, as graph edges need not necessarily encode node similarity, but could contain…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "4 R ELATED W ORK",
+                "page": 5,
+                "quote": "Recently, attention has shifted to models that learn graph embeddings with methods inspired by the skip-gram model (Mikolov et al., 2013). DeepWalk (Perozzi et al., 2014) learns embeddings via the prediction of the local neighborhood of nodes, sampled from random walks on the…"
+              }
+            ]
+          },
+          {
+            "text": "The paper's alternative is to encode the graph directly in a neural network f(X, A) and train it only on the supervised loss for labeled nodes. Because the model is conditioned on the adjacency matrix, it can spread gradient information from labeled nodes and learn representations for nodes with and without labels. The two contributions are a simple layer-wise propagation rule, motivated from spectral graph convolutions, and its use for fast, scalable node classification.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "In this work, we encode the graph structure directly using a neural network model f ( X, A ) and train on a supervised target L 0 for all nodes with labels, thereby avoiding explicit graph-based regularization in the loss function. Conditioning f ( · ) on the adjacency matrix…"
+              },
+              {
+                "paraId": "p1-7",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Our contributions are two-fold. Firstly, we introduce a simple and well-behaved layer-wise propagation rule for neural network models which operate directly on graphs and show how it can be motivated from a first-order approximation of spectral graph convolutions (Hammond et…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The model is a multi-layer Graph Convolutional Network (GCN). Each layer takes the previous layer's activations H, mixes each node's vector with those of its neighbours using the graph, multiplies by a trainable weight matrix W, and applies an activation such as ReLU. The first layer's input is the node feature matrix X.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "In this section, we provide theoretical motivation for a specific graph-based neural network model f ( X, A ) that we will use in the rest of this paper. We consider a multi-layer Graph Convolutional Network (GCN) with the following layer-wise propagation rule:"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "j ̃ A ij and W ( l ) is a layer-specific trainable weight matrix. σ ( · ) denotes an activation function, such as the ReLU( · ) = max(0 , · ) . H ( l ) ∈ R N × D is the matrix of activations in the l th layer; H (0) = X . In the following, we show that the form of this…"
+              }
+            ]
+          },
+          {
+            "text": "The motivation starts from spectral convolutions, which filter a signal on the graph in the Fourier domain using eigenvectors of the normalized graph Laplacian. Doing this exactly is expensive, since multiplying by the eigenvector matrix is O(N²) and the eigendecomposition itself can be prohibitively costly for large graphs. A truncated Chebyshev polynomial expansion up to order K approximates the filter. The result is K-localized, meaning it depends only on nodes at most K steps away, and costs O(|E|), linear in the number of edges.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "We consider spectral convolutions on graphs defined as the multiplication of a signal x ∈ R N (a scalar for every node) with a filter g θ = diag ( θ ) parameterized by θ ∈ R N in the Fourier domain, i.e.:"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "where U is the matrix of eigenvectors of the normalized graph Laplacian L = I N − D − 1"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "2 AD − 1 2 = U Λ U ⊤ , with a diagonal matrix of its eigenvalues Λ and U ⊤ x being the graph Fourier transform of x . We can understand g θ as a function of the eigenvalues of L , i.e. g θ (Λ) . Evaluating Eq. 3 is computationally expensive, as multiplication with the…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "with a rescaled ̃ Λ = 2 λ max Λ − I N . λ max denotes the largest eigenvalue of L . θ ′ ∈ R K is now a vector of Chebyshev coefficients. The Chebyshev polynomials are recursively defined as T k ( x ) = 2 xT k − 1 ( x ) − T k − 2 ( x ) , with T 0 ( x ) = 1 and T 1 ( x ) = x .…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "with ̃ L = 2 λ max L − I N ; as can easily be verified by noticing that ( U Λ U ⊤ ) k = U Λ k U ⊤ . Note that this expression is now K -localized since it is a K th -order polynomial in the Laplacian, i.e. it depends only on nodes that are at maximum K steps away from the…"
+              }
+            ]
+          },
+          {
+            "text": "The authors then limit each layer to K = 1 and stack several layers, so richer filters can still be built without the explicit Chebyshev parameterization. They expect this to reduce overfitting on local neighbourhoods for graphs with very wide node degree distributions, and it lets a fixed budget buy deeper models. They also approximate the largest eigenvalue λ_max as 2, expecting the network's parameters to adapt to the change in scale.",
+            "sources": [
+              {
+                "paraId": "p2-10",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "A neural network model based on graph convolutions can therefore be built by stacking multiple convolutional layers of the form of Eq. 5, each layer followed by a point-wise non-linearity. Now, imagine we limited the layer-wise convolution operation to K = 1 (see Eq. 5), i.e.…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "In this way, we can still recover a rich class of convolutional filter functions by stacking multiple such layers, but we are not limited to the explicit parameterization given by, e.g., the Chebyshev polynomials. We intuitively expect that such a model can alleviate the…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "In this linear formulation of a GCN we further approximate λ max ≈ 2 , as we can expect that neural network parameters will adapt to this change in scale during training. Under these approximations Eq. 5 simplifies to:"
+              }
+            ]
+          },
+          {
+            "text": "To cut parameters further, they tie the two filter parameters into one. The resulting operator I + D^(-1/2) A D^(-1/2) has eigenvalues in [0, 2], and repeated use can cause numerical instability and exploding or vanishing gradients. The fix is a renormalization trick: add self-connections, giving Ã = A + I, and use the degree matrix D̃ of Ã. The propagation matrix becomes D̃^(-1/2) Ã D̃^(-1/2).",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "0 and θ ′ 1 . The filter parameters can be shared over the whole graph. Successive application of filters of this form then effectively convolve the k th -order neighborhood of a node, where k is the number of successive filtering operations or convolutional layers in the…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "In practice, it can be beneficial to constrain the number of parameters further to address overfitting and to minimize the number of operations (such as matrix multiplications) per layer. This leaves us with the following expression:"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "0 = − θ ′ 1 . Note that I N + D − 1 2 AD − 1 2 now has eigenvalues in the range [0 , 2] . Repeated application of this operator can therefore lead to numerical instabilities and exploding/vanishing gradients when used in a deep neural network model. To alleviate this problem,…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "2 AD − 1 2 → ̃ D − 1 2 ̃ A ̃ D − 1 2 , with ̃ A = A + I N and ̃ D ii = P"
+              }
+            ]
+          },
+          {
+            "text": "For the semi-supervised task they use a two-layer GCN. First compute Â = D̃^(-1/2) Ã D̃^(-1/2) once as pre-processing. Then Z = softmax(Â ReLU(Â X W0) W1), where W0 maps C input features to H hidden features and W1 maps hidden features to F output classes. Training uses full-batch gradient descent, with dropout adding stochasticity. Using a sparse A, memory is O(|E|) and the cost of evaluating the model is O(|E|CHF), both linear in edges. The implementation uses TensorFlow with sparse-dense matrix multiplications on a GPU.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 3,
+                "quote": "In the following, we consider a two-layer GCN for semi-supervised node classification on a graph with a symmetric adjacency matrix A (binary or weighted). We first calculate ˆ A = ̃ D − 1"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 3,
+                "quote": "2 ̃ A ̃ D − 1 2 in a pre-processing step. Our forward model then takes the simple form:"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "Here, W (0) ∈ R C × H is an input-to-hidden weight matrix for a hidden layer with H feature maps. W (1) ∈ R H × F is a hidden-to-output weight matrix. The softmax activation function, defined as softmax( x i ) = 1"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "The neural network weights W (0) and W (1) are trained using gradient descent. In this work, we perform batch gradient descent using the full dataset for every training iteration, which is a viable option as long as datasets fit in memory. Using a sparse representation for A…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "In practice, we make use of TensorFlow (Abadi et al., 2015) for an efficient GPU-based implementation 2 of Eq. 9 using sparse-dense matrix multiplications. The computational complexity of evaluating Eq. 9 is then O ( |E| CHF ) , i.e. linear in the number of graph edges."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Laplacian regularization (Eq. 1) says: penalize the model whenever two connected nodes get different outputs. It is the older idea the paper moves away from, because it assumes edges mean similarity.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "A ij ∥ f ( X i ) − f ( X j ) ∥ 2 = f ( X ) ⊤ ∆ f ( X ) . (1)"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "j A ij . The formulation of Eq. 1 relies on the assumption that connected nodes in the graph are likely to share the same label. This assumption, however, might restrict modeling capacity, as graph edges need not necessarily encode node similarity, but could contain…"
+              }
+            ]
+          },
+          {
+            "text": "The spectral convolution (Eq. 3) says: take a signal with one value per node, move it to the graph Fourier domain, scale each frequency by a filter, and move back. The Chebyshev version (Eqs. 4 and 5) replaces this with a polynomial in the Laplacian. That polynomial only looks K steps out, which is why it is fast and local.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "We consider spectral convolutions on graphs defined as the multiplication of a signal x ∈ R N (a scalar for every node) with a filter g θ = diag ( θ ) parameterized by θ ∈ R N in the Fourier domain, i.e.:"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "2 AD − 1 2 = U Λ U ⊤ , with a diagonal matrix of its eigenvalues Λ and U ⊤ x being the graph Fourier transform of x . We can understand g θ as a function of the eigenvalues of L , i.e. g θ (Λ) . Evaluating Eq. 3 is computationally expensive, as multiplication with the…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "with a rescaled ̃ Λ = 2 λ max Λ − I N . λ max denotes the largest eigenvalue of L . θ ′ ∈ R K is now a vector of Chebyshev coefficients. The Chebyshev polynomials are recursively defined as T k ( x ) = 2 xT k − 1 ( x ) − T k − 2 ( x ) , with T 0 ( x ) = 1 and T 1 ( x ) = x .…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "with ̃ L = 2 λ max L − I N ; as can easily be verified by noticing that ( U Λ U ⊤ ) k = U Λ k U ⊤ . Note that this expression is now K -localized since it is a K th -order polynomial in the Laplacian, i.e. it depends only on nodes that are at maximum K steps away from the…"
+              }
+            ]
+          },
+          {
+            "text": "The GCN layer (Eqs. 2 and 8) says: for each node, take a degree-normalized average of its own features and its neighbours' features, then pass the result through a learned weight matrix and non-linearity. Stacking k layers means information travels across k-hop neighbourhoods.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 2,
+                "quote": "In this section, we provide theoretical motivation for a specific graph-based neural network model f ( X, A ) that we will use in the rest of this paper. We consider a multi-layer Graph Convolutional Network (GCN) with the following layer-wise propagation rule:"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "0 and θ ′ 1 . The filter parameters can be shared over the whole graph. Successive application of filters of this form then effectively convolve the k th -order neighborhood of a node, where k is the number of successive filtering operations or convolutional layers in the…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "2 F AST A PPROXIMATE C ONVOLUTIONS ON G RAPHS",
+                "page": 3,
+                "quote": "where Θ ∈ R C × F is now a matrix of filter parameters and Z ∈ R N × F is the convolved signal matrix. This filtering operation has complexity O ( |E| FC ) , as ̃ AX can be efficiently implemented as a product of a sparse matrix with a dense matrix."
+              }
+            ]
+          },
+          {
+            "text": "The two-layer model (Eq. 9) applies this average twice with a ReLU in between, then a row-wise softmax that turns each node's output into class probabilities. The loss (Eq. 10) is the cross-entropy summed only over labeled nodes, so unlabeled nodes still influence the result only through the graph.",
+            "sources": [
+              {
+                "paraId": "p3-12",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 3,
+                "quote": "2 ̃ A ̃ D − 1 2 in a pre-processing step. Our forward model then takes the simple form:"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "Here, W (0) ∈ R C × H is an input-to-hidden weight matrix for a hidden layer with H feature maps. W (1) ∈ R H × F is a hidden-to-output weight matrix. The softmax activation function, defined as softmax( x i ) = 1"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "i exp( x i ) , is applied row-wise. For semi-supervised multiclass classification, we then evaluate the cross-entropy error over all labeled examples:"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors follow the setup of Yang et al. (2016). Citeseer, Cora and Pubmed are citation networks, where nodes are documents and citation links are edges. NELL is a bipartite graph extracted from a knowledge graph, with 55,864 relation nodes and 9,891 entity nodes. For the citation networks they train with only 20 labels per class but all feature vectors. For NELL there is a single labeled example per class. Label rates are 0.036 for Citeseer, 0.052 for Cora, 0.003 for Pubmed and 0.001 for NELL.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "5 E XPERIMENTS",
+                "page": 5,
+                "quote": "We closely follow the experimental setup in Yang et al. (2016). Dataset statistics are summarized in Table 1. In the citation network datasets—Citeseer, Cora and Pubmed (Sen et al., 2008)—nodes are documents and edges are citation links. Label rate denotes the number of…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5 E XPERIMENTS",
+                "page": 5,
+                "quote": "Dataset Type Nodes Edges Classes Features Label rate Citeseer Citation network 3,327 4,732 6 3,703 0.036 Cora Citation network 2,708 5,429 7 1,433 0.052 Pubmed Citation network 19,717 44,338 3 500 0.003 NELL Knowledge graph 65,755 266,144 210 5,414 0.001"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "Citation networks We consider three citation network datasets: Citeseer, Cora and Pubmed (Sen et al., 2008). The datasets contain sparse bag-of-words feature vectors for each document and a list of citation links between documents. We treat the citation links as (undirected)…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "NELL NELL is a dataset extracted from the knowledge graph introduced in (Carlson et al., 2010). A knowledge graph is a set of entities connected with directed, labeled edges (relations). We follow the pre-processing scheme as described in Yang et al. (2016). We assign…"
+              }
+            ]
+          },
+          {
+            "text": "Models are two-layer GCNs tested on 1,000 labeled examples, with an extra 500-example validation set for hyperparameters. They train with Adam at a learning rate of 0.01 for at most 200 epochs, with early stopping using a window of 10. Hyperparameters were tuned on Cora only for the citation networks. Baselines are label propagation, semi-supervised embedding, manifold regularization, DeepWalk, ICA and Planetoid.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "Unless otherwise noted, we train a two-layer GCN as described in Section 3.1 and evaluate prediction accuracy on a test set of 1,000 labeled examples. We provide additional experiments using deeper models with up to 10 layers in Appendix B. We choose the same dataset splits…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "For the citation network datasets, we optimize hyperparameters on Cora only and use the same set of parameters for Citeseer and Pubmed. We train all models for a maximum of 200 epochs (training iterations) using Adam (Kingma & Ba, 2015) with a learning rate of 0.01 and early…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "We compare against the same baseline methods as in Yang et al. (2016), i.e. label propagation (LP) (Zhu et al., 2003), semi-supervised embedding (SemiEmb) (Weston et al., 2012), manifold regularization (ManiReg) (Belkin et al., 2006) and skip-gram based graph embeddings…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "We further compare against the iterative classification algorithm (ICA) proposed in Lu & Getoor (2003) in conjunction with two logistic regression classifiers, one for local node features alone and one for relational classification using local features and an aggregation…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5 E XPERIMENTS",
+                "page": 6,
+                "quote": "Lastly, we compare against Planetoid (Yang et al., 2016), where we always choose their bestperforming model variant (transductive vs. inductive) as a baseline."
+              }
+            ]
+          },
+          {
+            "text": "Table 2 reports accuracy in percent. GCN scores 70.3 on Citeseer, 81.5 on Cora, 79.0 on Pubmed and 66.0 on NELL. The strongest baseline differs by dataset. On Citeseer it is ICA at 69.1, so GCN's margin there is small (70.3 vs 69.1). On Cora it is Planetoid* at 75.7, on Pubmed Planetoid* at 77.2, and on NELL Planetoid* at 61.9. On ten random splits, GCN got 67.9 ± 0.5, 80.1 ± 0.5, 78.9 ± 0.7 and 58.4 ± 1.7, written as mean and standard error.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "Results are summarized in Table 2. Reported numbers denote classification accuracy in percent. For ICA, we report the mean accuracy of 100 runs with random node orderings. Results for all other baseline methods are taken from the Planetoid paper (Yang et al., 2016).…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "Method Citeseer Cora Pubmed NELL ManiReg [3] 60.1 59.5 70.7 21.8 SemiEmb [28] 59.6 59.0 71.1 26.7 LP [32] 45.3 68.0 63.0 26.5 DeepWalk [22] 43.2 67.2 65.3 58.1 ICA [18] 69.1 75.1 73.9 23.1 Planetoid* [29] 64.7 (26s) 75.7 (13s) 77.2 (25s) 61.9 (185s) GCN (this paper) 70.3 (7s)…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "In addition, we report performance of our model on 10 randomly drawn dataset splits of the same size as in Yang et al. (2016), denoted by GCN (rand. splits). Here, we report mean and standard error of prediction accuracy on the test set split in percent."
+              }
+            ]
+          },
+          {
+            "text": "Training time until convergence for GCN versus Planetoid was 7s vs 26s on Citeseer, 4s vs 13s on Cora, and 48s vs 185s on NELL. Pubmed was the exception, at 38s for GCN and 25s for Planetoid. On random graphs, the paper measured time per epoch on a GPU and on a CPU, and reports that the GPU run hit an out-of-memory error at the largest size.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "Method Citeseer Cora Pubmed NELL ManiReg [3] 60.1 59.5 70.7 21.8 SemiEmb [28] 59.6 59.0 71.1 26.7 LP [32] 45.3 68.0 63.0 26.5 DeepWalk [22] 43.2 67.2 65.3 58.1 ICA [18] 69.1 75.1 73.9 23.1 Planetoid* [29] 64.7 (26s) 75.7 (13s) 77.2 (25s) 61.9 (185s) GCN (this paper) 70.3 (7s)…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "We further report wall-clock training time in seconds until convergence (in brackets) for our method (incl. evaluation of validation error) and for Planetoid. For the latter, we used an implementation provided by the authors 3 and trained on the same hardware (with GPU) as…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 R ESULTS",
+                "page": 8,
+                "quote": "Here, we report results for the mean training time per epoch (forward pass, cross-entropy calculation, backward pass) for 100 epochs on simulated random graphs, measured in seconds wall-clock time. See Section 5.1 for a detailed description of the random graph dataset used in…"
+              }
+            ]
+          },
+          {
+            "text": "Table 3 compares propagation models. The renormalization trick scored 70.3, 81.5 and 79.0 on Citeseer, Cora and Pubmed. A Chebyshev filter with K = 3 scored 69.8, 79.5 and 74.4, and with K = 2 scored 69.6, 81.2 and 73.8. The plain first-order model scored 69.3, 79.2 and 77.4, and a multi-layer perceptron that ignores the graph scored only 46.5, 55.1 and 71.4. The appendix model-depth study found the best results with 2 or 3 layers.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "We compare different variants of our proposed per-layer propagation model on the citation network datasets. We follow the experimental set-up described in the previous section. Results are summarized in Table 3. The propagation model of our original GCN model is denoted by…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Published as a conference paper at ICLR 2017 | 6.1 S EMI -S UPERVISED N ODE C LASSIFICATION | Table 2: Summary of results in terms of classification accuracy (in percent). | 6.2 E VALUATION OF P ROPAGATION M ODEL | Table 3: Comparison of propagation models. | Description…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "8 C ONCLUSION",
+                "page": 14,
+                "quote": "For the datasets considered here, best results are obtained with a 2- or 3-layer model. We observe that for models deeper than 7 layers, training without the use of residual connections can become difficult, as the effective context size for each node increases by the size of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Full-batch gradient descent means memory grows linearly with dataset size. The authors say training on CPU can still work for graphs that do not fit in GPU memory. Mini-batch training could help, but it must account for the number of layers, since the K-th order neighbourhood has to be stored for an exact procedure. Very large, densely connected graphs may need further approximations.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "7 D ISCUSSION",
+                "page": 8,
+                "quote": "Memory requirement In the current setup with full-batch gradient descent, memory requirement grows linearly in the size of the dataset. We have shown that for large graphs that do not fit in GPU memory, training on CPU can still be a viable option. Mini-batch stochastic…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "The neural network weights W (0) and W (1) are trained using gradient descent. In this work, we perform batch gradient descent using the full dataset for every training iteration, which is a viable option as long as datasets fit in memory. Using a sparse representation for A…"
+              }
+            ]
+          },
+          {
+            "text": "The framework does not naturally support edge features and is limited to undirected graphs. The NELL experiment suggests a workaround: represent the directed graph as an undirected bipartite graph with extra nodes for edges.",
+            "sources": [
+              {
+                "paraId": "p8-5",
+                "section": "7 D ISCUSSION",
+                "page": 8,
+                "quote": "Directed edges and edge features Our framework currently does not naturally support edge features and is limited to undirected graphs (weighted or unweighted). Results on NELL however show that it is possible to handle both directed edges and edge features by representing the…"
+              }
+            ]
+          },
+          {
+            "text": "The approximations also assume locality and equal importance of self-connections and edges to neighbours. In deeper models, training without residual connections can become difficult beyond 7 layers, and overfitting can grow as parameters increase with depth. Also, the paper's Pubmed training time was higher than Planetoid's.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "7 D ISCUSSION",
+                "page": 8,
+                "quote": "Limiting assumptions Through the approximations introduced in Section 2, we implicitly assume locality (dependence on the K th -order neighborhood for a GCN with K layers) and equal importance of self-connections vs. edges to neighboring nodes. For some datasets, however, it…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "8 C ONCLUSION",
+                "page": 14,
+                "quote": "For the datasets considered here, best results are obtained with a 2- or 3-layer model. We observe that for models deeper than 7 layers, training without the use of residual connections can become difficult, as the effective context size for each node increases by the size of…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "6 R ESULTS",
+                "page": 7,
+                "quote": "Method Citeseer Cora Pubmed NELL ManiReg [3] 60.1 59.5 70.7 21.8 SemiEmb [28] 59.6 59.0 71.1 26.7 LP [32] 45.3 68.0 63.0 26.5 DeepWalk [22] 43.2 67.2 65.3 58.1 ICA [18] 69.1 75.1 73.9 23.1 Planetoid* [29] 64.7 (26s) 75.7 (13s) 77.2 (25s) 61.9 (185s) GCN (this paper) 70.3 (7s)…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself leaves memory-efficient mini-batch stochastic gradient descent for future work. It also suggests a trade-off parameter λ in Ã = A + λI, which would play a role similar to the supervised and unsupervised trade-off in Eq. 1 and could be learned by gradient descent.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 S EMI -S UPERVISED N ODE C LASSIFICATION",
+                "page": 4,
+                "quote": "The neural network weights W (0) and W (1) are trained using gradient descent. In this work, we perform batch gradient descent using the full dataset for every training iteration, which is a viable option as long as datasets fit in memory. Using a sparse representation for A…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "7 D ISCUSSION",
+                "page": 8,
+                "quote": "Limiting assumptions Through the approximations introduced in Section 2, we implicitly assume locality (dependence on the K th -order neighborhood for a GCN with K layers) and equal importance of self-connections vs. edges to neighboring nodes. For some datasets, however, it…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "7 D ISCUSSION",
+                "page": 9,
+                "quote": "This parameter now plays a similar role as the trade-off parameter between supervised and unsupervised loss in the typical semi-supervised setting (see Eq. 1). Here, however, it can be learned via gradient descent."
+              }
+            ]
+          },
+          {
+            "text": "The appendices add two extensions. One reads the GCN as a differentiable, parameterized generalization of the 1-dimensional Weisfeiler-Lehman algorithm. This suggests an untrained GCN with random weights can already act as a feature extractor. On Zachary's karate club network, such a model gave embeddings comparable to DeepWalk. The other tests deeper models of up to 10 layers, with and without residual connections. This summary does not cover work published after this paper, because the provided text does not describe any.",
+            "sources": [
+              {
+                "paraId": "p11-8",
+                "section": "8 C ONCLUSION",
+                "page": 11,
+                "quote": "This—loosely speaking—allows us to interpret our GCN model as a differentiable and parameterized generalization of the 1-dim Weisfeiler-Lehman algorithm on graphs."
+              },
+              {
+                "paraId": "p11-9",
+                "section": "8 C ONCLUSION",
+                "page": 11,
+                "quote": "From the analogy with the Weisfeiler-Lehman algorithm, we can understand that even an untrained GCN model with random weights can serve as a powerful feature extractor for nodes in a graph. As an example, consider the following 3-layer GCN model:"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "8 C ONCLUSION",
+                "page": 12,
+                "quote": "Figure 3b shows a representative example of node embeddings (outputs Z ) obtained from an untrained GCN model applied to the karate club network. These results are comparable to embeddings obtained from DeepWalk (Perozzi et al., 2014), which uses a more expensive unsupervised…"
+              },
+              {
+                "paraId": "p14-1",
+                "section": "8 C ONCLUSION",
+                "page": 14,
+                "quote": "In these experiments, we investigate the influence of model depth (number of layers) on classification performance. We report results on a 5-fold cross-validation experiment on the Cora, Citeseer and Pubmed datasets (Sen et al., 2008) using all labels. In addition to the…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "8 C ONCLUSION",
+                "page": 14,
+                "quote": "For the datasets considered here, best results are obtained with a 2- or 3-layer model. We observe that for models deeper than 7 layers, training without the use of residual connections can become difficult, as the effective context size for each node increases by the size of…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n A[Graph adjacency A] --> B[Add self loops to get A tilde]\n B --> C[Compute degree matrix D tilde]\n C --> D[Pre-compute A hat]\n X[Node features X] --> E[Layer 1: A hat X W0]\n D --> E\n E --> F[ReLU and dropout]\n F --> G[Layer 2: A hat H W1]\n D --> G\n G --> H[Row-wise softmax gives Z]\n H --> I[Cross-entropy on labeled nodes]\n I --> J[Gradient descent updates W0 and W1]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Adjacency matrix and graph degree",
+        "explainer": "An adjacency matrix A is an N by N table where entry ij is 1 if node i links to node j. The degree of a node is how many links it has. Multiplying A by a feature matrix sums neighbour features."
+      },
+      {
+        "name": "Semi-supervised learning",
+        "explainer": "Only a few training examples have labels, but many unlabeled ones are available. The model uses the structure of the unlabeled data, here the graph, to make better predictions than labels alone would allow."
+      },
+      {
+        "name": "Neural network layers and softmax",
+        "explainer": "A layer multiplies inputs by a weight matrix and applies a non-linearity like ReLU. Softmax turns a row of scores into class probabilities that sum to 1. Training uses gradient descent on a loss such as cross-entropy."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "graph-neural-networks",
+      "semi-supervised-learning",
+      "node-classification",
+      "spectral-methods"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement a two-layer GCN in NumPy or PyTorch with a sparse normalized adjacency matrix. Train it on Cora with 20 labels per class. Compare it against an MLP that ignores the graph, and plot test accuracy as you add layers."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
