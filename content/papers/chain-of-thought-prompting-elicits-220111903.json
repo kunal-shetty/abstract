@@ -19,31 +19,482 @@
     "cs.AI"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2201.11903",
   "pageUrl": "https://arxiv.org/abs/2201.11903",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
   "content": {
-    "kind": "abstract",
-    "hook": "Ask a model to show its working and it gets smarter",
-    "whyItMatters": "Chain-of-thought prompting is the simplest way to improve LLM reasoning.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Show an AI your working, and it starts solving harder problems",
+    "whyItMatters": "Adding worked steps to a prompt lets big language models tackle math, commonsense and symbol puzzles without any retraining.",
+    "heroStat": {
+      "value": "95.4%",
+      "label": "PaLM 540B with chain-of-thought prompting on sports understanding, versus 84% for an unaided sports enthusiast"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Making language models bigger did not by itself fix arithmetic, commonsense and symbolic reasoning. Ordinary few-shot prompting, which shows only question-answer pairs, works poorly on such tasks and often does not improve much with scale.",
+        "visual": {
+          "kind": "stat",
+          "value": "Flat",
+          "label": "Standard prompting often shows a flat scaling curve on reasoning tasks"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Add a chain of thought, a series of intermediate natural language reasoning steps, to each example in the prompt. Each exemplar becomes a triple of input, chain of thought and output. No finetuning is needed.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Input: the question",
+            "Chain of thought: the steps",
+            "Output: the final answer"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Write a few worked examples by hand, place them before a new question, and let the model write its own steps before the answer. The paper used eight such exemplars for most math benchmarks.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Write worked examples with steps] --> B[Place them before new question]\n B --> C[Model writes its own steps]\n C --> D[Model gives final answer]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "PaLM 540B with chain-of-thought prompting beat the prior best on StrategyQA. It also set a new state of the art on GSM8K, SVAMP and MAWPS. Gains appear only at around 100B parameters.",
+        "visual": {
+          "kind": "bars",
+          "unit": "accuracy % (higher is better)",
+          "data": [
+            {
+              "label": "PaLM 540B chain of thought",
+              "value": 75.6,
+              "highlight": true
+            },
+            {
+              "label": "Prior best",
+              "value": 69.4,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper says standard prompting only gives a lower bound on what large models can do, and chain of thought expands the tasks they solve. It also lists open questions and limits.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Expands tasks large models can solve",
+            "Open question: is the model truly reasoning?",
+            "Costly to serve because it needs large models",
+            "Future work: induce reasoning in smaller models"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Language models have become much more capable as they have been scaled up. The authors point out, however, that simply making a model bigger has not been enough for tasks that need reasoning, such as arithmetic, commonsense and symbolic reasoning. Math word problems are a good example. They are short stories with numbers where you must work out several steps before giving an answer.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "The NLP landscape has recently been revolutionized by language models ( Peters et al. , 2018 ; Devlin et al. , 2019 ; Brown et al. , 2020 , inter alia ). Scaling up the size of language models has been shown to confer a range of benefits, such as improved performance and…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 Arithmetic Reasoning",
+                "page": 3,
+                "quote": "We begin by considering math word problems of the form in Figure 1 , which measure the arithmetic reasoning ability of language models. Though simple for humans, arithmetic reasoning is a task where language models often struggle ( Hendrycks et al. , 2021 ; Patel et al. ,…"
+              }
+            ]
+          },
+          {
+            "text": "The paper starts from two earlier ideas. The first is that arithmetic reasoning improves when a model produces natural language rationales, meaning written-out steps that lead to the answer. Earlier work trained models from scratch or finetuned pretrained models to do this. The second idea is few-shot prompting. Instead of finetuning a separate model for each task, you show a large model a few input-output examples, called exemplars, inside the prompt and it follows the pattern.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "This work explores how the reasoning ability of large language models can be unlocked by a simple method motivated by two ideas. First, techniques for arithmetic reasoning can benefit from generating natural language rationales that lead to the final answer. Prior work has…"
+              }
+            ]
+          },
+          {
+            "text": "Both ideas have limits. Writing a large set of good rationales for training is costly, much harder than collecting plain input-output pairs. Traditional few-shot prompting works poorly on reasoning tasks and often does not improve much when the model gets larger. The paper combines the strengths of the two ideas while avoiding these limits.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Both of the above ideas, however, have key limitations. For rationale-augmented training and finetuning methods, it is costly to create a large set of high quality rationales, which is much more complicated than simple input–output pairs used in normal machine learning. For…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The method is called chain-of-thought prompting. A chain of thought is a series of intermediate natural language reasoning steps that lead to the final output. In the prompt, each exemplar is a triple: input, chain of thought, output. The model sees a few of these and then, for a new question, writes its own steps before the answer. Think of how you would solve a multi-step problem on paper: you split it into small parts and solve each one before stating the answer.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Both of the above ideas, however, have key limitations. For rationale-augmented training and finetuning methods, it is costly to create a large set of high quality rationales, which is much more complicated than simple input–output pairs used in normal machine learning. For…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Chain-of-Thought Prompting",
+                "page": 2,
+                "quote": "Consider one’s own thought process when solving a complicated reasoning task such as a multi-step math word problem. It is typical to decompose the problem into intermediate steps and solve each before giving the final answer: “After Jane gives 2 flowers to her mom she has 10…"
+              }
+            ]
+          },
+          {
+            "text": "The authors list four attractive properties. Chain of thought lets a model break a multi-step problem into steps, so more computation can go to problems that need more steps. It gives a readable view into how the model may have reached an answer, which helps with debugging, although fully explaining a model's computation remains open. It can be used on math, commonsense and symbolic tasks, and in principle on any task humans can solve with language. Finally, it can be drawn out of sufficiently large off-the-shelf models just by adding such examples to the prompt.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 Chain-of-Thought Prompting",
+                "page": 3,
+                "quote": "1. First, chain of thought, in principle, allows models to decompose multi-step problems into intermediate steps, which means that additional computation can be allocated to problems that require more reasoning steps. 2. Second, a chain of thought provides an interpretable…"
+              }
+            ]
+          },
+          {
+            "text": "As the baseline, the paper uses standard few-shot prompting, where exemplars are questions and answers and the model gives the answer directly. For chain-of-thought prompting, the authors manually wrote eight exemplars with chains of thought. These were not tuned through prompt engineering. They used the same eight for all math benchmarks except AQuA, which is multiple choice. For AQuA they used four exemplars and solutions from the training set.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "3 Arithmetic Reasoning",
+                "page": 3,
+                "quote": "Standard prompting. For the baseline, we consider standard few-shot prompting, popularized by Brown et al. ( 2020 ), in which a language model is given in-context exemplars of input–output pairs before outputting a prediction for a test-time example. Exemplars are formatted…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 Arithmetic Reasoning",
+                "page": 3,
+                "quote": "Chain-of-thought prompting. Our proposed approach is to augment each exemplar in few-shot prompting with a chain of thought for an associated answer, as illustrated in Figure 1 (right). As most of the datasets only have an evaluation split, we manually composed a set of eight…"
+              },
+              {
+                "paraId": "p4-15",
+                "section": "3 Arithmetic Reasoning",
+                "page": 4,
+                "quote": "math word problems, we used this single set of eight chain of thought exemplars for all benchmarks except AQuA, which is multiple choice instead of free response. For AQuA, we used four exemplars and solutions from the training set, as given in Appendix Table 21 ."
+              }
+            ]
+          },
+          {
+            "text": "Five model families were tested: GPT-3, LaMDA, PaLM, UL2 20B and Codex. Outputs were produced by greedy decoding, which means taking the most likely next word each time. For LaMDA, results are averaged over five random seeds with different exemplar orders. For the other models a single order was used to save compute. No model was finetuned.",
+            "sources": [
+              {
+                "paraId": "p4-16",
+                "section": "3 Arithmetic Reasoning",
+                "page": 4,
+                "quote": "Language models. We evaluate five large language models. The first is GPT-3 ( Brown et al. , 2020 ), for which we use text-ada-001, text-babbage-001, text-curie-001, and text-davinci-002, which presumably correspond to InstructGPT models of 350M, 1.3B, 6.7B, and 175B…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "experiments on commonsense reasoning underscored how the linguistic nature of chain-of-thought reasoning makes it generally applicable (Section 4 ). Finally, we showed that for symbolic reasoning, chain-of-thought prompting facilitates OOD generalization to longer sequence…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "This paper has no formal equations or loss functions. Its central idea is the prompt format: a triple of input, chain of thought and output. In words, instead of teaching the model to jump from question to answer, you show it examples where the path from question to answer is written out, and it copies that style on new questions.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Both of the above ideas, however, have key limitations. For rationale-augmented training and finetuning methods, it is costly to create a large set of high quality rationales, which is much more complicated than simple input–output pairs used in normal machine learning. For…"
+              }
+            ]
+          },
+          {
+            "text": "One worked example in the paper shows the style. For counting keystrokes from 1 to 500, the chain of thought counts 9 one-digit numbers, 90 two-digit numbers and 401 three-digit numbers, then computes 9 + 90(2) + 401(3) = 1392. In plain words, each group of numbers is multiplied by how many keys it needs, and the parts are added up.",
+            "sources": [
+              {
+                "paraId": "p4-13",
+                "section": "3 Arithmetic Reasoning",
+                "page": 4,
+                "quote": "A: There are 9 one-digit numbers from 1 to 9. There are 90 two-digit numbers from 10 to 99. There are 401 three-digit numbers from 100 to 500. 9 + 90(2) + 401(3) = 1392. The answer is (b)."
+              }
+            ]
+          },
+          {
+            "text": "Another small rule appears in an ablation. In the variable-compute variant, the model outputs only a sequence of dots equal in length to the number of characters in the equation needed to solve the problem. This gives the model extra output length but no real reasoning content, so it tests whether extra computation alone helps.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "3 Arithmetic Reasoning",
+                "page": 6,
+                "quote": "Variable compute only. Another intuition is that chain of thought allows the model to spend more computation (i.e., intermediate tokens) on harder problems. To isolate the effect of variable computation from chain-of-thought reasoning, we test a configuration where the model…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Arithmetic reasoning used five math word problem benchmarks: GSM8K, SVAMP, ASDiv, AQuA and MAWPS. There were three main takeaways. First, chain of thought is an emergent ability of model scale. It does not help small models and only gives gains with models of around 100B parameters. Small models wrote fluent but illogical chains of thought. Second, gains are larger for harder problems. On GSM8K, which had the lowest baseline, performance more than doubled for the largest GPT and PaLM models. On SingleOp, the easiest MAWPS subset, improvements were negative or very small.",
+            "sources": [
+              {
+                "paraId": "p4-17",
+                "section": "3 Arithmetic Reasoning",
+                "page": 4,
+                "quote": "The strongest results of chain-of-thought prompting are summarized in Figure 4 , with all experimental outputs for each model collection, model size, and benchmark shown in Table 2 in the Appendix. There are three key takeaways. First, Figure 4 shows that chain-of-thought…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 Arithmetic Reasoning",
+                "page": 5,
+                "quote": "Second, chain-of-thought prompting has larger performance gains for more-complicated problems. For instance, for GSM8K (the dataset with the lowest baseline performance), performance more than doubled for the largest GPT and PaLM models. On the other hand, for SingleOp, the…"
+              }
+            ]
+          },
+          {
+            "text": "Third, GPT-3 175B and PaLM 540B with chain of thought compare well with prior state of the art, which usually finetunes a task-specific model. PaLM 540B reached a new state of the art on GSM8K, SVAMP and MAWPS. On AQuA and ASDiv it came within 2% of the state of the art. The abstract notes that on GSM8K it surpassed even finetuned GPT-3 with a verifier.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3 Arithmetic Reasoning",
+                "page": 5,
+                "quote": "Third, chain-of-thought prompting via GPT-3 175B and PaLM 540B compares favorably to prior state of the art, which typically finetunes a task-specific model on a labeled training dataset. Figure 4 shows how PaLM 540B uses chain-ofthought prompting to achieve new state of the…"
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We explore how generating a chain of thought —a series of intermediate reasoning steps—significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language…"
+              }
+            ]
+          },
+          {
+            "text": "To see why it works, the authors read chains of thought from LaMDA 137B on GSM8K. Of 50 random correct answers, all chains were logically and mathematically correct except two that reached the right answer by coincidence. Of 50 random wrong answers, 46% of chains were almost correct apart from minor mistakes, and 54% had major errors in understanding or coherence. Scaling PaLM from 62B to 540B fixed a large portion of one-step-missing and semantic understanding errors.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "3 Arithmetic Reasoning",
+                "page": 5,
+                "quote": "To better understand why chain-of-thought prompting works, we manually examined modelgenerated chains of thought by LaMDA 137B for GSM8K. Of 50 random examples where the model returned the correct final answer, all of the generated chains of thought were also logically and…"
+              }
+            ]
+          },
+          {
+            "text": "Ablations tested other explanations. Equation-only prompting did not help much on GSM8K, though it helped on one-step or two-step datasets. Variable compute only performed about the same as the baseline. Giving the chain of thought after the answer also performed about the same as the baseline. So neither extra computation nor simply recalling knowledge explains the gains. Different annotators, a more concise style and exemplars sampled from the GSM8K training set all clearly beat standard prompting, though results varied.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "3 Arithmetic Reasoning",
+                "page": 5,
+                "quote": "Equation only. One reason for why chain-of-thought prompting might help is that it produces the mathematical equation to be evaluated, and so we test a variation where the model is prompted to output only a mathematical equation before giving the answer. Figure 5 shows that…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "3 Arithmetic Reasoning",
+                "page": 6,
+                "quote": "Variable compute only. Another intuition is that chain of thought allows the model to spend more computation (i.e., intermediate tokens) on harder problems. To isolate the effect of variable computation from chain-of-thought reasoning, we test a configuration where the model…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "3 Arithmetic Reasoning",
+                "page": 6,
+                "quote": "Chain of thought after answer. Another potential benefit of chain-of-thought prompting could simply be that such prompts allow the model to better access relevant knowledge acquired during pretraining. Therefore, we test an alternative configuration where the chain of thought…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "3 Arithmetic Reasoning",
+                "page": 6,
+                "quote": "Figure 6 shows these results for LaMDA 137B on GSM8K and MAWPS (ablation results for other datasets are given in Appendix Table 6 / Table 7 ). Although there is variance among different chain of thought annotations, as would be expected when using exemplar-based prompting (…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3 Arithmetic Reasoning",
+                "page": 6,
+                "quote": "To confirm that successful chain-of-thought prompting works for other sets of exemplars, we also run experiments with three sets of eight exemplars randomly sampled from the GSM8K training set, an independent"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "3 Arithmetic Reasoning",
+                "page": 7,
+                "quote": "source (examples in this dataset already included reasoning steps like a chain of thought). 2 Figure 6 shows that these prompts performed comparably with our manually written exemplars, also substantially outperforming standard prompting."
+              }
+            ]
+          },
+          {
+            "text": "For commonsense reasoning, the paper used CSQA, StrategyQA, Date Understanding, Sports Understanding and SayCan. With PaLM 540B and chain of thought, StrategyQA reached 75.6% versus a prior best of 69.4%, and sports understanding reached 95.4% versus 84% for an unaided sports enthusiast. The gain on CSQA was minimal.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "4 Commonsense Reasoning",
+                "page": 7,
+                "quote": "Benchmarks. We consider five datasets covering a diverse range of commonsense reasoning types. The popular CSQA ( Talmor et al. , 2019 ) asks commonsense questions about the world involving complex semantics that often require prior knowledge. StrategyQA ( Geva et al. , 2021…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4 Commonsense Reasoning",
+                "page": 7,
+                "quote": "Results. Figure 7 highlights these results for PaLM (full results for LaMDA, GPT-3, and different model scales are shown in Table 4 ). For all tasks, scaling up model size improved the performance of standard prompting; chain-of-thought prompting led to further gains, with…"
+              }
+            ]
+          },
+          {
+            "text": "For symbolic reasoning, the tasks were last letter concatenation and coin flip. Exemplars used two-word names, and out-of-domain tests used names with 3 and 4 words. Coin flip was handled the same way with more flips. With PaLM 540B, chain of thought gave almost 100% in-domain solve rates. Standard prompting failed on the longer out-of-domain inputs, while chain of thought gave upward scaling curves, though lower than in-domain.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "5 Symbolic Reasoning",
+                "page": 8,
+                "quote": "As the construction of these symbolic reasoning tasks is well-defined, for each task we consider an in-domain test set for which examples had the same number of steps as the training/few-shot exemplars, as well as an out-of-domain (OOD) test set, for which evaluation examples…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5 Symbolic Reasoning",
+                "page": 8,
+                "quote": "Results. The results of these in-domain and OOD evaluations are shown in Figure 8 for PaLM, with results for LaMDA shown in Appendix Table 5 . With PaLM 540B, chain-of-thought prompting leads to almost 100% solve rates (note that standard prompting already solves coin flip…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5 Symbolic Reasoning",
+                "page": 8,
+                "quote": "As for the OOD evaluations, standard prompting fails for both tasks. With chain-of-thought prompting, language models achieve upward scaling curves (though performance is lower than in the in-domain setting). Hence, chain-of-thought prompting facilitates length generalization…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors list four limits. First, a chain of thought imitates human reasoning, but this does not show whether the network is actually reasoning, which they leave open. Second, writing chains of thought by hand is cheap for few-shot prompting but could be too costly for finetuning. Third, there is no guarantee that reasoning paths are correct, so they can lead to both right and wrong answers. Fourth, the method only emerges at large model scales, which makes it costly to serve in real applications.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "As for limitations, we first qualify that although chain of thought emulates the thought processes of human reasoners, this does not answer whether the neural network is actually “reasoning,” which we leave as an open question. Second, although the cost of manually augmenting…"
+              }
+            ]
+          },
+          {
+            "text": "Other caveats appear in the experiments. The commonsense gain was minimal on CSQA, and the easiest math tasks saw little or no benefit. The symbolic in-domain tasks are described as toy tasks, since the exemplars already give the full solution structure.",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "4 Commonsense Reasoning",
+                "page": 7,
+                "quote": "Results. Figure 7 highlights these results for PaLM (full results for LaMDA, GPT-3, and different model scales are shown in Table 4 ). For all tasks, scaling up model size improved the performance of standard prompting; chain-of-thought prompting led to further gains, with…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 Arithmetic Reasoning",
+                "page": 5,
+                "quote": "Second, chain-of-thought prompting has larger performance gains for more-complicated problems. For instance, for GSM8K (the dataset with the lowest baseline performance), performance more than doubled for the largest GPT and PaLM models. On the other hand, for SingleOp, the…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5 Symbolic Reasoning",
+                "page": 8,
+                "quote": "Results. The results of these in-domain and OOD evaluations are shown in Figure 8 for PaLM, with results for LaMDA shown in Appendix Table 5 . With PaLM 540B, chain-of-thought prompting leads to almost 100% solve rates (note that standard prompting already solves coin flip…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself points to several next steps. It notes that follow-up work shows chain-of-thought prompting can be improved by taking the majority final answer over many sampled generations. It suggests that annotation costs for finetuning might be overcome with synthetic data generation or zero-shot generalization, and that research could explore how to induce reasoning in smaller models. Improving the factual correctness of generated reasoning is another open direction.",
+            "sources": [
+              {
+                "paraId": "p4-16",
+                "section": "3 Arithmetic Reasoning",
+                "page": 4,
+                "quote": "Language models. We evaluate five large language models. The first is GPT-3 ( Brown et al. , 2020 ), for which we use text-ada-001, text-babbage-001, text-curie-001, and text-davinci-002, which presumably correspond to InstructGPT models of 350M, 1.3B, 6.7B, and 175B…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "As for limitations, we first qualify that although chain of thought emulates the thought processes of human reasoners, this does not answer whether the neural network is actually “reasoning,” which we leave as an open question. Second, although the cost of manually augmenting…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also ask how much reasoning ability will improve with further scale, and what other prompting methods might widen the range of tasks language models can solve. They contrast their approach with work that improves the input side of the prompt, such as instructions. Chain of thought instead augments the output of the model.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "The emergence of chain-of-thought reasoning as a result of model scale has been a prevailing theme ( Wei et al. , 2022b ). For many reasoning tasks where standard prompting has a flat scaling curve, chainof-thought prompting leads to dramatically increasing scaling curves.…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "7 Related Work",
+                "page": 9,
+                "quote": "Naturally, this paper also relates closely to the large body of recent work on prompting. Since the popularization of few-shot prompting as given by Brown et al. ( 2020 ), several general approaches have improved the prompting ability of models, such as automatically learning…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\n A[Hand-written exemplars] --> B[Triples: input, chain of thought, output]\n B --> C[Few-shot prompt]\n D[New test question] --> C\n C --> E[Large frozen language model]\n E --> F[Greedy decoding]\n F --> G[Generated chain of thought]\n G --> H[Final answer]\n I[Standard prompting baseline] -.-> J[Answer only exemplars]\n J -.-> E",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "ai"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Few-shot prompting",
+        "explainer": "Instead of retraining a model, you paste a few solved examples into the input text. The language model notices the pattern and applies it to the new question that follows."
+      },
+      {
+        "name": "Large language models and parameters",
+        "explainer": "A language model predicts the next word of text. Its parameters are the learned numbers inside it. Models with billions of parameters, like 540B, can do things small ones cannot."
+      },
+      {
+        "name": "Math word problems and benchmarks",
+        "explainer": "A benchmark is a fixed set of test questions used to compare models. Math word problems describe a situation in words and need several calculation steps to solve."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "prompting",
+      "llm",
+      "reasoning",
+      "chain-of-thought",
+      "nlp"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small web app that sends the same set of math word problems to a language model API twice, once with answer-only examples and once with step-by-step examples you write, then compares accuracy and shows the model's reasoning for wrong answers."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v1"
   }
 }
