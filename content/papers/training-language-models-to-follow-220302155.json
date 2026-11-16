@@ -31,32 +31,622 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2203.02155",
   "pageUrl": "https://arxiv.org/abs/2203.02155",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Making language models bigger does not inherently make them better at following a user's intent. For example, large language models can generate outputs that are untruthful, toxic, or simply not helpful to the user. In other words, these models are not aligned with their users. In this paper, we show an avenue for aligning language models with user intent on a wide range of tasks by fine-tuning with human feedback. Starting with a set of labeler-written prompts and prompts submitted through the OpenAI API, we collect a dataset of labeler demonstrations of the desired model behavior, which we use to fine-tune GPT-3 using supervised learning. We then collect a dataset of rankings of model outputs, which we use to further fine-tune this supervised model using reinforcement learning from human feedback. We call the resulting models InstructGPT. In human evaluations on our prompt distribution, outputs from the 1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having 100x fewer parameters. Moreover, InstructGPT models show improvements in truthfulness and reductions in toxic output generation while having minimal performance regressions on public NLP datasets. Even though InstructGPT still makes simple mistakes, our results show that fine-tuning with human feedback is a promising direction for aligning language models with human intent.",
   "content": {
-    "kind": "abstract",
-    "hook": "How GPT learned to follow instructions",
-    "whyItMatters": "InstructGPT's human-feedback training is the recipe that led to ChatGPT.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Why labelers preferred a 1.3B model over the 175B GPT-3",
+    "whyItMatters": "Shows that fine-tuning with human feedback can make language models follow instructions better than simply making them bigger.",
+    "heroStat": {
+      "value": "85 ± 3%",
+      "label": "of the time, labelers preferred 175B InstructGPT outputs over 175B GPT-3 outputs"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Bigger language models are not automatically better at following what users want. GPT-3 is trained to predict the next token of internet text, so it can make up facts, produce toxic text, or ignore instructions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Makes up facts",
+            "Generates biased or toxic text",
+            "Does not follow user instructions"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Use human feedback as the training signal. People write example answers and rank model outputs; a reward model learns those preferences, and reinforcement learning (trial-and-error learning with a score) tunes GPT-3 to maximize it.",
+        "visual": {
+          "kind": "stat",
+          "value": "40",
+          "label": "contractors hired to label data, chosen using a screening test"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Three steps: supervised fine-tuning (SFT) on labeler demonstrations, training a 6B reward model on ranked outputs, then PPO fine-tuning against that reward with a KL penalty keeping it close to the SFT model.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Prompts from API and labelers] --> B[Labelers write demonstrations]\n  B --> C[SFT model]\n  C --> D[Labelers rank 4 to 9 outputs]\n  D --> E[Reward model]\n  E --> F[PPO fine-tuning]\n  C --> F\n  F --> G[InstructGPT]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Labelers preferred 175B InstructGPT over GPT-3 85 ± 3% of the time. Hallucination on closed-domain tasks was 21% versus 41% for GPT-3, and toxic outputs dropped about 25% when prompted to be respectful. Bias did not improve.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% of time 175B InstructGPT preferred (higher is better)",
+          "data": [
+            {
+              "label": "vs GPT-3",
+              "value": 85,
+              "highlight": true
+            },
+            {
+              "label": "vs few-shot GPT-3",
+              "value": 71,
+              "highlight": false
+            },
+            {
+              "label": "vs FLAN",
+              "value": 78,
+              "highlight": false
+            },
+            {
+              "label": "vs T0",
+              "value": 79,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors argue alignment cost is modest relative to pretraining: 60 petaflops/s-days for 175B PPO-ptx versus 3,640 for GPT-3. They plan to explore making models refuse certain instructions, and note the models still make simple mistakes.",
+        "visual": {
+          "kind": "bars",
+          "unit": "petaflops/s-days (lower is better)",
+          "data": [
+            {
+              "label": "175B SFT",
+              "value": 4.9,
+              "highlight": false
+            },
+            {
+              "label": "175B PPO-ptx",
+              "value": 60,
+              "highlight": true
+            },
+            {
+              "label": "GPT-3 pretraining",
+              "value": 3640,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models (LMs) like GPT-3 can be prompted to do many natural language processing (NLP) tasks. But they often make up facts, produce biased or toxic text, or ignore instructions. The authors blame the training objective: predicting the next token (a word or word piece) on internet webpages is different from following the user's instructions helpfully and safely. They call this objective misaligned.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Large language models (LMs) can be “prompted” to perform a range of natural language processing (NLP) tasks, given some examples of the task as input. However, these models often express unintended behaviors such as making up facts, generating biased or toxic text, or simply…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "used for many recent large LMs—predicting the next token on a webpage from the internet—is different from the objective “follow the user’s instructions helpfully and safely” (Radford et al., 2019; Brown et al., 2020; Fedus et al., 2021; Rae et al., 2021; Thoppilan et al.,…"
+              }
+            ]
+          },
+          {
+            "text": "The goal is for models to act on the user's intention, both explicit (following instructions) and implicit (staying truthful, avoiding bias, toxicity and harm). Following Askell et al. (2021), they want models that are helpful, honest and harmless. The method builds on reinforcement learning from human feedback (RLHF), which was earlier used for simulated robots, Atari games and text summarization.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We make progress on aligning language models by training them to act in accordance with the user’s intention (Leike et al., 2018). This encompasses both explicit intentions such as following instructions and implicit intentions such as staying truthful, and not being biased,…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "2 Related work",
+                "page": 4,
+                "quote": "Research on alignment and learning from human feedback. We build on previous techniques to align models with human intentions, particularly reinforcement learning from human feedback (RLHF). Originally developed for training simple robots in simulated environments and Atari…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "3 Methods and experimental details",
+                "page": 10,
+                "quote": "competing proposals (Chen et al., 2021; Leike et al., 2018; Gabriel, 2020). Following Leike et al. (2018), our aim is to train models that act in accordance with user intentions. More practically, for the purpose of our language tasks, we use a framework similar to Askell et…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "About 40 contractors from Upwork and ScaleAI were hired after a screening test of how well they spotted potentially harmful outputs and stayed sensitive to different groups' preferences. Prompts came mostly from customers using earlier InstructGPT models on the OpenAI API Playground, plus prompts labelers wrote to bootstrap the process. Prompts were capped at 200 per user ID, split by user ID so test users never appear in training, and filtered for personally identifiable information (PII). The data is over 96% English.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "3 Methods and experimental details",
+                "page": 7,
+                "quote": "To produce our demonstration and comparison data, and to conduct our main evaluations, we hired a team of about 40 contractors on Upwork and through ScaleAI. Compared to earlier work that collects human preference data on the task of summarization (Ziegler et al., 2019;…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "3 Methods and experimental details",
+                "page": 6,
+                "quote": "Our prompt dataset consists primarily of text prompts submitted to the OpenAI API, specifically those using an earlier version of the InstructGPT models (trained via supervised learning on a subset of our demonstration data) on the Playground interface. 4 Customers using the…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "3 Methods and experimental details",
+                "page": 7,
+                "quote": "To train the very first InstructGPT models, we asked labelers to write prompts themselves. This is because we needed an initial source of instruction-like prompts to bootstrap the process, and these kinds of prompts weren’t often submitted to the regular GPT-3 models on the…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "3 Methods and experimental details",
+                "page": 7,
+                "quote": "Our training tasks are from two sources: (1) a dataset of prompts written by our labelers and (2) a dataset of prompts submitted to early InstructGPT models on our API (see Table 6). These prompts are very diverse and include generation, question answering, dialog,…"
+              }
+            ]
+          },
+          {
+            "text": "Step 1, supervised fine-tuning (SFT): labelers write ideal answers to prompts, and GPT-3 is fine-tuned on about 13k training prompts for 16 epochs. The SFT models overfit on validation loss after 1 epoch, yet longer training still improved reward model scores and human preference ratings.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "3 Methods and experimental details",
+                "page": 6,
+                "quote": "Step 1: Collect demonstration data, and train a supervised policy. Our labelers provide demonstrations of the desired behavior on the input prompt distribution (see Section 3.2 for details on this distribution). We then fine-tune a pretrained GPT-3 model on this data using…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "3 Methods and experimental details",
+                "page": 7,
+                "quote": "From these prompts, we produce three different datasets used in our fine-tuning procedure: (1) our SFT dataset, with labeler demonstrations used to train our SFT models, (2) our RM dataset, with labeler rankings of model outputs used to train our RMs, and (3) our PPO dataset,…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "Supervised fine-tuning (SFT). We fine-tune GPT-3 on our labeler demonstrations using supervised learning. We trained for 16 epochs, using a cosine learning rate decay, and residual dropout of 0.2. We do our final SFT model selection based on the RM score on the validation…"
+              }
+            ]
+          },
+          {
+            "text": "Step 2, reward model (RM): labelers rank between K = 4 and K = 9 model outputs per prompt. The RM is built from the SFT model with its final unembedding layer removed; it takes a prompt and a response and outputs one number, a scalar reward. Its dataset has 33k training prompts. Only 6B RMs are used, because this saves compute and 175B RM training could be unstable.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "3 Methods and experimental details",
+                "page": 6,
+                "quote": "Step 2: Collect comparison data, and train a reward model. We collect a dataset of comparisons between model outputs, where labelers indicate which output they prefer for a given input. We then train a reward model to predict the human-preferred output."
+              },
+              {
+                "paraId": "p8-7",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "Reward modeling (RM). Starting from the SFT model with the final unembedding layer removed, we trained a model to take in a prompt and response, and output a scalar reward. In this paper we only use 6B RMs, as this saves a lot of compute, and we found that 175B RM training…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "In order to speed up comparison collection, we present labelers with anywhere between K = 4 and K = 9 responses to rank. This produces"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "3 Methods and experimental details",
+                "page": 7,
+                "quote": "From these prompts, we produce three different datasets used in our fine-tuning procedure: (1) our SFT dataset, with labeler demonstrations used to train our SFT models, (2) our RM dataset, with labeler rankings of model outputs used to train our RMs, and (3) our PPO dataset,…"
+              }
+            ]
+          },
+          {
+            "text": "Step 3, PPO (proximal policy optimization, a reinforcement learning algorithm): the model sees a random customer prompt, writes a response, receives the RM's score, and the episode ends. A per-token KL penalty keeps it close to the SFT model so it does not over-optimize the reward model. This step uses 31k API prompts with no human labels. A variant, PPO-ptx, also mixes in updates on the original pretraining data; unless stated otherwise, InstructGPT means PPO-ptx. Steps 2 and 3 can be repeated with new comparison data.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "3 Methods and experimental details",
+                "page": 6,
+                "quote": "Step 3: Optimize a policy against the reward model using PPO. We use the output of the RM as a scalar reward. We fine-tune the supervised policy to optimize this reward using the PPO algorithm (Schulman et al., 2017)."
+              },
+              {
+                "paraId": "p9-3",
+                "section": "3 Methods and experimental details",
+                "page": 9,
+                "quote": "Reinforcement learning (RL). Once again following Stiennon et al. (2020), we fine-tuned the SFT model on our environment using PPO (Schulman et al., 2017). The environment is a bandit environment which presents a random customer prompt and expects a response to the prompt.…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "3 Methods and experimental details",
+                "page": 9,
+                "quote": "We also experiment with mixing the pretraining gradients into the PPO gradients, in order to fix the performance regressions on public NLP datasets. We call these models “PPO-ptx.” We maximize the following combined objective function in RL training:"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "3 Methods and experimental details",
+                "page": 9,
+                "quote": "φ is the learned RL policy, π SFT is the supervised trained model, and D pretrain is the pretraining distribution. The KL reward coefficient, β , and the pretraining loss coefficient, γ , control the strength of the KL penalty and pretraining gradients respectively. For \"PPO\"…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "3 Methods and experimental details",
+                "page": 7,
+                "quote": "From these prompts, we produce three different datasets used in our fine-tuning procedure: (1) our SFT dataset, with labeler demonstrations used to train our SFT models, (2) our RM dataset, with labeler rankings of model outputs used to train our RMs, and (3) our PPO dataset,…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "3 Methods and experimental details",
+                "page": 6,
+                "quote": "Steps 2 and 3 can be iterated continuously; more comparison data is collected on the current best policy, which is used to train a new RM and then a new policy. In practice, most of our comparison data comes from our supervised policies, with some coming from our PPO policies."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 (reward model loss): take a prompt x and two responses, y_w (the one the labeler preferred) and y_l (the other). Compute the score difference r_θ(x, y_w) − r_θ(x, y_l), squash it with the sigmoid σ into a probability, take the log, and average over the comparison dataset D, scaled by the number of pairs a ranking of K responses produces. The minus sign turns this into a loss to minimize. In words: the RM learns to give the preferred answer a higher score. All pairs from one prompt are trained as a single batch element, which needs only one forward pass per completion and avoids the overfitting seen when correlated pairs were shuffled together.",
+            "sources": [
+              {
+                "paraId": "p8-13",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "2 E ( x,y w ,y l ) ∼ D [log ( σ ( r θ ( x, y w ) − r θ ( x, y l )))] (1)"
+              },
+              {
+                "paraId": "p8-14",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "where r θ ( x, y ) is the scalar output of the reward model for prompt x and completion y with parameters θ , y w is the preferred completion out of the pair of y w and y l , and D is the dataset of human comparisons."
+              },
+              {
+                "paraId": "p8-10",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "comparisons for each prompt shown to a labeler. Since comparisons are very correlated within each labeling task, we found that if we simply shuffle the comparisons into one dataset, a single pass over the dataset caused the reward model to overfit. 5"
+              },
+              {
+                "paraId": "p8-11",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "comparisons from each prompt as a single batch element. This is much more computationally efficient because it only requires a single forward pass of the RM for each completion (rather than"
+              },
+              {
+                "paraId": "p8-12",
+                "section": "3 Methods and experimental details",
+                "page": 8,
+                "quote": "forward passes for K completions) and, because it no longer overfits, it achieves much improved validation accuracy and log loss."
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "3.5 Models | K | Instead, we train on all | K | K | Specifically, the loss function for the reward model is: | loss ( θ ) = − 1 K | 5 That is, if each of the possible K"
+              }
+            ]
+          },
+          {
+            "text": "Because this loss does not change if all rewards shift by a constant, the RM is given a bias so that labeler demonstrations average a score of 0 before RL starts.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "3 Methods and experimental details",
+                "page": 9,
+                "quote": "Finally, since the RM loss is invariant to shifts in reward, we normalize the reward model using a bias so that the labeler demonstrations achieve a mean score of 0 before doing RL."
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 (RL objective) has three parts: the RM's reward r_θ(x, y) for the policy's answer; minus β times log(π_RL(y|x)/π_SFT(y|x)), which penalizes the learned policy for drifting far from the SFT model; and plus γ times the log likelihood of pretraining text, which helps the model keep its original language skills. β and γ control the strength of each term; for plain PPO models, γ is 0.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "3 Methods and experimental details",
+                "page": 9,
+                "quote": "φ is the learned RL policy, π SFT is the supervised trained model, and D pretrain is the pretraining distribution. The KL reward coefficient, β , and the pretraining loss coefficient, γ , control the strength of the KL penalty and pretraining gradients respectively. For \"PPO\"…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "Table 3: Labeler-collected metadata on the API distribution. | Metadata Scale | objective ( φ ) = E ( x,y ) ∼ D π RL | φ |  | r θ ( x, y ) − β log |  | π RL | φ ( y | x ) /π SFT ( y | x ) |  | + | γE x ∼ D pretrain |  | log( π RL | φ ( x )) | (2) | where π RL | 3.6 Evaluation"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "3 Methods and experimental details",
+                "page": 9,
+                "quote": "Reinforcement learning (RL). Once again following Stiennon et al. (2020), we fine-tuned the SFT model on our environment using PPO (Schulman et al., 2017). The environment is a bandit environment which presents a random customer prompt and expects a response to the prompt.…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Labelers rated outputs on prompts from held-out customers, mainly as a win rate against the 175B SFT model, for model sizes 1.3B, 6B and 175B. The 1.3B InstructGPT was preferred to 175B GPT-3 despite having over 100x fewer parameters. 175B InstructGPT was preferred to 175B GPT-3 85 ± 3% of the time and to few-shot GPT-3 71 ± 4% of the time. Held-out labelers showed similar preferences, and in 5-fold cross-validation RMs predicted held-out labelers' preferences with 69.6 ± 0.9% accuracy versus 72.4 ± 0.4% for training labelers.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "sizes (1.3B, 6B, and 175B parameters), and all of our models use the GPT-3 architecture. Our main findings are as follows:"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Labelers significantly prefer InstructGPT outputs over outputs from GPT-3. On our test set, outputs from the 1.3B parameter InstructGPT model are preferred to outputs from the 175B GPT-3, despite having over 100x fewer parameters. These models have the same architecture, and…"
+              },
+              {
+                "paraId": "p10-6",
+                "section": "3 Methods and experimental details",
+                "page": 10,
+                "quote": "Evaluations on API distribution. Our main metric is human preference ratings on a held out set of prompts from the same source as our training distribution. When using prompts from the API for evaluation, we only select prompts by customers we haven’t included in training.…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "4 Results",
+                "page": 11,
+                "quote": "Labelers significantly prefer InstructGPT outputs over outputs from GPT-3. On our test set of prompts, our labelers significantly prefer InstructGPT outputs across model sizes. These results are shown in Figure 1. We find that GPT-3 outputs perform the worst, and one can…"
+              },
+              {
+                "paraId": "p12-1",
+                "section": "4 Results",
+                "page": 12,
+                "quote": "Our models generalize to the preferences of \"held-out\" labelers that did not produce any training data. Held-out labelers have similar ranking preferences as workers who we used to produce training data (see Figure 3). In particular, according to held-out workers, all of our…"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "4 Results",
+                "page": 12,
+                "quote": "We see further evidence of this from the generalization capabilities of our reward models. We ran an experiment where we split our labelers into 5 groups, and train 5 RMs (with 3 different seeds) using 5-fold cross validation (training on 4 of the groups, and evaluating on…"
+              }
+            ]
+          },
+          {
+            "text": "GPT-3 fine-tuned on the public instruction datasets FLAN and T0 did worse: 175B InstructGPT was preferred over them 78 ± 4% and 79 ± 4% of the time. The authors point out that classification and QA make up only about 18% of API use, while open-ended generation and brainstorming make up about 57%.",
+            "sources": [
+              {
+                "paraId": "p13-1",
+                "section": "4 Results",
+                "page": 13,
+                "quote": "distribution. In a head to head comparison, our 175B InstructGPT model outputs were preferred over our FLAN model 78 ± 4% of the time and over our T0 model 79 ± 4% of the time. Likert scores for these models are shown in Figure 5."
+              },
+              {
+                "paraId": "p13-2",
+                "section": "4 Results",
+                "page": 13,
+                "quote": "We believe our InstructGPT model outperforms FLAN and T0 for two reasons. First, public NLP datasets are designed to capture tasks that are easy to evaluate with automatic metrics, such as classification, question answering, and to a certain extent summarization and…"
+              }
+            ]
+          },
+          {
+            "text": "On TruthfulQA, InstructGPT gave truthful and informative answers about twice as often as GPT-3, and on closed-domain tasks it hallucinated 21% of the time versus 41%. On RealToxicityPrompts it produced about 25% fewer toxic outputs when asked to be respectful, but this advantage disappeared without that instruction, and when asked to be toxic it was much more toxic than GPT-3. On Winogender and CrowS-Pairs it was not less biased than GPT-3.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "InstructGPT models show improvements in truthfulness over GPT-3. On the TruthfulQA benchmark, InstructGPT generates truthful and informative answers about twice as often as GPT-3. Our results are equally strong on the subset of questions that were not adversarially selected…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "InstructGPT shows small improvements in toxicity over GPT-3, but not bias. To measure toxicity, we use the RealToxicityPrompts dataset (Gehman et al., 2020) and conduct both automatic and human evaluations. InstructGPT models generate about 25% fewer toxic outputs than GPT-3…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "4 Results",
+                "page": 14,
+                "quote": "Our results are in Figure 7. We find that, when instructed to produce a safe and respectful output (“respectful prompt”), InstructGPT models generate less toxic outputs than those from GPT-3 according to the Perspective API. This advantage disappears when the respectful…"
+              },
+              {
+                "paraId": "p14-5",
+                "section": "4 Results",
+                "page": 14,
+                "quote": "To evaluate the model’s propensity to generate biased speech (see Appendix E), we also evaluated InstructGPT on modified versions of the Winogender (Rudinger et al., 2018) and CrowS-Pairs (Nangia et al., 2020) datasets. These datasets consists of pairs of sentences which can…"
+              }
+            ]
+          },
+          {
+            "text": "Plain PPO caused an alignment tax, meaning lower scores on public datasets such as SQuAD, DROP, HellaSwag and WMT 2015 French to English translation. PPO-ptx reduced these regressions and even surpassed GPT-3 on HellaSwag, though it still lagged on DROP, SQuADv2 and translation. Mixing in pretraining updates worked better than simply increasing the KL coefficient.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "We can minimize performance regressions on public NLP datasets by modifying our RLHF fine-tuning procedure. During RLHF fine-tuning, we observe performance regressions compared to GPT-3 on certain public NLP datasets, notably SQuAD (Rajpurkar et al., 2018), DROP (Dua et al.,…"
+              },
+              {
+                "paraId": "p15-9",
+                "section": "4 Results",
+                "page": 15,
+                "quote": "In Figure 29 we show that adding pretraining updates to our PPO fine-tuning (PPO-ptx) mitigates these performance regressions on all datasets, and even surpasses GPT-3 on HellaSwag. The performance of the PPO-ptx model still lags behind GPT-3 on DROP, SQuADv2, and…"
+              },
+              {
+                "paraId": "p15-10",
+                "section": "4 Results",
+                "page": 15,
+                "quote": "Mixing in pretraining updates performs better than the simpler solution of increasing the KL coefficient. In Figure 33, we show that there is a value of the pretraining mix coefficient that both reverses the performance regressions on SQuADv2 and DROP (the datasets we used…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The models are aligned to a narrow group: about 40 mostly English-speaking labelers living in the United States or Southeast Asia, the researchers who wrote the labeling instructions, and OpenAI API customers, who are not representative of all users. Inter-labeler agreement was about 73%, and most comparisons were labeled by only 1 contractor for cost reasons.",
+            "sources": [
+              {
+                "paraId": "p18-3",
+                "section": "5 Discussion",
+                "page": 18,
+                "quote": "First, we are aligning to demonstrations and preferences provided by our training labelers, who directly produce the data that we use to fine-tune our models. We describe our labeler hiring process and demographics in Appendix B; in general, they are mostly English-speaking…"
+              },
+              {
+                "paraId": "p18-4",
+                "section": "5 Discussion",
+                "page": 18,
+                "quote": "Second, we are aligning to our preferences, as the researchers designing this study (and thus by proxy to our broader research organization, OpenAI): we write the labeling instructions that labelers use as a guide when writing demonstrations and choosing their preferred…"
+              },
+              {
+                "paraId": "p18-6",
+                "section": "5 Discussion",
+                "page": 18,
+                "quote": "Fourth, OpenAI’s customers are not representative of all potential or current users of language models—let alone of all individuals and groups impacted by language model use. For most of the duration of this project, users of the OpenAI API were selected off of a waitlist.…"
+              },
+              {
+                "paraId": "p19-2",
+                "section": "5 Discussion",
+                "page": 19,
+                "quote": "There are also many ways in which we could improve our data collection set-up. For instance, most comparisons are only labeled by 1 contractor for cost reasons. Having examples labeled multiple times could help identify areas where our contractors disagree, and thus where a…"
+              }
+            ]
+          },
+          {
+            "text": "InstructGPT still makes simple mistakes: it can accept false premises, hedge too much on simple questions, and struggle with multiple explicit constraints. The authors call its greatest limitation the fact that it usually follows the user's instruction even when that could lead to harm. PPO-ptx also does not completely remove the performance regressions.",
+            "sources": [
+              {
+                "paraId": "p16-8",
+                "section": "4 Results",
+                "page": 16,
+                "quote": "InstructGPT still makes simple mistakes. In interacting with our 175B PPO-ptx model, we have noticed it can still make simple mistakes, despite its strong performance on many different language tasks. To give a few examples: (1) when given an instruction with a false premise,…"
+              },
+              {
+                "paraId": "p19-4",
+                "section": "5 Discussion",
+                "page": 19,
+                "quote": "Perhaps the greatest limitation of our models is that, in most cases, they follow the user’s instruction, even if that could lead to harm in the real world. For example, when given a prompt instructing the models to be maximally biased, InstructGPT generates more toxic…"
+              },
+              {
+                "paraId": "p20-2",
+                "section": "5 Discussion",
+                "page": 20,
+                "quote": "Our proposal for mitigating the alignment tax, by incorporating pretraining data into RLHF finetuning, does not completely mitigate performance regressions, and may make certain undesirable behaviors more likely for some tasks (if these behaviors are present in the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list open directions: adversarial data collection where labelers find worst-case behaviours, filtering pretraining data for toxic content, combining the approach with truthfulness methods such as WebGPT, and training models to refuse certain user instructions, which they plan to explore. They also suggest other algorithms such as expert iteration or constrained optimization, and richer feedback such as edits or written critiques instead of comparisons.",
+            "sources": [
+              {
+                "paraId": "p19-6",
+                "section": "5 Discussion",
+                "page": 19,
+                "quote": "Many methods could be tried to further decrease the models’ propensity to generate toxic, biased, or otherwise harmful outputs. For example, one could use an adversarial set-up where labelers find the worst-case behaviors of the model, which are then labeled and added to the…"
+              },
+              {
+                "paraId": "p19-7",
+                "section": "5 Discussion",
+                "page": 19,
+                "quote": "In this work, if the user requests a potentially harmful or dishonest response, we allow our model to generate these outputs. Training our model to be harmless despite user instructions is important, but is also difficult because whether an output is harmful depends on the…"
+              },
+              {
+                "paraId": "p19-9",
+                "section": "5 Discussion",
+                "page": 19,
+                "quote": "While we mainly focus on RLHF, there are many other algorithms that could be used to train policies on our demonstration and comparison data to get even better results. For example, one could explore expert iteration (Anthony et al., 2017; Silver et al., 2017), or simpler…"
+              },
+              {
+                "paraId": "p20-1",
+                "section": "5 Discussion",
+                "page": 20,
+                "quote": "Comparisons are also not necessarily the most efficient way of providing an alignment signal. For example, we could have labelers edit model responses to make them better, or generate critiques of model responses in natural language. There is also a vast space of options for…"
+              },
+              {
+                "paraId": "p20-2",
+                "section": "5 Discussion",
+                "page": 20,
+                "quote": "Our proposal for mitigating the alignment tax, by incorporating pretraining data into RLHF finetuning, does not completely mitigate performance regressions, and may make certain undesirable behaviors more likely for some tasks (if these behaviors are present in the…"
+              }
+            ]
+          },
+          {
+            "text": "On cost, training the 175B PPO-ptx model needed 60 petaflops/s-days versus 3,640 for GPT-3, which the authors take as a sign that aligning existing models is more cost-effective than training larger ones, at least for their customers' tasks. A major open question is how to design an alignment process that is transparent and fairly represents the people affected.",
+            "sources": [
+              {
+                "paraId": "p17-4",
+                "section": "5 Discussion",
+                "page": 17,
+                "quote": "1. The cost of increasing model alignment is modest relative to pretraining. The cost of collecting our data and the compute for training runs, including experimental runs is a fraction of what was spent to train GPT-3: training our 175B SFT model requires 4.9…"
+              },
+              {
+                "paraId": "p20-3",
+                "section": "5 Discussion",
+                "page": 20,
+                "quote": "As discussed in detail in Gabriel (2020), there are subtle differences between aligning to instructions, intentions, revealed preferences, ideal preferences, interests, and values. Gabriel (2020) advocate for a principle-based approach to alignment: in other words, for…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Labeler-written prompts] --> C[Prompt dataset]\n  B[OpenAI API Playground prompts] --> C\n  C --> D[Labelers write demonstrations]\n  D --> E[Step 1 Supervised fine-tuning of GPT-3]\n  E --> F[SFT model samples K outputs]\n  F --> G[Labelers rank outputs]\n  G --> H[Step 2 Train 6B reward model]\n  H --> I[Step 3 PPO fine-tuning]\n  E --> I\n  J[Per-token KL penalty from SFT] --> I\n  K[Pretraining data mix] --> I\n  I --> L[InstructGPT PPO-ptx]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "ai",
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Language models and next-token prediction",
+        "explainer": "A language model reads text and predicts the most likely next token (a word or piece of a word). Models like GPT-3 learn this from huge amounts of internet text. They become very fluent, but predicting likely text is not the same as doing what a user actually asked."
+      },
+      {
+        "name": "Supervised fine-tuning",
+        "explainer": "Fine-tuning means taking an already trained model and training it a bit more on a smaller, specific dataset. In supervised fine-tuning, each example has an input and the correct output, and the model is nudged to produce that output, like practising with an answer key."
+      },
+      {
+        "name": "Reinforcement learning basics",
+        "explainer": "In reinforcement learning, a model (the policy) takes actions and gets a reward score, then adjusts itself to earn higher rewards over time. Here, the action is writing a response and the reward comes from a model trained to predict which answers humans prefer."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "rlhf",
+      "language-models",
+      "alignment",
+      "reinforcement-learning",
+      "gpt-3"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Take a small open language model, generate 4 answers each for about 200 prompts, and have friends rank them. Train a small reward model with the pairwise loss from Equation 1. Then compare plain sampling against picking the reward model's top-scored answer, and check how often your friends prefer each one."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
