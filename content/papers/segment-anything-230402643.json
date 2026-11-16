@@ -23,32 +23,624 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2304.02643",
   "pageUrl": "https://arxiv.org/abs/2304.02643",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We introduce the Segment Anything (SA) project: a new task, model, and dataset for image segmentation. Using our efficient model in a data collection loop, we built the largest segmentation dataset to date (by far), with over 1 billion masks on 11M licensed and privacy respecting images. The model is designed and trained to be promptable, so it can transfer zero-shot to new image distributions and tasks. We evaluate its capabilities on numerous tasks and find that its zero-shot performance is impressive -- often competitive with or even superior to prior fully supervised results. We are releasing the Segment Anything Model (SAM) and corresponding dataset (SA-1B) of 1B masks and 11M images at https://segment-anything.com to foster research into foundation models for computer vision.",
   "content": {
-    "kind": "abstract",
-    "hook": "Click anywhere, and this model cuts out the object",
-    "whyItMatters": "SAM is a foundation model for segmentation trained on over a billion masks.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "SAM: One Model That Segments Anything You Point At",
+    "whyItMatters": "One promptable segmentation model plus a huge mask dataset lets researchers reuse a single model across many vision tasks.",
+    "heroStat": {
+      "value": "1.1B",
+      "label": "masks on 11M images in SA-1B, 99.1% generated fully automatically"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Language models adapt to new tasks through prompts, trained on web-scale text. Segmentation has no web-scale source of masks and no prompt-style task, so a segmentation foundation model needed a new task, model and data.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "No web-scale mask data exists",
+            "Need a task that generalizes zero-shot",
+            "Need a fast, flexible model"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Promptable segmentation: given any prompt, such as points, a box, a mask or text, return a valid mask. If the prompt is ambiguous, a reasonable mask for at least one object is enough.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Prompt says what to segment",
+            "Model returns a valid mask",
+            "Ambiguous prompt gives 3 masks",
+            "New tasks solved by prompt engineering"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A heavy image encoder runs once per image. A light prompt encoder and mask decoder then turn each prompt into masks in about 50ms in a browser. A data engine uses SAM to build SA-1B.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Image] --> B[Image encoder]\nB --> C[Image embedding]\nP[Prompt] --> D[Prompt encoder]\nC --> E[Mask decoder]\nD --> E\nE --> F[Valid masks and scores]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Using ground truth boxes, annotators rated SAM masks higher than ViTDet-H masks on LVIS, even though ViTDet-H has higher AP. SAM sits just below LVIS ground truth and above COCO ground truth.",
+        "visual": {
+          "kind": "bars",
+          "unit": "rating, higher is better",
+          "data": [
+            {
+              "label": "LVIS ground truth",
+              "value": 8.6,
+              "highlight": false
+            },
+            {
+              "label": "SAM",
+              "value": 8.1,
+              "highlight": true
+            },
+            {
+              "label": "ViTDet-H",
+              "value": 7.9,
+              "highlight": false
+            },
+            {
+              "label": "COCO ground truth",
+              "value": 7.6,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors release SAM under Apache 2.0 and SA-1B for research. They hope SA-1B helps build new foundation models and that SAM is composed into larger systems, though whether it becomes a foundation model depends on community use.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "SAM released with Apache 2.0 license",
+            "SA-1B released for research",
+            "Composable with detectors and other systems",
+            "Online demo shows capabilities"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models trained on web-scale text show strong zero-shot and few-shot generalization. This means they can handle tasks and data they were not trained on, often when given a hand-crafted text prompt. The authors call such models foundation models. In computer vision, CLIP and ALIGN use contrastive learning to align text and images, and engineered text prompts then let them handle new visual concepts. But many vision problems fall outside this setting, and for many of them abundant training data does not exist.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Large language models pre-trained on web-scale datasets are revolutionizing NLP with strong zero-shot and few-shot generalization [ 10 ]. These “foundation models” [ 8 ] can generalize to tasks and data distributions beyond those seen during training. This capability is often…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Foundation models have also been explored in computer vision, albeit to a lesser extent. Perhaps the most prominent illustration aligns paired text and images from the web. For example, CLIP [ 82 ] and ALIGN [ 55 ] use contrastive learning to train text and image encoders…"
+              }
+            ]
+          },
+          {
+            "text": "This paper aims to build a foundation model for image segmentation, which means deciding which pixels in an image belong to which object. The plan rests on three linked pieces: a task, a model and data. The authors ask what task enables zero-shot generalization, what model architecture suits it, and what data can power both. There is no web-scale source of segmentation masks, so they build a data engine. It loops between using an efficient model to help collect data and using the newly collected data to improve the model.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "In this work, our goal is to build a foundation model for image segmentation . That is, we seek to develop a promptable model and pre-train it on a broad dataset using a task that enables powerful generalization. With this model, we aim to solve a range of downstream…"
+              },
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "The success of this plan hinges on three components: task , model , and data . To develop them, we address the following questions about image segmentation:"
+              },
+              {
+                "paraId": "p1-8",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "1. What task will enable zero-shot generalization? 2. What is the corresponding model architecture? 3. What data can power this task and model?"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "These questions are entangled and require a comprehensive solution. We start by defining a promptable segmentation task that is general enough to provide a powerful pretraining objective and to enable a wide range of downstream applications. This task requires a model that…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The task is promptable segmentation: return a valid segmentation mask given any prompt. A prompt can be foreground or background points, a rough box or mask, or free-form text. Valid means that when a prompt is ambiguous, for example a point on a shirt that could mean the shirt or the person wearing it, the output should be a reasonable mask for at least one of those objects. Pre-training simulates a sequence of prompts for each training sample and compares the predicted masks with the ground truth. This is adapted from interactive segmentation, but here the aim is to always predict a valid mask, even for ambiguous prompts.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Task (§ 2 ). In NLP and more recently computer vision, foundation models are a promising development that can perform zero-shot and few-shot learning for new datasets and tasks often by using “prompting” techniques. Inspired by this line of work, we propose the promptable…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "2. Segment Anything Task",
+                "page": 4,
+                "quote": "Task. We start by translating the idea of a prompt from NLP to segmentation, where a prompt can be a set of foreground / background points, a rough box or mask, free-form text, or, in general, any information indicating what to segment in an image. The promptable segmentation…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2. Segment Anything Task",
+                "page": 4,
+                "quote": "Pre-training. The promptable segmentation task suggests a natural pre-training algorithm that simulates a sequence of prompts ( e.g ., points, boxes, masks) for each training sample and compares the model’s mask predictions against the ground truth. We adapt this method from…"
+              }
+            ]
+          },
+          {
+            "text": "The Segment Anything Model (SAM) has three components. The image encoder is an MAE pre-trained Vision Transformer (ViT), minimally adapted for high resolution inputs, and it runs once per image. The prompt encoder handles sparse prompts (points, boxes, text) and dense prompts (masks). Points and boxes use positional encodings summed with learned embeddings, text uses an off-the-shelf CLIP text encoder, and masks are embedded with convolutions and summed element-wise with the image embedding. The mask decoder is a modified Transformer decoder block that uses prompt self-attention and cross-attention in two directions. After two blocks, the image embedding is upsampled and an MLP maps the output token to a dynamic linear classifier, which computes the mask foreground probability at each image location.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "We next describe the Segment Anything Model (SAM) for promptable segmentation. SAM has three components, illustrated in Fig. 4 : an image encoder, a flexible prompt encoder, and a fast mask decoder. We build on Transformer vision models [ 14 , 33 , 20 , 62 ] with specific…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Image encoder. Motivated by scalability and powerful pretraining methods, we use an MAE [ 47 ] pre-trained Vision Transformer (ViT) [ 33 ] minimally adapted to process high resolution inputs [ 62 ]. The image encoder runs once per image and can be applied prior to prompting…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Prompt encoder. We consider two sets of prompts: sparse (points, boxes, text) and dense (masks). We represent points and boxes by positional encodings [ 95 ] summed with learned embeddings for each prompt type and free-form text with an off-the-shelf text encoder from CLIP […"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Mask decoder. The mask decoder efficiently maps the image embedding, prompt embeddings, and an output token to a mask. This design, inspired by [ 14 , 20 ], employs a modification of a Transformer decoder block [ 103 ] followed by a dynamic mask prediction head. Our modified…"
+              }
+            ]
+          },
+          {
+            "text": "Since the image embedding is computed once and reused, the prompt encoder and mask decoder run in a web browser, on CPU, in about 50ms. To resolve ambiguity, SAM predicts 3 masks per prompt, because nested masks are often at most three deep: whole, part and subpart. It also predicts a confidence score, an estimated IoU, to rank them.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Resolving ambiguity. With one output, the model will average multiple valid masks if given an ambiguous prompt. To address this, we modify the model to predict multiple output masks for a single prompt (see Fig. 3 ). We found 3 mask outputs is sufficient to address most…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "loss [ 15 , 45 , 64 ] over masks. To rank masks, the model predicts a confidence score ( i.e ., estimated IoU) for each mask."
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Efficiency. The overall model design is largely motivated by efficiency. Given a precomputed image embedding, the prompt encoder and mask decoder run in a web browser, on CPU, in ∼ 50ms. This runtime performance enables seamless, real-time interactive prompting of our model."
+              }
+            ]
+          },
+          {
+            "text": "The data engine has three stages. In the assisted-manual stage, annotators click points using a SAM-powered tool. Annotation time per mask fell from 34 to 14 seconds, masks per image rose from 20 to 44, and the stage gave 4.3M masks from 120k images. In the semi-automatic stage, a box detector found confident masks and annotators labeled the remaining objects, adding 5.9M masks in 180k images, for 10.2M in total. In the fully automatic stage, SAM was prompted with a 32 × 32 regular grid of points. Confident and stable masks were kept, duplicates were removed with non-maximal suppression (NMS), and zoomed-in crops helped small masks. This produced 1.1B masks on all 11M images.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "4. Segment Anything Data Engine",
+                "page": 5,
+                "quote": "As segmentation masks are not abundant on the internet, we built a data engine to enable the collection of our 1.1B mask dataset, SA-1B. The data engine has three stages: (1) a model-assisted manual annotation stage, (2) a semi-automatic stage with a mix of automatically…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4. Segment Anything Data Engine",
+                "page": 5,
+                "quote": "Assisted-manual stage. In the first stage, resembling classic interactive segmentation, a team of professional annotators labeled masks by clicking foreground / background object points using a browser-based interactive segmentation tool powered by SAM. Masks could be refined…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4. Segment Anything Data Engine",
+                "page": 6,
+                "quote": "At the start of this stage, SAM was trained using common public segmentation datasets. After sufficient data annotation, SAM was retrained using only newly annotated masks. As more masks were collected, the image encoder was scaled from ViT-B to ViT-H and other architectural…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4. Segment Anything Data Engine",
+                "page": 6,
+                "quote": "Semi-automatic stage. In this stage, we aimed to increase the diversity of masks in order to improve our model’s ability to segment anything. To focus annotators on less prominent objects, we first automatically detected confident masks. Then we presented annotators with…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4. Segment Anything Data Engine",
+                "page": 6,
+                "quote": "Fully automatic stage. In the final stage, annotation was fully automatic . This was feasible due to two major enhancements to our model. First, at the start of this stage, we had collected enough masks to greatly improve the model, including the diverse masks from the…"
+              }
+            ]
+          },
+          {
+            "text": "The resulting dataset, SA-1B, has 11M licensed, privacy protecting images, averaging 3300 × 4950 pixels. It is released downsampled to a shortest side of 1500 pixels, with faces and license plates blurred. 99.1% of its masks were generated fully automatically, and SA-1B includes only automatic masks.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "5. Segment Anything Dataset",
+                "page": 6,
+                "quote": "Our dataset, SA-1B, consists of 11M diverse, highresolution, licensed, and privacy protecting images and 1.1B high-quality segmentation masks collected with our data engine. We compare SA-1B with existing datasets and analyze mask quality and properties. We are releasing…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5. Segment Anything Dataset",
+                "page": 6,
+                "quote": "Images . We licensed a new set of 11M images from a provider that works directly with photographers. These images are high resolution (3300 × 4950 pixels on average), and the resulting data size can present accessibility and storage challenges. Therefore, we are releasing…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "5. Segment Anything Dataset",
+                "page": 6,
+                "quote": "Masks . Our data engine produced 1.1B masks, 99.1% of which were generated fully automatically. Therefore, the quality of the automatic masks is centrally important. We compare them directly to professional annotations and look at how various mask properties compare to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper gives no numbered equations, but several formulas matter. The training loss is a linear combination, meaning a weighted sum, of focal loss and dice loss. Both measure how far the predicted mask is from the ground truth mask, and the model is trained to reduce the sum. Because SAM outputs several masks for one prompt, only the minimum loss over those masks is backpropagated. In words, the best-matching mask is the one that gets corrected, so the other outputs stay free to represent other valid readings of the prompt.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Resolving ambiguity. With one output, the model will average multiple valid masks if given an ambiguous prompt. To address this, we modify the model to predict multiple output masks for a single prompt (see Fig. 3 ). We found 3 mask outputs is sufficient to address most…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "loss [ 15 , 45 , 64 ] over masks. To rank masks, the model predicts a confidence score ( i.e ., estimated IoU) for each mask."
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Losses and training. We supervise mask prediction with the linear combination of focal loss [ 65 ] and dice loss [ 73 ] used in [ 14 ]. We train for the promptable segmentation task using a mixture of geometric prompts (for text prompts see § 7.5 ). Following [ 92 , 37 ], we…"
+              }
+            ]
+          },
+          {
+            "text": "IoU, or intersection over union, is the overlap area of two masks divided by the area covered by either of them. A value of 1 means identical masks. SAM predicts an estimated IoU as its confidence score, and mIoU is the mean of the IoUs between predicted and ground truth masks. For choosing stable masks, the probability map is thresholded at 0.5 minus δ and at 0.5 plus δ. If both thresholds give similar masks, the mask is stable and is kept.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "loss [ 15 , 45 , 64 ] over masks. To rank masks, the model predicts a confidence score ( i.e ., estimated IoU) for each mask."
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4. Segment Anything Data Engine",
+                "page": 6,
+                "quote": "Fully automatic stage. In the final stage, annotation was fully automatic . This was feasible due to two major enhancements to our model. First, at the start of this stage, we had collected enough masks to greatly improve the model, including the diverse masks from the…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "7.1. Zero-Shot Single Point Valid Mask Evaluation",
+                "page": 8,
+                "quote": "Task. We evaluate segmenting an object from a single foreground point. This task is ill-posed as one point can refer to multiple objects. Ground truth masks in most datasets do not enumerate all possible masks, which can make automatic metrics unreliable. Therefore, we…"
+              }
+            ]
+          },
+          {
+            "text": "Two measures describe the dataset. Image-relative mask size is the square root of the mask area divided by the image area. Mask concavity is 1 minus the mask area divided by the area of its convex hull, so a perfectly convex shape scores 0 and a more indented shape scores higher. During training, prompts are sampled in 11 rounds per mask to simulate an interactive setup.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "5. Segment Anything Dataset",
+                "page": 7,
+                "quote": "Mask properties. In Fig. 5 we plot the spatial distribution of object centers in SA-1B compared to the largest existing segmentation datasets. Common photographer biases are present in all datasets. We observe that SA-1B has greater coverage of image corners compared to LVIS…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3. Segment Anything Model",
+                "page": 5,
+                "quote": "Losses and training. We supervise mask prediction with the linear combination of focal loss [ 65 ] and dice loss [ 73 ] used in [ 14 ]. We train for the promptable segmentation task using a mixture of geometric prompts (for text prompts see § 7.5 ). Following [ 92 , 37 ], we…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Dataset analysis. To check mask quality, 500 images with about 50k masks were corrected by professional annotators. The authors found that 94% of pairs of automatic and corrected masks have greater than 90% IoU, and 97% have greater than 75% IoU. Prior work estimates inter-annotator consistency at 85-91% IoU. SA-1B has 11× more images and 400× more masks than Open Images, the second largest dataset. All regions, including Africa, have at least 28 million masks.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "5. Segment Anything Dataset",
+                "page": 6,
+                "quote": "Mask quality. To estimate mask quality, we randomly sampled 500 images ( ∼ 50k masks) and asked our professional annotators to improve the quality of all masks in these images. Annotators did so using our model and pixel-precise “brush” and “eraser” editing tools. This…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5. Segment Anything Dataset",
+                "page": 7,
+                "quote": "Mask properties. In Fig. 5 we plot the spatial distribution of object centers in SA-1B compared to the largest existing segmentation datasets. Common photographer biases are present in all datasets. We observe that SA-1B has greater coverage of image corners compared to LVIS…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "6. Segment Anything RAI Analysis",
+                "page": 7,
+                "quote": "Geographic and income representation. We infer the country images were photographed in using standard methods (see § C ). In Fig. 7 we visualize the per-country image counts in SA-1B (left) and the 50 countries with the most images (right). We note that the top-three…"
+              }
+            ]
+          },
+          {
+            "text": "Single point masks. On a suite of 23 datasets, SAM beat the strong interactive segmenter RITM on 16 of 23 by mIoU, by as much as about 47 IoU. If the best of SAM's 3 masks is chosen using an oracle, SAM wins on all datasets. In the human study, SAM's mean ratings fall between 7 and 9, and it is rated higher than RITM on the datasets used, including DRAM and IBD where its automatic metrics are worse. As the number of points grows from 1 to 9, the gap between methods shrinks.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "7.1. Zero-Shot Single Point Valid Mask Evaluation",
+                "page": 9,
+                "quote": "Results. First, we look at automatic evaluation on the full suite of 23 datasets using mIoU. We compare per-dataset results in Fig. 9a against RITM. SAM yields higher results on 16 of the 23 datasets, by as much as ∼ 47 IoU. We also present an “oracle” result, in which the…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "7.1. Zero-Shot Single Point Valid Mask Evaluation",
+                "page": 9,
+                "quote": "Results of the human study are presented in Fig. 9b . Error bars are 95% confidence intervals for mean mask ratings (all differences are significant; see § E for details). We observe that the annotators consistently rate the quality of SAM’s masks substantially higher than…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "7.1. Zero-Shot Single Point Valid Mask Evaluation",
+                "page": 9,
+                "quote": "fall between 7 and 9, which corresponds to the qualitative rating guideline: “ A high score (7-9): The object is identifiable and errors are small and rare ( e.g ., missing a small, heavily obscured disconnected component, ...). ” These results indicate that SAM has learned…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "7.1. Zero-Shot Single Point Valid Mask Evaluation",
+                "page": 9,
+                "quote": "Fig. 9c shows additional baselines, SimpleClick [ 67 ] and FocalClick [ 18 ], which obtain lower single point performance than RITM and SAM. As the number of points increases from 1 to 9, we observe that the gap between methods decreases. This is expected as the task becomes…"
+              }
+            ]
+          },
+          {
+            "text": "Zero-shot transfer. For edge detection on BSDS500, SAM scores ODS .768, OIS .786, AP .794 and R50 .928, versus HED at .788, .808, .840 and .923. SAM predicts more edges than the ground truth, so its recall is high at some cost in precision. For object proposals on LVIS v1, SAM gets mask AR@1000 of 59.3 against 63.0 for ViTDet-H, but it is higher on medium, common and rare objects. For instance segmentation with ViTDet boxes as prompts, SAM gets AP 46.5 on COCO versus 51.0 and 44.7 on LVIS versus 46.6, yet humans rate SAM masks 8.1 against 7.9 for ViTDet-H. A text-to-mask proof of concept works qualitatively.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "7.1. Zero-Shot Single Point Valid Mask Evaluation",
+                "page": 10,
+                "quote": "method year ODS OIS AP R50 HED [ 108 ] 2015 .788 .808 .840 .923 EDETR [ 79 ] 2022 .840 .858 .896 .930 zero-shot transfer methods: Sobel filter 1968 .539 - - - Canny [ 13 ] 1986 .600 .640 .580 - Felz-Hutt [ 35 ] 2004 .610 .640 .560 - SAM 2023 .768 .786 .794 .928"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "7.2. Zero-Shot Edge Detection",
+                "page": 10,
+                "quote": "Results. We visualize representative edge maps in Fig. 10 (see Fig. 15 for more). Qualitatively, we observe that even though SAM was not trained for edge detection, it produces reasonable edge maps. Compared to the ground truth, SAM predicts more edges, including sensible…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "7.3. Zero-Shot Object Proposals",
+                "page": 10,
+                "quote": "mask AR@1000 method all small med. large freq. com. rare ViTDet-H [ 62 ] 63.0 51.7 80.8 87.0 63.1 63.3 58.3 zero-shot transfer methods: SAM – single out. 54.9 42.8 76.7 74.4 54.7 59.8 62.0 SAM 59.3 45.5 81.6 86.9 59.1 63.9 65.8"
+              },
+              {
+                "paraId": "p10-9",
+                "section": "7.3. Zero-Shot Object Proposals",
+                "page": 10,
+                "quote": "Results. In Table 4 we see unsurprisingly that using the detections from ViTDet-H as object proposals ( i.e ., the DMP method [ 16 ] that games AR) performs the best overall. However, SAM does remarkably well on several metrics. Notably, it outperforms ViTDet-H on medium and…"
+              },
+              {
+                "paraId": "p10-10",
+                "section": "7.4. Zero-Shot Instance Segmentation",
+                "page": 10,
+                "quote": "Approach. Moving to higher-level vision, we use SAM as the segmentation module of an instance segmenter. The implementation is simple: we run a object detector (the ViTDet used before) and prompt SAM with its output boxes. This illustrates composing SAM in a larger system."
+              },
+              {
+                "paraId": "p11-2",
+                "section": "7.4. Zero-Shot Instance Segmentation",
+                "page": 11,
+                "quote": "ViTDet-H [ 62 ] 51.0 32.0 54.3 68.9 46.6 35.0 58.0 66.3 zero-shot transfer methods (segmentation module only): SAM 46.5 30.8 51.0 61.7 44.7 32.5 57.6 65.5"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "7.4. Zero-Shot Instance Segmentation",
+                "page": 11,
+                "quote": "COCO [ 66 ] LVIS v1 [ 44 ] method AP AP S AP M AP L AP AP S AP M AP L"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "7.5. Zero-Shot Text-to-Mask",
+                "page": 11,
+                "quote": "Approach. Finally, we consider an even higher-level task: segmenting objects from free-form text. This experiment is a proof-of-concept of SAM’s ability to process text prompts. While we used the exact same SAM in all prior experiments, for this one SAM’s training procedure…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "7.5. Zero-Shot Text-to-Mask",
+                "page": 11,
+                "quote": "Results. We show qualitative results in Fig. 12 . SAM can segment objects based on simple text prompts like “a wheel” as well as phrases like “beaver tooth grille”. When SAM fails to pick the right object from a text prompt only, an additional point often fixes the…"
+              }
+            ]
+          },
+          {
+            "text": "Ablations. Training with only automatic masks is about 0.5 mIoU below using all data, so it is the default. Using 1M images, about 10% of SA-1B, gives results comparable to the full dataset. ViT-H improves substantially over ViT-B but only marginally over ViT-L.",
+            "sources": [
+              {
+                "paraId": "p11-8",
+                "section": "7.6. Ablations",
+                "page": 11,
+                "quote": "Fig. 13 (left) plots SAM’s performance when trained on cumulative data from the data engine stages. We observe that each stage increases mIoU. When training with all three stages, the automatic masks vastly outnumber the manual and semi-automatic masks. To address this, we…"
+              },
+              {
+                "paraId": "p11-9",
+                "section": "7.6. Ablations",
+                "page": 11,
+                "quote": "In Fig. 13 (middle) we look at the impact of data volume. The full SA-1B contains 11M images, which we uniformly subsample to 1M and 0.1M for this ablation. At 0.1M images, we observe a large mIoU decline under all settings. However, with 1M images, about 10% of the full…"
+              },
+              {
+                "paraId": "p12-1",
+                "section": "7.6. Ablations",
+                "page": 12,
+                "quote": "Finally, Fig. 13 (right) shows results with ViT-B, ViT-L, and ViT-H image encoders. ViT-H improves substantially over ViT-B, but has only marginal gains over ViT-L. Further image encoder scaling does not appear fruitful at this time."
+              }
+            ]
+          },
+          {
+            "text": "Fairness. On people, SAM's mIoU at 1 point and 3 points is similar across perceived gender presentation, age and skin tone. The only non-overlapping confidence intervals are older versus middle age. Africa and low income countries are underrepresented in SA-1B, COCO and Open Images, and the appendix finds an indication of bias in clothing segmentation across perceived gender presentation.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "6. Segment Anything RAI Analysis",
+                "page": 7,
+                "quote": "Table 1: Comparison of geographic and income representation. SA-1B has higher representation in Europe and Asia & Oceania as well as middle income countries. Images from Africa, Latin America & Caribbean, as well as low income countries, are underrepresented in all datasets."
+              },
+              {
+                "paraId": "p8-3",
+                "section": "6. Segment Anything RAI Analysis",
+                "page": 8,
+                "quote": "Table 2: SAM’s performance segmenting people across perceived gender presentation, age group, and skin tone. 95% confidence intervals are shown. Within each grouping, all confidence intervals overlap except older vs . middle."
+              },
+              {
+                "paraId": "p8-4",
+                "section": "6. Segment Anything RAI Analysis",
+                "page": 8,
+                "quote": "Fairness in segmenting people. We investigate potential fairness concerns across perceived gender presentation, perceived age group, and perceived skin tone by measuring the performance discrepancy of SAM between groups. We use the More Inclusive Annotations for People (MIAP)…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say SAM is not perfect. It can miss fine structures, sometimes hallucinates small disconnected components, and does not produce boundaries as crisply as more computationally intensive zoom-in methods. They expect dedicated interactive segmentation methods to do better when many points are given, because SAM is designed for generality rather than high IoU interaction. Prompt processing is real-time, but overall performance is not real-time with a heavy image encoder. Text-to-mask is exploratory and not entirely robust. It is unclear how to design simple prompts for semantic and panoptic segmentation, and domain-specific tools are expected to beat SAM in their own domains.",
+            "sources": [
+              {
+                "paraId": "p12-4",
+                "section": "8. Discussion",
+                "page": 12,
+                "quote": "Limitations. While SAM performs well in general, it is not perfect. It can miss fine structures, hallucinates small disconnected components at times, and does not produce boundaries as crisply as more computationally intensive methods that “zoom-in”, e.g . [ 18 ]. In general,…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also note that a foundation model for segmentation has an inherently limited scope, and that most of SAM's capabilities come from large-scale supervised training rather than self-supervision. They acknowledge that biases may arise when SAM is used inside larger systems.",
+            "sources": [
+              {
+                "paraId": "p12-2",
+                "section": "8. Discussion",
+                "page": 12,
+                "quote": "Foundation models. Pre-trained models have been adapted to downstream tasks since the early days of machine learning [ 99 ]. This paradigm has become increasingly important in recent years with a growing emphasis on scale, and such models have recently been (re-)branded as…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "6. Segment Anything RAI Analysis",
+                "page": 8,
+                "quote": "Fairness in segmenting people. We investigate potential fairness concerns across perceived gender presentation, perceived age group, and perceived skin tone by measuring the performance discrepancy of SAM between groups. We use the More Inclusive Annotations for People (MIAP)…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper points to several directions. Text-to-mask could be improved with more effort. Another direction is composition: SAM is meant to give a reliable interface to other components. The authors cite MCC using SAM to segment an object for 3D reconstruction from a single RGB-D image, and SAM prompted with gaze points from a wearable device without extra training. Open questions are prompt designs for semantic and panoptic segmentation, and whether bigger image encoders help, since further scaling does not look fruitful now. The authors release SA-1B and SAM so the community can build on them, and say that whether SAM becomes a foundation model depends on how it is used.",
+            "sources": [
+              {
+                "paraId": "p12-1",
+                "section": "7.6. Ablations",
+                "page": 12,
+                "quote": "Finally, Fig. 13 (right) shows results with ViT-B, ViT-L, and ViT-H image encoders. ViT-H improves substantially over ViT-B, but has only marginal gains over ViT-L. Further image encoder scaling does not appear fruitful at this time."
+              },
+              {
+                "paraId": "p12-3",
+                "section": "8. Discussion",
+                "page": 12,
+                "quote": "Compositionality. Pre-trained models can power new capabilities even beyond ones imagined at the moment of training. One prominent example is how CLIP [ 82 ] is used as a component in larger systems, such as DALL · E [ 83 ]. Our goal is to make this kind of composition…"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "8. Discussion",
+                "page": 12,
+                "quote": "Limitations. While SAM performs well in general, it is not perfect. It can miss fine structures, hallucinates small disconnected components at times, and does not produce boundaries as crisply as more computationally intensive methods that “zoom-in”, e.g . [ 18 ]. In general,…"
+              },
+              {
+                "paraId": "p12-5",
+                "section": "8. Discussion",
+                "page": 12,
+                "quote": "Conclusion. The Segment Anything project is an attempt to lift image segmentation into the era of foundation models. Our principal contributions are a new task (promptable segmentation), model (SAM), and dataset (SA-1B) that make this leap possible. Whether SAM achieves the…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Release. We are releasing the SA-1B dataset for research purposes and making SAM available under a permissive open license (Apache 2.0) at https://segment-anything.com . We also showcase SAM’s capabilities with an online demo ."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nA[Input image] --> B[Image encoder MAE ViT]\nB --> C[Image embedding]\nP1[Points and boxes] --> D[Prompt encoder]\nP2[Text via CLIP] --> D\nP3[Mask prompt] --> D\nD --> E[Mask decoder]\nC --> E\nE --> F[3 valid masks]\nE --> G[Estimated IoU scores]\nF --> H[Data engine]\nH --> I[SA-1B dataset]\nI --> B",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Image segmentation and IoU",
+        "explainer": "Segmentation labels each pixel as belonging to an object or not. A mask is that pixel map for one object. IoU is overlap divided by union of two masks, from 0 to 1, and measures how well they match."
+      },
+      {
+        "name": "Vision Transformer (ViT) and attention",
+        "explainer": "A ViT cuts an image into patches and lets them exchange information using attention. Self-attention mixes tokens within one set, and cross-attention lets one set of tokens look at another."
+      },
+      {
+        "name": "Zero-shot transfer and prompting",
+        "explainer": "A zero-shot model is used on tasks or data it was never trained on. Prompting means steering it with an input, such as text or a click, rather than retraining it."
+      }
+    ],
     "tags": [
-      "computer vision",
-      "ai",
-      "machine learning"
+      "image-segmentation",
+      "foundation-models",
+      "computer-vision",
+      "datasets",
+      "zero-shot"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a small web tool that loads an image, lets you click points or draw a box, and shows the masks SAM returns. Add a mode that runs a grid of points over the image, to compare its automatic masks with your own clicks."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
