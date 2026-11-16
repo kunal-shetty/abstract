@@ -14,30 +14,588 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1602.05629",
   "pageUrl": "https://arxiv.org/abs/1602.05629",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Modern mobile devices have access to a wealth of data suitable for learning models, which in turn can greatly improve the user experience on the device. For example, language models can improve speech recognition and text entry, and image models can automatically select good photos. However, this rich data is often privacy sensitive, large in quantity, or both, which may preclude logging to the data center and training there using conventional approaches. We advocate an alternative that leaves the training data distributed on the mobile devices, and learns a shared model by aggregating locally-computed updates. We term this decentralized approach Federated Learning. We present a practical method for the federated learning of deep networks based on iterative model averaging, and conduct an extensive empirical evaluation, considering five different model architectures and four datasets. These experiments demonstrate the approach is robust to the unbalanced and non-IID data distributions that are a defining characteristic of this setting. Communication costs are the principal constraint, and we show a reduction in required communication rounds by 10-100x as compared to synchronized stochastic gradient descent.",
   "content": {
-    "kind": "abstract",
-    "hook": "Train one model across millions of phones without collecting data",
-    "whyItMatters": "Federated learning powers keyboard prediction while keeping data on-device.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Train a shared model without ever uploading your phone's data",
+    "whyItMatters": "Phones hold private data; federated learning trains shared models without uploading it, and cuts communication, the main bottleneck.",
+    "heroStat": {
+      "value": "10–100×",
+      "label": "fewer communication rounds than synchronized stochastic gradient descent"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Phone data is rich but private and large, so uploading it to a data center is risky. Training must work on non-IID, unbalanced data spread over many devices, where slow, limited communication is the main cost.",
+        "visual": {
+          "kind": "stat",
+          "value": "1 MB/s or less",
+          "label": "typical upload bandwidth limit in federated optimization"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Each selected client starts from the shared global model and runs several local SGD steps. The server then takes a weighted average of the returned models, so extra local computation replaces many communication rounds.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Keep all training data on each device",
+            "Each client trains the current model locally for E epochs",
+            "Send only the updated model to the server",
+            "Server averages models, weighted by data size"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each round the server samples a fraction C of K clients and sends them the model. Clients run E epochs of SGD with batch size B, return models, and the server averages them weighted by n_k.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Server picks fraction C of clients] --> B[Send global model w_t]\n  B --> C[Client runs E epochs of SGD with batch size B]\n  C --> D[Client returns its local model]\n  D --> E[Server averages models weighted by n_k]\n  E --> F[New global model w_t+1]\n  F --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On CIFAR-10, reaching 80% accuracy took 18000 rounds with SGD, 3750 with FedSGD and 280 with FedAvg, a 64.3× speedup over SGD. On non-IID Shakespeare, FedAvg needed 95.3× fewer rounds than FedSGD.",
+        "visual": {
+          "kind": "bars",
+          "unit": "communication rounds to reach 80% test accuracy on CIFAR-10, lower is better",
+          "data": [
+            {
+              "label": "SGD",
+              "value": 18000,
+              "highlight": false
+            },
+            {
+              "label": "FedSGD",
+              "value": 3750,
+              "highlight": false
+            },
+            {
+              "label": "FedAvg",
+              "value": 280,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims federated learning can be made practical, with FedAvg training good models in few communication rounds across five architectures. Stronger privacy via differential privacy or secure multi-party computation is listed as future work.",
+        "visual": {
+          "kind": "stat",
+          "value": "23×",
+          "label": "fewer rounds than FedSGD to reach 10.5% accuracy on the large-scale next-word LSTM"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Phones and tablets are now the main computing devices for many people. They carry cameras, microphones and GPS, so they see a lot of data, much of it private. Models trained on this data could improve speech recognition, text entry and photo selection. But the data is often sensitive, large, or both, so uploading it to a data center for conventional training can be risky or impractical.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Modern mobile devices have access to a wealth of data suitable for learning models, which in turn can greatly improve the user experience on the device. For example, language models can improve speech recognition and text entry, and image models can automatically select good…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Increasingly, phones and tablets are the primary computing devices for many people [ 30 , 2 ]. The powerful sensors on these devices (including cameras, microphones, and GPS), combined with the fact they are frequently carried, means they have access to an unprecedented…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "promise of greatly improving usability by powering more intelligent applications, but the sensitive nature of the data means there are risks and responsibilities to storing it in a centralized location."
+              }
+            ]
+          },
+          {
+            "text": "The paper proposes Federated Learning. A loose federation of devices, called clients, is coordinated by a central server. Each client keeps its local training data and never uploads it. Instead, each client computes an update to the current global model, and only that update is sent. Some trust in the server is still needed, but the attack surface shrinks to the device rather than the device plus the cloud.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "We investigate a learning technique that allows users to collectively reap the benefits of shared models trained from this rich data, without the need to centrally store it. We term our approach Federated Learning , since the learning task is solved by a loose federation of…"
+              },
+              {
+                "paraId": "p1-8",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "A principal advantage of this approach is the decoupling of model training from the need for direct access to the raw training data. Clearly, some trust of the server coordinating the training is still required. However, for applications where the training objective can be…"
+              }
+            ]
+          },
+          {
+            "text": "The authors call the underlying problem federated optimization. It differs from ordinary distributed optimization in four ways. The data is non-IID (not a random sample of the whole population, because one user's data reflects only that user). It is unbalanced, since some users produce far more data than others. It is massively distributed, with many more clients than examples per client. And communication is limited, because devices are often offline or on slow connections. In a data center, computation dominates the cost. Here communication dominates: uploads are typically limited to 1 MB/s or less, and clients join only when charged, plugged in and on unmetered wi-fi. So the goal is to spend extra computation on each device to cut the number of communication rounds.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "• Non-IID The training data on a given client is typically based on the usage of the mobile device by a particular user, and hence any particular user’s local dataset will not be representative of the population distribution. • Unbalanced Similarly, some users will make much…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "In data center optimization, communication costs are relatively small, and computational costs dominate, with much of the recent emphasis being on using GPUs to lower these costs. In contrast, in federated optimization communication costs dominate — we will typically be…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The setup is synchronous and runs in rounds. There are K clients, each with a fixed local dataset. At the start of each round the server picks a random fraction C of clients and sends them the current model. Each selected client computes locally and returns an update, and the server applies the updates.",
+            "sources": [
+              {
+                "paraId": "p2-10",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "These issues are beyond the scope of the current work; instead, we use a controlled environment that is suitable for experiments, but still addresses the key issues of client availability and unbalanced and non-IID data. We assume a synchronous update scheme that proceeds in…"
+              }
+            ]
+          },
+          {
+            "text": "The baseline, FederatedSGD (FedSGD), has each selected client compute the gradient of the loss over all its local data. FederatedAveraging (FedAvg) adds computation on each client: a client runs several local gradient steps before the server averages the resulting models. Three parameters control this. C is the fraction of clients per round, E is the number of passes over the local data per round, and B is the local minibatch size. Setting B = ∞ (the whole local dataset as one batch) and E = 1 gives exactly FedSGD.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "In the federated setting, there is little cost in wall-clock time to involving more clients, and so for our baseline we use large-batch synchronous SGD; experiments by Chen et al. [8] show this approach is state-of-the-art in the data center setting, where it outperforms…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "t +1 . That is, each client locally takes one step of gradient descent on the current model using its local data, and the server then takes a weighted average of the resulting models. Once the algorithm is written this way, we can add more computation to each client by…"
+              }
+            ]
+          },
+          {
+            "text": "In Algorithm 1 the server picks m = max(C·K, 1) clients. Each client splits its data into batches of size B, runs E epochs of SGD with learning rate η, and returns its model. The server averages the returned models weighted by each client's number of examples. An erratum notes that earlier versions wrongly summed over all K clients; the sum is only over the selected clients.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 5,
+                "quote": "Algorithm 1 FederatedAveraging . The K clients are indexed by k ; B is the local minibatch size, E is the number of local epochs, and η is the learning rate."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 5,
+                "quote": "m ← max( C · K, 1) S t ← (random set of m clients) for each client k ∈ S t in parallel do"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 5,
+                "quote": "B ← (split P k into batches of size B ) for each local epoch i from 1 to E do"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson, Blaise Ag ̈uera y Arcas | Server executes: | initialize w 0 for each round t = 1 , 2 , . . . do | w k | t +1 ← ClientUpdate ( k, w t ) m t ← P | k ∈ S t n k w t +1 ← P | k ∈ S t | n k m t w k | t +1 // Erratum 4 |…"
+              }
+            ]
+          },
+          {
+            "text": "Averaging neural network weights can fail. For general non-convex objectives the average could be arbitrarily bad, and two MNIST models trained from different random initializations average badly. But when both start from the same initialization, their average gets significantly lower loss on the full MNIST training set than the best model trained on either small dataset. Every FedAvg round starts from a shared model, so the same intuition applies.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Communication-Efficient Learning of Deep Networks from Decentralized Data | federated optimization by starting from SGD. | k =1 | n k | n g k , since P K | k =1 | n k | t +1 ← w t − ηg k and then w t +1 ← P K | k =1 | n k | n w k | B ; Complete pseudo-code is given in…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "Following the approach of Goodfellow et al. [17] , we see exactly this bad behavior when we average two MNIST digit-recognition models 3 trained from different initial conditions (Figure 1, left). For this figure, the parent models w and w ′ were each trained on…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "Recent work indicates that in practice, the loss surfaces of sufficiently over-parameterized NNs are surprisingly wellbehaved and in particular less prone to bad local minima than previously thought [ 11 , 17 , 9 ]. And indeed, when we start two models from the same random…"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "2 w + 1 2 w ′ , achieves significantly lower loss on the full MNIST training set than the best model achieved by training on either of the small datasets independently. While Figure 1 starts from a random initialization, note a shared starting model w t is used for each round…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 is the goal: minimize f(w), where f(w) is the average of the per-example losses f_i(w) over all n examples. Here w is the vector of model parameters, and f_i(w) is the loss of the model's prediction on example i.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "While we focus on non-convex neural network objectives, the algorithm we consider is applicable to any finite-sum objective of the form"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "For a machine learning problem, we typically take f i ( w ) = l ( x i , y i ; w ) , that is, the loss of the prediction on example ( x i , y i ) made with model parameters w . We assume there"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson, Blaise Ag ̈uera y Arcas | min w ∈ R d f ( w ) where f ( w ) | def = 1 | n | n X | i =1 | f i ( w ) . (1) | f ( w ) = | K X | k =1 | n k | n F k ( w ) where F k ( w ) = 1 | n k | X | i ∈P k | f i ( w ) ."
+              }
+            ]
+          },
+          {
+            "text": "Because examples are split over K clients, the objective is rewritten as f(w) = sum over k of (n_k / n) × F_k(w). F_k(w) is the average loss on client k's own data, and each client's weight is its share of all examples. If data were spread uniformly at random, F_k would equal f on average (the IID case). Otherwise F_k can be an arbitrarily bad approximation of f, which is the non-IID setting.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "are K clients over which the data is partitioned, with P k the set of indexes of data points on client k , with n k = |P k | . Thus, we can re-write the objective (1) as"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "If the partition P k was formed by distributing the training examples over the clients uniformly at random, then we would have E P k [ F k ( w )] = f ( w ) , where the expectation is over the set of examples assigned to a fixed client k . This is the IID assumption typically…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson, Blaise Ag ̈uera y Arcas | min w ∈ R d f ( w ) where f ( w ) | def = 1 | n | n X | i =1 | f i ( w ) . (1) | f ( w ) = | K X | k =1 | n k | n F k ( w ) where F k ( w ) = 1 | n k | X | i ∈P k | f i ( w ) ."
+              }
+            ]
+          },
+          {
+            "text": "For FedSGD with C = 1, client k computes g_k, the gradient of its local loss at the current model w_t. The server sets w_{t+1} = w_t − η × sum of (n_k / n) × g_k, which is one gradient step on all the data. An equivalent form has each client take one step, w_k = w_t − η g_k, and the server take the weighted average of these models. FedAvg just repeats the local step w ← w − η ∇F_k(w) several times before averaging.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "A typical implementation of FedSGD with C = 1 and a fixed learning rate η has each client k compute g k = ▽ F k ( w t ) , the average gradient on its local data at the current model w t , and the central server aggregates these gradients and applies the update w t +1 ← w t −…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "n g k = ▽ f ( w t ) . An equivalent update is given by ∀ k, w k"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2 The FederatedAveraging Algorithm",
+                "page": 4,
+                "quote": "t +1 . That is, each client locally takes one step of gradient descent on the current model using its local data, and the server then takes a weighted average of the resulting models. Once the algorithm is written this way, we can add more computation to each client by…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Communication-Efficient Learning of Deep Networks from Decentralized Data | federated optimization by starting from SGD. | k =1 | n k | n g k , since P K | k =1 | n k | t +1 ← w t − ηg k and then w t +1 ← P K | k =1 | n k | n w k | B ; Complete pseudo-code is given in…"
+              }
+            ]
+          },
+          {
+            "text": "In Algorithm 1 the server's average is w_{t+1} = sum of (n_k / m_t) × w_k, where m_t is the total number of examples on the selected clients. The expected number of local updates per client per round is u = nE / (KB).",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "H. Brendan McMahan, Eider Moore, Daniel Ramage, Seth Hampson, Blaise Ag ̈uera y Arcas | Server executes: | initialize w 0 for each round t = 1 , 2 , . . . do | w k | t +1 ← ClientUpdate ( k, w t ) m t ← P | k ∈ S t n k w t +1 ← P | k ∈ S t | n k m t w k | t +1 // Erratum 4 |…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "Increasing computation per client In this section, we fix C = 0.1 , and add more computation per client on each round, either decreasing B , increasing E , or both. Figure 2 demonstrates that adding more local SGD updates per round can produce a dramatic decrease in…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors trained over 2000 models. For MNIST they used a 2-hidden-layer network (2NN, 199,210 parameters) and a CNN (1,663,370 parameters). Data went to 100 clients either IID (600 examples each) or in a pathological non-IID way: sorted by digit, split into 200 shards of 300, two shards per client. For language modeling they built a Shakespeare dataset with 1146 clients (one per speaking role), 3,564,579 training characters, and a character LSTM with 866,578 parameters.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "3 Experimental Results",
+                "page": 5,
+                "quote": "We are motivated by both image classification and language modeling tasks where good models can greatly enhance the usability of mobile devices. For each of these tasks we first picked a proxy dataset of modest enough size that we could thoroughly investigate the…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3 Experimental Results",
+                "page": 5,
+                "quote": "Our initial study includes three model families on two datasets. The first two are for the MNIST digit recognition task [ 26 ]: 1) A simple multilayer-perceptron with 2-hidden layers with 200 units each using ReLu activations (199,210 total parameters), which we refer to as…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3 Experimental Results",
+                "page": 5,
+                "quote": "For language modeling, we built a dataset from The Complete Works of William Shakespeare [ 32 ]. We construct a client dataset for each speaking role in each play with at least two lines. This produced a dataset with 1146 clients. For each client, we split the data into a set…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3 Experimental Results",
+                "page": 5,
+                "quote": "On this data we train a stacked character-level LSTM language model, which after reading each character in a line, predicts the next character [ 22 ]. The model takes a series of characters as input and embeds each of these into a learned 8 dimensional space. The embedded…"
+              }
+            ]
+          },
+          {
+            "text": "Table 1 shows that with B = 10, using more clients helps. For the 2NN on non-IID data, one client per round needed 3275 rounds to reach 97% accuracy, while C = 1.0 needed 380 (8.6×). The authors fixed C = 0.1 afterwards.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "2NN IID N ON -IID C B = ∞ B = 10 B = ∞ B = 10 0.0 1455 316 4278 3275 0.1 1474 (1.0 × ) 87 (3.6 × ) 1796 (2.4 × ) 664 (4.9 × ) 0.2 1658 (0.9 × ) 77 (4.1 × ) 1528 (2.8 × ) 619 (5.3 × ) 0.5 — (—) 75 (4.2 × ) — (—) 443 (7.4 × ) 1.0 — (—) 70 (4.5 × ) — (—) 380 (8.6 × ) CNN , E = 5…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "With B = ∞ (for MNIST processing all 600 client examples as a single batch per round), there is only a small advantage in increasing the client fraction. Using the smaller batch size B = 10 shows a significant improvement in using C ≥ 0.1 , especially in the non-IID case.…"
+              }
+            ]
+          },
+          {
+            "text": "Table 2 adds local computation. For the MNIST CNN at 99% accuracy, FedSGD needed 626 rounds on IID data and 483 on non-IID data. FedAvg with E = 20 and B = 10 needed 18 (34.8×) and 173 (2.8×). Some non-IID FedAvg rows were slower than FedSGD, for example 0.5× with E = 5 and B = ∞. On the Shakespeare LSTM at 54% accuracy, FedSGD needed 2488 (IID) and 3906 (non-IID) rounds, while FedAvg with E = 5 and B = 10 needed 192 (13.0×) and 41 (95.3×). The authors conjecture the non-IID case is easier because some roles have large local datasets. FedAvg also reached a higher final accuracy: the CNN FedSGD model reached 99.22% after 1200 rounds, while FedAvg with B = 10 and E = 20 reached 99.44% after 300 rounds.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "MNIST CNN , 99% ACCURACY CNN E B u IID N ON -IID F ED SGD 1 ∞ 1 626 483 F ED A VG 5 ∞ 5 179 (3.5 × ) 1000 (0.5 × ) F ED A VG 1 50 12 65 (9.6 × ) 600 (0.8 × ) F ED A VG 20 ∞ 20 234 (2.7 × ) 672 (0.7 × ) F ED A VG 1 10 60 34 (18.4 × ) 350 (1.4 × ) F ED A VG 5 50 60 29 (21.6 × )…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "The unbalanced and non-IID distribution of the Shakespeare (by role in the play) is much more representative of the kind of data distribution we expect for real-world applications. Encouragingly, for this problem learning on the non-IID and unbalanced data is actually much…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "For all three model classes, FedAvg converges to a higher level of test-set accuracy than the baseline FedSGD models. This trend continues even if the lines are extended beyond the plotted ranges. For example, for the CNN the B = ∞ , E = 1 FedSGD model eventually reaches…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "For the IID partition of the MNIST data, using more computation per client decreases the number of rounds to reach the target accuracy by 35 × for the CNN and 46 × for the 2NN (see Table 4 in Appendix A for details for the 2NN). The speedups for the pathologically partitioned…"
+              }
+            ]
+          },
+          {
+            "text": "On CIFAR-10 (100 IID clients), reaching 80% accuracy took 18000 rounds for SGD, 3750 for FedSGD (4.8×) and 280 for FedAvg (64.3×). On a large-scale next-word task (10 million public posts from over 500,000 authors, 4,950,544 parameters), FedSGD needed 820 rounds to reach 10.5% accuracy and FedAvg only 35 (23× fewer).",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "3 Experimental Results",
+                "page": 7,
+                "quote": "CIFAR experiments We also ran experiments on the CIFAR-10 dataset [ 24 ] to further validate FedAvg . The dataset consists of 10 classes of 32x32 images with three RGB channels. There are 50,000 training examples and 10,000 testing examples, which we partitioned into 100…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "3 Experimental Results",
+                "page": 8,
+                "quote": "A CC . 80% 82% 85% SGD 18000 (—) 31000 (—) 99000 (—) F ED SGD 3750 (4.8 × ) 6600 (4.7 × ) N / A (—) F ED A VG 280 (64.3 × ) 630 (49.2 × ) 2000 (49.5 × )"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "3 Experimental Results",
+                "page": 8,
+                "quote": "Large-scale LSTM experiments We ran experiments on a large-scale next-word prediction task to demonstrate the effectiveness of our approach on a real-world problem. Our training dataset consists 10 million public posts from a large social network. We grouped the posts by…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "3 Experimental Results",
+                "page": 8,
+                "quote": "posts from different (non-training) authors. Our model is a 256 node LSTM on a vocabulary of 10,000 words. The input and output embeddings for each word were of dimension 192, and co-trained with the model; there are 4,950,544 parameters in all. We used an unroll of 10 words."
+              },
+              {
+                "paraId": "p8-8",
+                "section": "3 Experimental Results",
+                "page": 8,
+                "quote": "These experiments required significant computational resources and so we did not explore hyper-parameters as thoroughly: all runs trained on 200 clients per round; FedAvg used B = 8 and E = 1 . We explored a variety of learning rates for FedAvg and the baseline FedSGD .…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The experiments use a controlled setting with a fixed set of K clients and fixed local datasets. Real issues such as changing client data, client availability that correlates with the data, and clients that never respond or send corrupted updates are explicitly out of scope.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this work, our emphasis is on the non-IID and unbalanced properties of the optimization, as well as the critical nature of the communication constraints. A deployed federated optimization system must also address a myriad of practical issues: client datasets that change as…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "These issues are beyond the scope of the current work; instead, we use a controlled environment that is suitable for experiments, but still addresses the key issues of client availability and unbalanced and non-IID data. We assume a synchronous update scheme that proceeds in…"
+              }
+            ]
+          },
+          {
+            "text": "Privacy is not guaranteed by the method alone. The server must still be trusted, and the privacy benefit depends on what the updates contain. Attacks are still possible.",
+            "sources": [
+              {
+                "paraId": "p1-8",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "A principal advantage of this approach is the decoupling of model training from the need for direct access to the raw training data. Clearly, some trust of the server coordinating the training is still required. However, for applications where the training objective can be…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Privacy Federated learning has distinct privacy advantages compared to data center training on persisted data. Holding even an “anonymized” dataset can still put user privacy at risk via joins with other data [ 37 ]. In contrast, the information transmitted for federated…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "1 For example, if the update is the total gradient of the loss on all of the local data, and the features are a sparse bag-of-words, then the non-zero gradients reveal exactly which words the user has entered on the device. In contrast, the sum of many gradients for a dense…"
+              }
+            ]
+          },
+          {
+            "text": "Too much local work can hurt: for very large E, FedAvg can plateau or diverge on the Shakespeare LSTM, so local computation may need to decay later in training. CIFAR-10 was only tested in the balanced IID setting, and the large-scale LSTM runs explored hyperparameters less thoroughly. Several explanations, such as a dropout-like regularization effect, are only conjectures.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "3 Experimental Results",
+                "page": 7,
+                "quote": "Figure 3 shows the impact of large E during initial training on the Shakespeare LSTM problem. Indeed, for very large numbers of local epochs, FedAvg can plateau or diverge. 7"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "3 Experimental Results",
+                "page": 7,
+                "quote": "amount of local computation per round (moving to smaller E or larger B ) in the same way decaying learning rates can be useful. Figure 8 in Appendix A gives the analogous experiment for the MNIST CNN. Interestingly, for this model we see no significant degradation in the…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "3 Experimental Results",
+                "page": 7,
+                "quote": "CIFAR experiments We also ran experiments on the CIFAR-10 dataset [ 24 ] to further validate FedAvg . The dataset consists of 10 classes of 32x32 images with three RGB channels. There are 50,000 training examples and 10,000 testing examples, which we partitioned into 100…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "3 Experimental Results",
+                "page": 8,
+                "quote": "These experiments required significant computational resources and so we did not explore hyper-parameters as thoroughly: all runs trained on 200 clients per round; FedAvg used B = 8 and E = 1 . We explored a variety of learning rates for FedAvg and the baseline FedSGD .…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "3 Experimental Results",
+                "page": 6,
+                "quote": "For all three model classes, FedAvg converges to a higher level of test-set accuracy than the baseline FedSGD models. This trend continues even if the lines are extended beyond the plotted ranges. For example, for the CNN the B = ∞ , E = 1 FedSGD model eventually reaches…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The conclusion names stronger privacy guarantees via differential privacy, secure multi-party computation, or both as an interesting direction, noting these apply most naturally to synchronous algorithms like FedAvg. A footnote adds that Bonawitz et al. later introduced an efficient secure aggregation protocol, and Konečný et al. presented algorithms for further decreasing communication costs.",
+            "sources": [
+              {
+                "paraId": "p8-10",
+                "section": "4 Conclusions and Future Work",
+                "page": 8,
+                "quote": "While federated learning offers many practical privacy benefits, providing stronger guarantees via differential privacy [ 14 , 13 , 1 ], secure multi-party computation [ 18 ], or their combination is an interesting direction for future work. Note that both classes of…"
+              },
+              {
+                "paraId": "p8-11",
+                "section": "4 Conclusions and Future Work",
+                "page": 8,
+                "quote": "8 Subsequent to this work, Bonawitz et al. [6] introduced an efficient secure aggregation protocol for federated learning, and Kone ˇ cn ́ y et al. [23] presented algorithms for further decreasing communication costs."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Server holds global model w_t] --> B[Pick random set S_t of m clients where m = max of C times K and 1]\n  B --> C[Send w_t to each selected client]\n  C --> D[Client k splits its data P_k into batches of size B]\n  D --> E[Run E local epochs of SGD with learning rate eta]\n  E --> F[Client returns local model to server]\n  F --> G[Server computes m_t = sum of n_k over S_t]\n  G --> H[Weighted average gives w_t+1 = sum of n_k / m_t times local models]\n  H --> A",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Stochastic gradient descent (SGD)",
+        "explainer": "SGD trains a model by repeatedly computing the loss gradient on a small batch of examples and nudging the parameters a little in the opposite direction. The learning rate sets the step size."
+      },
+      {
+        "name": "IID vs non-IID data",
+        "explainer": "IID means each client's data looks like a random sample of the whole dataset. Non-IID means each client sees a skewed slice, such as only two digits, which makes local training disagree with global training."
+      },
+      {
+        "name": "Epochs and minibatches",
+        "explainer": "An epoch is one full pass over a dataset. A minibatch is a small chunk of examples used for one gradient step. Smaller batches and more epochs mean more updates per round."
+      }
+    ],
     "tags": [
-      "machine learning"
+      "federated-learning",
+      "distributed-training",
+      "deep-learning",
+      "privacy",
+      "optimization"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Simulate FedAvg in PyTorch on MNIST with 100 clients, using both an IID split and a sort-by-digit non-IID split. Vary C, E and B, and plot the communication rounds needed to reach a target accuracy against a FedSGD baseline."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
