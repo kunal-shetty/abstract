@@ -151,7 +151,7 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
             className="pointer-events-none absolute inset-x-0 top-0 h-[42%] w-full opacity-55 [mask-image:linear-gradient(to_bottom,black_20%,transparent_92%)]"
           />
           <div className="relative">
-            <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
               <span className="rounded-full px-2.5 py-1 font-semibold text-black" style={{ background: t.color }}>
                 {t.label}
               </span>
@@ -159,23 +159,23 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
               <span className="text-muted">{c.readTimeMin} min</span>
               {c.askedInInterviews && <span className="rounded-full bg-okbg px-2.5 py-1 text-ok">Asked in interviews</span>}
             </div>
-            <h2 className="text-[2rem] font-extrabold leading-[1.08] tracking-tight text-fg sm:text-5xl">{c.hook}</h2>
+            <h2 className="text-[1.65rem] font-extrabold leading-[1.1] tracking-tight text-fg [@media(min-height:820px)]:text-[2rem] sm:text-5xl">{c.hook}</h2>
             {c.heroStat && (
-              <div className="topic-border mt-5 flex items-center gap-4 rounded-3xl border bg-chip px-5 py-4 backdrop-blur">
+              <div className="topic-border mt-4 flex items-center gap-4 rounded-3xl border bg-chip px-4 py-3 backdrop-blur">
                 <div className="ink shrink-0 text-3xl font-extrabold tracking-tight">{c.heroStat.value}</div>
                 <div className="text-sm leading-snug text-fg2">{c.heroStat.label}</div>
               </div>
             )}
-            <p className="mt-5 text-base leading-snug text-fg">
+            <p className="mt-4 text-[0.95rem] leading-snug text-fg">
               <span className="font-semibold text-fg">Why it matters: </span>
               {c.whyItMatters}
             </p>
             {c.prerequisites.length > 0 && (
-              <div className="mt-4">
+              <div className="mt-3 [@media(max-height:820px)]:hidden">
                 <Prereqs items={c.prerequisites.slice(0, 3)} compact />
               </div>
             )}
-            <p className="mt-5 line-clamp-2 text-xs text-muted">
+            <p className="mt-4 line-clamp-2 text-xs text-muted">
               {paper.title} · {paper.authors[0]}
               {paper.authors.length > 1 && " et al."} · {paper.year}
             </p>
