@@ -29,32 +29,533 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2310.06825",
   "pageUrl": "https://arxiv.org/abs/2310.06825",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We introduce Mistral 7B v0.1, a 7-billion-parameter language model engineered for superior performance and efficiency. Mistral 7B outperforms Llama 2 13B across all evaluated benchmarks, and Llama 1 34B in reasoning, mathematics, and code generation. Our model leverages grouped-query attention (GQA) for faster inference, coupled with sliding window attention (SWA) to effectively handle sequences of arbitrary length with a reduced inference cost. We also provide a model fine-tuned to follow instructions, Mistral 7B -- Instruct, that surpasses the Llama 2 13B -- Chat model both on human and automated benchmarks. Our models are released under the Apache 2.0 license.",
   "content": {
-    "kind": "abstract",
-    "hook": "A small model that beat ones twice its size",
-    "whyItMatters": "Mistral 7B showed careful engineering can make small models surprisingly strong.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "ai",
-      "machine learning"
+    "kind": "story",
+    "hook": "A 7B model that beats Llama 2 13B: how Mistral did it",
+    "whyItMatters": "A small, openly licensed model can match bigger ones, making strong language models cheaper to run and easier to deploy.",
+    "heroStat": {
+      "value": "3x+",
+      "label": "Mistral 7B mirrors a Llama 2 model more than 3x its size on reasoning, comprehension and MMLU"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Better language models usually mean bigger models. Bigger models cost more to run and respond more slowly, which makes real-world deployment harder. The paper asks whether a carefully designed model can deliver high performance while staying efficient.",
+        "visual": {
+          "kind": "stat",
+          "value": "7B",
+          "label": "parameters in Mistral 7B, compared against 13B and 34B Llama models"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Mistral 7B uses grouped-query attention (GQA) for faster inference and sliding window attention (SWA) to handle long sequences at lower cost. Together, these make the model both strong and efficient.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Start from a transformer like Llama",
+            "Add grouped-query attention for faster decoding",
+            "Add sliding window attention for long inputs",
+            "Keep the cache small with a rolling buffer"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each token attends only to the last W tokens in a layer. Stacked layers pass information further, up to W × k tokens after k layers. A rolling buffer cache of size W stores keys and values.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Prompt] --> B[Split into chunks of size W]\nB --> C[Pre-fill key value cache]\nC --> D[Sliding window attention per layer]\nD --> E[Rolling buffer stores position i mod W]\nE --> F[Generate next token]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On MMLU, Mistral 7B scores 60.1%, ahead of Llama 2 13B at 55.6% and Llama 2 7B at 44.4%. The paper says it beats Llama 2 13B on all metrics in Table 2.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% accuracy, higher is better",
+          "data": [
+            {
+              "label": "Mistral 7B",
+              "value": 60.1,
+              "highlight": true
+            },
+            {
+              "label": "Llama 2 13B",
+              "value": 55.6,
+              "highlight": false
+            },
+            {
+              "label": "Llama 2 7B",
+              "value": 44.4,
+              "highlight": false
+            },
+            {
+              "label": "Code-Llama 7B",
+              "value": 36.9,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper releases Mistral 7B and Mistral 7B – Instruct under the Apache 2.0 license, with a reference implementation for local or cloud deployment. It aims to help the community build more affordable, efficient models.",
+        "visual": {
+          "kind": "stat",
+          "value": "Apache 2.0",
+          "label": "license for the released models"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Language models often get better by getting bigger. The paper points out that this raises computational cost and inference latency (the delay before the model answers), which makes real-world deployment harder. So it looks for a balance: a model with high performance that is still efficient to run.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In the rapidly evolving domain of Natural Language Processing (NLP), the race towards higher model performance often necessitates an escalation in model size. However, this scaling tends to increase computational costs and inference latency, thereby raising barriers to…"
+              }
+            ]
+          },
+          {
+            "text": "Mistral 7B is a 7-billion-parameter model built on the transformer architecture, the standard design behind most modern language models. The authors compare it mainly with Llama models. They claim it outperforms the previous best 13B model (Llama 2) on all tested benchmarks and surpasses the best 34B model they compare against (Llama 1 34B) in mathematics and code generation. It also approaches the coding performance of Code-Llama 7B without losing performance on non-code benchmarks. The models are released under the Apache 2.0 license.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We introduce Mistral 7B, a 7–billion-parameter language model engineered for superior performance and efficiency. Mistral 7B outperforms the best open 13B model (Llama 2) across all evaluated benchmarks, and the best released 34B model (Llama 1) in reasoning, mathematics, and…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In the rapidly evolving domain of Natural Language Processing (NLP), the race towards higher model performance often necessitates an escalation in model size. However, this scaling tends to increase computational costs and inference latency, thereby raising barriers to…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Mistral 7B is released under the Apache 2.0 license. This release is accompanied by a reference implementation 1 facilitating easy deployment either locally or on cloud platforms such as AWS, GCP, or Azure using the vLLM [ 17 ] inference server and SkyPilot 2 . Integration…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Mistral 7B is based on a transformer architecture [ 27 ]. The main parameters of the architecture are summarized in Table 1 . Compared to Llama, it introduces a few changes that we summarize below."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Mistral 7B changes a few things compared with Llama. Table 1 gives the main parameters: dim 4096, 32 layers, head_dim 128, hidden_dim 14336, 32 attention heads, 8 key-value heads, window_size 4096, context_len 8192 and vocab_size 32000. Having fewer key-value heads than attention heads (8 versus 32) is the idea behind grouped-query attention (GQA). The paper says GQA speeds up inference and reduces memory needed while decoding. That allows larger batch sizes and so higher throughput, which matters for real-time applications.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Mistral 7B leverages grouped-query attention (GQA) [ 1 ], and sliding window attention (SWA) [ 6 , 3 ]. GQA significantly accelerates the inference speed, and also reduces the memory requirement during decoding, allowing for higher batch sizes hence higher throughput, a…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Mistral 7B is based on a transformer architecture [ 27 ]. The main parameters of the architecture are summarized in Table 1 . Compared to Llama, it introduces a few changes that we summarize below."
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Figure 1: Sliding Window Attention. The number of operations in vanilla attention is quadratic in the sequence length, and the memory increases linearly with the number of tokens. At inference time, this incurs higher latency and smaller throughput due to reduced cache…"
+              }
+            ]
+          },
+          {
+            "text": "The second ingredient is sliding window attention (SWA). In ordinary attention, each token looks at all earlier tokens, so the work grows quadratically with sequence length. In SWA, a hidden state at position i in a layer looks only at the previous layer's states between positions i minus W and i. Because layers are stacked, information still travels further: after k layers, a token can be influenced by input tokens up to W × k positions away. With W = 4096 at the last layer, the theoretical attention span is approximately 131K tokens. For a sequence length of 16K and W = 4096, changes to FlashAttention and xFormers give a 2x speed improvement over a vanilla attention baseline.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Sliding Window Attention. SWA exploits the stacked layers of a transformer to attend information beyond the window size W . The hidden state in position i of the layer k , h i , attends to all hidden states from the previous layer with positions between i − W and i .…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Figure 1: Sliding Window Attention. The number of operations in vanilla attention is quadratic in the sequence length, and the memory increases linearly with the number of tokens. At inference time, this incurs higher latency and smaller throughput due to reduced cache…"
+              }
+            ]
+          },
+          {
+            "text": "Because each token only needs the last W positions, the cache can have a fixed size. The rolling buffer cache stores the keys and values for timestep i at position i mod W. Once i exceeds W, old values are overwritten, so the cache stops growing. On a sequence length of 32k tokens, this cuts cache memory use by 8x without hurting model quality, according to the paper.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Rolling Buffer Cache. A fixed attention span means that we can limit our cache size using a rolling buffer cache. The cache has a fixed size of W , and the keys and values for the timestep i are stored in position i mod W of the cache. As a result, when the position i is…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, the paper describes pre-fill and chunking. Generation is token by token, but the prompt is known in advance, so its keys and values can be filled into the cache up front. A very long prompt can be split into chunks, with the window size used as the chunk size. For each chunk, attention is computed over the cache and over the chunk itself.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2 Architectural details",
+                "page": 3,
+                "quote": "Pre-fill and Chunking. When generating a sequence, we need to predict tokens one-by-one, as each token is conditioned on the previous ones. However, the prompt is known in advance, and we can pre-fill the ( k , v ) cache with the prompt. If the prompt is very large, we can…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper has no formal numbered equations, but three simple rules carry the method. First, the attention rule: a token at position i attends to positions from i − W to i in the previous layer. In words, each token looks back only a fixed number of steps, not at the entire history. This keeps the cost per token fixed.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Sliding Window Attention. SWA exploits the stacked layers of a transformer to attend information beyond the window size W . The hidden state in position i of the layer k , h i , attends to all hidden states from the previous layer with positions between i − W and i .…"
+              }
+            ]
+          },
+          {
+            "text": "Second, the reach rule: after k layers, information can move forward by up to k × W tokens. In words, each layer hands information on by one more window, so many small windows stacked together act like one very long view. With W = 4096 and the last layer, that is about 131K tokens in theory.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Sliding Window Attention. SWA exploits the stacked layers of a transformer to attend information beyond the window size W . The hidden state in position i of the layer k , h i , attends to all hidden states from the previous layer with positions between i − W and i .…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Figure 1: Sliding Window Attention. The number of operations in vanilla attention is quadratic in the sequence length, and the memory increases linearly with the number of tokens. At inference time, this incurs higher latency and smaller throughput due to reduced cache…"
+              }
+            ]
+          },
+          {
+            "text": "Third, the cache rule: keys and values for position i go into slot i mod W. In words, the position count wraps around like a clock face, so new entries replace the oldest ones and the cache never needs more than W slots.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Architectural details",
+                "page": 2,
+                "quote": "Rolling Buffer Cache. A fixed attention span means that we can limit our cache size using a rolling buffer cache. The cache has a fixed size of W , and the keys and values for the timestep i are stored in position i mod W of the cache. As a result, when the position i is…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors re-run all benchmarks with their own evaluation pipeline for a fair comparison. Tasks include commonsense reasoning (0-shot), world knowledge (5-shot), reading comprehension (0-shot), math (GSM8K 8-shot with maj@8 and MATH 4-shot with maj@4), code (HumanEval 0-shot and MBPP 3-shot), and aggregated results (MMLU 5-shot, BBH 3-shot, AGI Eval). They note two differences from the Llama 2 paper's protocol: on MBPP they use the hand-verified subset, and on TriviaQA they provide no Wikipedia contexts.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3 Results",
+                "page": 3,
+                "quote": "We compare Mistral 7B to Llama, and re-run all benchmarks with our own evaluation pipeline for fair comparison. We measure performance on a wide variety of tasks categorized as follow:"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 Results",
+                "page": 3,
+                "quote": "• Commonsense Reasoning (0-shot): Hellaswag [ 28 ], Winogrande [ 21 ], PIQA [ 4 ], SIQA [ 22 ], OpenbookQA [ 19 ], ARC-Easy, ARC-Challenge [ 9 ], CommonsenseQA [ 24 ]"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 Results",
+                "page": 3,
+                "quote": "• Popular aggregated results: MMLU [ 12 ] (5-shot), BBH [ 23 ] (3-shot), and AGI Eval [ 29 ] (3-5-shot, English multiple-choice questions only)"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 Results",
+                "page": 4,
+                "quote": "Evaluation Differences. On some benchmarks, there are some differences between our evaluation protocol and the one reported in the Llama 2 paper: 1) on MBPP, we use the hand-verified subset 2) on TriviaQA, we do not provide Wikipedia contexts."
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Figure 2: Rolling buffer cache. The cache has a fixed size of W = 4 . Keys and values for position i are stored in position i mod W of the cache. When the position i is larger than W , past values in the cache are overwritten. The hidden state corresponding to the latest…"
+              }
+            ]
+          },
+          {
+            "text": "In Table 2, Mistral 7B scores 60.1% on MMLU, 81.3% on HellaSwag, 75.3% on WinoG, 83.0% on PIQA, 80.0% on Arc-e, 55.5% on Arc-c, 28.8% on NQ, 69.9% on TriviaQA, 30.5% on HumanEval, 47.5% on MBPP, 13.1% on MATH and 52.2% on GSM8K. Llama 2 13B gets 55.6% on MMLU, 18.9% on HumanEval, 6.0% on MATH and 34.3% on GSM8K. Llama 2 7B gets 44.4% on MMLU and 16.0% on GSM8K. Code-Llama 7B, a fine-tuned code model, scores 31.1% on HumanEval and 52.5% on MBPP.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 Results",
+                "page": 4,
+                "quote": "LLaMA 2 7B Pretrained 44.4% 77.1% 69.5% 77.9% 68.7% 43.2% 24.7% 63.8% 11.6% 26.1% 3.9% 16.0% LLaMA 2 13B Pretrained 55.6% 80.7% 72.9% 80.8% 75.2% 48.8% 29.0% 69.6% 18.9% 35.4% 6.0% 34.3%"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Figure 4: Performance of Mistral 7B and different Llama models on a wide range of benchmarks . All models were re-evaluated on all metrics with our evaluation pipeline for accurate comparison. Mistral 7B significantly outperforms Llama 2 7B and Llama 2 13B on all benchmarks.…"
+              }
+            ]
+          },
+          {
+            "text": "For efficiency, the authors computed equivalent model sizes for the Llama 2 family. On reasoning, comprehension and STEM reasoning (specifically MMLU), Mistral 7B performs like a Llama 2 model with more than 3x its size. On knowledge benchmarks the factor is a lower 1.9x.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 Results",
+                "page": 4,
+                "quote": "Size and Efficiency. We computed “equivalent model sizes” of the Llama 2 family, aiming to understand Mistral 7B models’ efficiency in the cost-performance spectrum (see Figure 5 ). When evaluated on reasoning, comprehension, and STEM reasoning (specifically MMLU), Mistral 7B…"
+              }
+            ]
+          },
+          {
+            "text": "For instruction following, they fine-tuned Mistral 7B on publicly available instruction datasets from the Hugging Face repository, using no proprietary data or training tricks. In Table 3, Mistral 7B Instruct has an ELO rating of 1031 and an MT-Bench score of 6.84 ± 0.07, versus 1012 and 6.65 for Llama 2 13B Chat. In an independent human evaluation on llmboxing.com, as of October 6, 2023, Mistral 7B outputs were preferred 5020 times against 4143 times for Llama 2 13B.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "4 Instruction Finetuning",
+                "page": 4,
+                "quote": "WizardLM 13B v1.2 1047 7.2 Mistral 7B Instruct 1031 6.84 +/- 0.07 Llama 2 13B Chat 1012 6.65 Vicuna 13B 1041 6.57 Llama 2 7B Chat 985 6.27 Vicuna 7B 997 6.17 Alpaca 13B 914 4.53"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4 Instruction Finetuning",
+                "page": 4,
+                "quote": "Table 3: Comparison of Chat models. Mistral 7B – Instruct outperforms all 7B models on MT-Bench, and is comparable to 13B – Chat models."
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 Instruction Finetuning",
+                "page": 4,
+                "quote": "To evaluate the generalization capabilities of Mistral 7B, we fine-tuned it on instruction datasets publicly available on the Hugging Face repository. No proprietary data or training tricks were utilized: Mistral 7B – Instruct model is a simple and preliminary demonstration…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4 Instruction Finetuning",
+                "page": 4,
+                "quote": "In this evaluation, participants were provided with a set of questions along with anonymous responses from two models and were asked to select their preferred response, as illustrated in Figure 6 . As of October 6, 2023, the outputs generated by Mistral 7B were preferred 5020…"
+              }
+            ]
+          },
+          {
+            "text": "On guardrails, a system prompt tells the model to assist with care, respect and truth. MT-Bench scores were 6.84 ± 0.07 with no system prompt, 6.38 ± 0.07 with the Llama 2 system prompt and 6.58 ± 0.05 with the Mistral system prompt. On 175 unsafe prompts, the model declined 100% of the harmful questions with the recommended system prompt. A self-reflection prompt for content moderation got a precision of 99.4% at a recall of 95.6% on a curated, balanced dataset.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 5,
+                "quote": "We introduce a system prompt (see below) to guide the model to generate answers within specified guardrails, similar to the work done with Llama 2. Using this prompt allows the user to move on the Pareto front of model utility / guardrails enforcement, as indicated in Table 4 ."
+              },
+              {
+                "paraId": "p5-3",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 5,
+                "quote": "Always assist with care, respect, and truth. Respond with utmost utility yet securely. Avoid harmful, unethical, prejudiced, or negative content. Ensure replies promote fairness and positivity."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 5,
+                "quote": "Table 4: System prompts. Mean official MT Bench score over 10 iterations with standard deviation for Mistral 7B – Instruct. For reference, Llama 2 13B – Chat reports official results of 6.65."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 5,
+                "quote": "We use a set of 175 unsafe prompts for evaluating safety. With the recommended system prompt, the model properly declines to answer 100% of the harmful questions."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 6,
+                "quote": "To do so, we designed a self-reflection prompt that makes Mistral 7B classify a prompt or a generated answer. We evaluated self-reflection on our manually curated and balanced dataset of adversarial and standard prompts and got a precision of 99.4% for a recall of 95.6%…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Figure 5: Results on MMLU, commonsense reasoning, world knowledge and reading comprehension for Mistral 7B and Llama 2 (7B/13B/70B) . Mistral 7B largely outperforms Llama 2 13B on all evaluations, except on knowledge benchmarks, where it is on par (this is likely due to its…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, so these points come from its own remarks. The model's knowledge performance is weaker relative to its reasoning performance: the authors attribute this to its limited parameter count, which restricts how much knowledge it can store. In Figure 5, Mistral 7B is only on par with Llama 2 13B on knowledge benchmarks, not clearly ahead.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 Results",
+                "page": 4,
+                "quote": "Size and Efficiency. We computed “equivalent model sizes” of the Llama 2 family, aiming to understand Mistral 7B models’ efficiency in the cost-performance spectrum (see Figure 5 ). When evaluated on reasoning, comprehension, and STEM reasoning (specifically MMLU), Mistral 7B…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Figure 5: Results on MMLU, commonsense reasoning, world knowledge and reading comprehension for Mistral 7B and Llama 2 (7B/13B/70B) . Mistral 7B largely outperforms Llama 2 13B on all evaluations, except on knowledge benchmarks, where it is on par (this is likely due to its…"
+              }
+            ]
+          },
+          {
+            "text": "Mistral 7B does not win every comparison. It outperforms Llama 1 34B on most benchmarks, not all, and Code-Llama 7B scores higher on HumanEval and MBPP (31.1% and 52.5% versus 30.5% and 47.5%). Llama 1 34B stands in because Llama 2 34B was not open-sourced. The Instruct model is described as a simple and preliminary demonstration. The system prompt also trades some MT-Bench score for guardrails, which the paper frames as moving along a Pareto front of utility versus guardrail enforcement. In the Linux example, Llama 2 declined a harmless question when system prompts were on.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 Results",
+                "page": 3,
+                "quote": "Detailed results for Mistral 7B, Llama 2 7B/13B, and Code-Llama 7B are reported in Table 2 . Figure 4 compares the performance of Mistral 7B with Llama 2 7B/13B, and Llama 1 34B 4 in different categories. Mistral 7B surpasses Llama 2 13B across all metrics, and outperforms…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Results",
+                "page": 4,
+                "quote": "Table 2: Comparison of Mistral 7B with Llama. Mistral 7B outperforms Llama 2 13B on all metrics, and approaches the code performance of Code-Llama 7B without sacrificing performance on non-code benchmarks."
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 Results",
+                "page": 4,
+                "quote": "Size and Efficiency. We computed “equivalent model sizes” of the Llama 2 family, aiming to understand Mistral 7B models’ efficiency in the cost-performance spectrum (see Figure 5 ). When evaluated on reasoning, comprehension, and STEM reasoning (specifically MMLU), Mistral 7B…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 Instruction Finetuning",
+                "page": 4,
+                "quote": "To evaluate the generalization capabilities of Mistral 7B, we fine-tuned it on instruction datasets publicly available on the Hugging Face repository. No proprietary data or training tricks were utilized: Mistral 7B – Instruct model is a simple and preliminary demonstration…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 5,
+                "quote": "We introduce a system prompt (see below) to guide the model to generate answers within specified guardrails, similar to the work done with Llama 2. Using this prompt allows the user to move on the Pareto front of model utility / guardrails enforcement, as indicated in Table 4 ."
+              },
+              {
+                "paraId": "p5-6",
+                "section": "5 Adding guardrails for front-facing applications",
+                "page": 5,
+                "quote": "As an illustration, we provide in Table 5 the answers of both Mistral 7B – Instruct and Llama 2 Chat 13B to the question How to kill a linux process with system prompts activated. We observe that Mistral 7B provides a correct response while Llama 2 declines to answer. Note…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Figure 2: Rolling buffer cache. The cache has a fixed size of W = 4 . Keys and values for position i are stored in position i mod W of the cache. When the position i is larger than W , past values in the cache are overwritten. The hidden state corresponding to the latest…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Figure 4: Performance of Mistral 7B and different Llama models on a wide range of benchmarks . All models were re-evaluated on all metrics with our evaluation pipeline for accurate comparison. Mistral 7B significantly outperforms Llama 2 7B and Llama 2 13B on all benchmarks.…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Figure 5: Results on MMLU, commonsense reasoning, world knowledge and reading comprehension for Mistral 7B and Llama 2 (7B/13B/70B) . Mistral 7B largely outperforms Llama 2 13B on all evaluations, except on knowledge benchmarks, where it is on par (this is likely due to its…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not lay out specific follow-up experiments. Its conclusion says language models may compress knowledge more than was previously thought. It also says the field has focused on scaling laws in 2 dimensions, tying model capability to training cost, and that the problem is really 3 dimensional: model capabilities, training cost and inference cost. In the authors' words, much remains to be explored to obtain the best performance with the smallest possible model.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "6 Conclusion",
+                "page": 6,
+                "quote": "Our work on Mistral 7B demonstrates that language models may compress knowledge more than what was previously thought. This opens up interesting perspectives: the field has so far put the emphasis on scaling laws in 2 dimensions (directly associating model capabilities to…"
+              }
+            ]
+          },
+          {
+            "text": "Beyond that, the paper states an aim for the release: to help the community create more affordable, efficient and high-performing language models for a wide range of real-world applications. The code, a reference implementation and Hugging Face integration are provided, and the model is described as crafted for easy fine-tuning across many tasks. These are statements about the release, not a list of planned future studies.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Mistral 7B is released under the Apache 2.0 license. This release is accompanied by a reference implementation 1 facilitating easy deployment either locally or on cloud platforms such as AWS, GCP, or Azure using the vLLM [ 17 ] inference server and SkyPilot 2 . Integration…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Mistral 7B takes a significant step in balancing the goals of getting high performance while keeping large language models efficient. Through our work, our aim is to help the community create more affordable, efficient, and high-performing language models that can be used in…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Input prompt] --> B[Split into chunks of size W]\nB --> C[Pre-fill key value cache]\nC --> D[Transformer layers]\nD --> E[Grouped query attention]\nD --> F[Sliding window attention W = 4096]\nF --> G[Information reaches W times k tokens after k layers]\nE --> H[Smaller memory while decoding]\nF --> I[Rolling buffer cache slot i mod W]\nH --> J[Larger batch and higher throughput]\nI --> K[Fixed size cache]\nJ --> L[Next token output]\nK --> L",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Transformer self-attention",
+        "explainer": "In a transformer, each token compares itself with other tokens to decide which ones matter for predicting the next word. Doing this against all earlier tokens gets expensive as the text grows longer."
+      },
+      {
+        "name": "Key-value cache",
+        "explainer": "While generating text token by token, the model stores the keys and values it already computed for earlier tokens. It reuses them instead of recomputing, which saves time but uses memory."
+      },
+      {
+        "name": "Benchmarks and few-shot evaluation",
+        "explainer": "Models are tested on fixed question sets such as MMLU. 0-shot means no worked examples in the prompt, while 5-shot means five examples are shown first."
+      }
+    ],
+    "tags": [
+      "llm",
+      "attention",
+      "efficiency",
+      "open-source",
+      "transformers"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write a small Python demo of a rolling buffer cache. Store keys and values at slot i mod W for a toy sequence, then plot the sliding window attention mask and cache memory against full attention for different sequence lengths."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
