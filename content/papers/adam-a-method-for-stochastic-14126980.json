@@ -11,30 +11,652 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1412.6980",
   "pageUrl": "https://arxiv.org/abs/1412.6980",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments. The method is straightforward to implement, is computationally efficient, has little memory requirements, is invariant to diagonal rescaling of the gradients, and is well suited for problems that are large in terms of data and/or parameters. The method is also appropriate for non-stationary objectives and problems with very noisy and/or sparse gradients. The hyper-parameters have intuitive interpretations and typically require little tuning. Some connections to related algorithms, on which Adam was inspired, are discussed. We also analyze the theoretical convergence properties of the algorithm and provide a regret bound on the convergence rate that is comparable to the best known results under the online convex optimization framework. Empirical results demonstrate that Adam works well in practice and compares favorably to other stochastic optimization methods. Finally, we discuss AdaMax, a variant of Adam based on the infinity norm.",
   "content": {
-    "kind": "abstract",
-    "hook": "The optimizer almost every neural network is trained with",
-    "whyItMatters": "Adam made training deep networks far less fiddly, and is still the default choice today.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "kind": "story",
+    "hook": "One optimizer, two running averages: how Adam picks every step size",
+    "whyItMatters": "Adam gives each parameter its own step size using cheap gradient averages, needing little tuning or memory.",
+    "heroStat": {
+      "value": "α = 0.001, β1 = 0.9, β2 = 0.999, ε = 10^-8",
+      "label": "Default settings that worked well on the tested machine learning problems"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Training ML models means minimising noisy objectives over many parameters. AdaGrad works well with sparse gradients, RMSProp with online and changing objectives. The authors wanted one cheap first-order method combining both strengths.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Noisy minibatch gradients",
+            "Very high-dimensional parameters",
+            "Sparse or non-stationary gradients",
+            "Only first-order gradients affordable"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Adam, short for adaptive moment estimation, tracks a running average of each parameter's gradient and squared gradient. Dividing the first by the square root of the second gives every parameter its own step size, roughly capped by α.",
+        "visual": {
+          "kind": "stat",
+          "value": "|∆t| ⪅ α",
+          "label": "Each step's size is approximately bounded by the stepsize setting α"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each step: get a minibatch gradient, update both running averages, correct their bias towards zero from starting at 0, then move each parameter by α times corrected mean over root of corrected squared mean.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Minibatch gradient g_t] --> B[Update mean m_t]\n  A --> C[Update squared mean v_t]\n  B --> D[Bias correct m_t]\n  C --> E[Bias correct v_t]\n  D --> F[Step: alpha times m-hat over root v-hat plus eps]\n  E --> F\n  F --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Adam matched SGD with momentum on MNIST logistic regression, matched AdaGrad on sparse IMDB features, and beat other first-order methods on dropout neural nets. The quasi-Newton SFO was 5-10x slower per iteration.",
+        "visual": {
+          "kind": "stat",
+          "value": "5-10x",
+          "label": "How much slower per iteration SFO was compared to Adam on MNIST multilayer networks"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors conclude Adam is easy to implement, needs little memory, and is robust across many non-convex machine learning problems. They also propose AdaMax and parameter averaging as extensions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Defaults: α = 0.001, β1 = 0.9, β2 = 0.999",
+            "AdaMax: infinity-norm variant with |∆t| ≤ α",
+            "Exponential moving average of parameters"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Many problems in science and engineering come down to minimising (or maximising) a scalar objective function of some parameters. If the function is differentiable, gradient descent is relatively efficient, because computing all first-order partial derivatives costs about the same as evaluating the function itself. In machine learning the objective is usually stochastic, meaning noisy: it is a sum of subfunctions over different subsamples (minibatches) of data, so we take gradient steps on one minibatch at a time. This is stochastic gradient descent (SGD). Other noise sources such as dropout regularization also exist. The paper focuses on noisy objectives with very high-dimensional parameter spaces, where higher-order methods (those using second derivatives) are not practical, so it sticks to first-order methods.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Stochastic gradient-based optimization is of core practical importance in many fields of science and engineering. Many problems in these fields can be cast as the optimization of some scalar parameterized objective function requiring maximization or minimization with respect…"
+              }
+            ]
+          },
+          {
+            "text": "The authors propose Adam, whose name comes from adaptive moment estimation. It computes an individual adaptive learning rate for each parameter from estimates of the first moment (mean) and second moment of the gradients. It is designed to combine the strengths of AdaGrad, which works well with sparse gradients (gradients that are mostly zero), and RMSProp, which works well in online and non-stationary settings (where the objective changes over time). Claimed advantages include: step magnitudes do not change if the gradient is rescaled, step sizes are roughly bounded by the stepsize hyperparameter, it works with sparse gradients, it needs little memory, and it naturally performs a form of step size annealing (shrinking steps over time).",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We introduce Adam , an algorithm for first-order gradient-based optimization of stochastic objective functions, based on adaptive estimates of lower-order moments. The method is straightforward to implement, is computationally efficient, has little memory requirements, is…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "We propose Adam , a method for efficient stochastic optimization that only requires first-order gradients with little memory requirement. The method computes individual adaptive learning rates for different parameters from estimates of first and second moments of the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Algorithm 1 starts with two zero vectors, m (first moment) and v (second raw moment), and a timestep counter. In each loop it increments t, computes the gradient g_t of the stochastic objective at the current parameters, updates m as an exponential moving average of the gradient and v as an exponential moving average of the element-wise squared gradient, corrects both for bias, and then updates the parameters. All operations are element-wise, so every parameter effectively gets its own step size. The paper's suggested defaults are α = 0.001, β1 = 0.9, β2 = 0.999 and ε = 10^-8.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "t indicates the elementwise square g t ⊙ g t . Good default settings for the tested machine learning problems are α = 0.001 , β 1 = 0.9 , β 2 = 0.999 and ε = 10 − 8 . All operations on vectors are element-wise. With β t"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "1 and β t 2 we denote β 1 and β 2 to the power t . Require: α : Stepsize Require: β 1 , β 2 ∈ [0 , 1) : Exponential decay rates for the moment estimates Require: f ( θ ) : Stochastic objective function with parameters θ Require: θ 0 : Initial parameter vector"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "m 0 ← 0 (Initialize 1 st moment vector) v 0 ← 0 (Initialize 2 nd moment vector) t ← 0 (Initialize timestep) while θ t not converged do"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "t ← t + 1 g t ←∇ θ f t ( θ t − 1 ) (Get gradients w.r.t. stochastic objective at timestep t ) m t ← β 1 · m t − 1 + (1 − β 1 ) · g t (Update biased first moment estimate) v t ← β 2 · v t − 1 + (1 − β 2 ) · g 2"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "2 ) (Compute bias-corrected second raw moment estimate) θ t ← θ t − 1 − α · b m t / ( √ b v t + ε ) (Update parameters) end while return θ t (Resulting parameters)"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "The algorithm updates exponential moving averages of the gradient ( m t ) and the squared gradient ( v t ) where the hyper-parameters β 1 , β 2 ∈ [0 , 1) control the exponential decay rates of these moving averages. The moving averages themselves are estimates of the 1 st…"
+              }
+            ]
+          },
+          {
+            "text": "Because m and v start at zero, the early estimates are biased towards zero, especially in the first few timesteps and when the β values are close to 1. Adam fixes this by dividing each average by a simple correction term, giving bias-corrected estimates m-hat and v-hat. The paper also notes a slightly more efficient but less clear ordering, where the correction is folded into a per-step learning rate α_t.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "The algorithm updates exponential moving averages of the gradient ( m t ) and the squared gradient ( v t ) where the hyper-parameters β 1 , β 2 ∈ [0 , 1) control the exponential decay rates of these moving averages. The moving averages themselves are estimates of the 1 st…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "Note that the efficiency of algorithm 1 can, at the expense of clarity, be improved upon by changing the order of computation, e.g. by replacing the last three lines in the loop with the following lines: α t = α ·"
+              },
+              {
+                "paraId": "p2-11",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "1 − β t 2 / (1 − β t 1 ) and θ t ← θ t − 1 − α t · m t / ( √ v t + ˆ ε ) ."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 I NITIALIZATION BIAS CORRECTION",
+                "page": 3,
+                "quote": "2 ) which is caused by initializing the running average with zeros. In algorithm 1 we therefore divide by this term to correct the initialization bias."
+              }
+            ]
+          },
+          {
+            "text": "A key property is the careful choice of step size. Ignoring ε, the effective step is α times m-hat divided by the square root of v-hat. In common cases this ratio is about ±1 or smaller, so steps are approximately bounded by α. The authors describe this as a trust region around the current parameters, which makes it easier to choose the right scale of α in advance. They loosely call the ratio a signal-to-noise ratio (SNR): when it is small, there is more uncertainty about the true gradient direction, so steps shrink, which typically happens near an optimum and acts as automatic annealing. Multiplying all gradients by a constant c scales m-hat by c and v-hat by c squared, which cancel, so the step is invariant to gradient scale.",
+            "sources": [
+              {
+                "paraId": "p2-12",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "An important property of Adam’s update rule is its careful choice of stepsizes. Assuming ε = 0 , the effective step taken in parameter space at timestep t is ∆ t = α · b m t / √ b v t . The effective stepsize has two upper bounds: | ∆ t | ≤ α · (1 − β 1 ) / √ 1 − β 2 in the…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 A LGORITHM",
+                "page": 3,
+                "quote": "otherwise. The first case only happens in the most severe case of sparsity: when a gradient has been zero at all timesteps except at the current timestep. For less sparse cases, the effective stepsize will be smaller. When (1 − β 1 ) = √ 1 − β 2 we have that | b m t / √ b v t…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 A LGORITHM",
+                "page": 3,
+                "quote": "E [ g 2 ] | ≤ 1 . The effective magnitude of the steps taken in parameter space at each timestep are approximately bounded by the stepsize setting α , i.e., | ∆ t | ⪅ α . This can be understood as establishing a trust region around the current parameter value, beyond which…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Published as a conference paper at ICLR 2015 | p | c 2 · b v t ) = b m t / √ b v t . | t (where g 2 | v t = (1 − β 2 ) | t X | i =1 | β t − i | 2 · g 2 i (1) | E [ v t ] = E | \" | (1 − β 2 ) | t X | i =1 | β t − i | 2 · g 2 i | # | (2) | = E [ g 2 | t ] · (1 − β 2 ) | t X | i…"
+              }
+            ]
+          },
+          {
+            "text": "The paper relates Adam to earlier methods. RMSProp with momentum applies momentum to rescaled gradients and has no bias-correction term, which matters most when β2 is close to 1 (needed for sparse gradients), because uncorrected bias then leads to very large steps and often divergence. AdaGrad corresponds to a version of Adam with β1 = 0, infinitesimal (1 − β2), and α replaced by an annealed α·t^(-1/2). This correspondence breaks without bias correction. Adam's v-hat is also described as an approximation to the diagonal of the Fisher information matrix, making it a more conservative relative of natural gradient descent.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "5 R ELATED WORK",
+                "page": 5,
+                "quote": "from first-order information. The Sum-of-Functions Optimizer (SFO) (Sohl-Dickstein et al., 2014) is a quasi-Newton method based on minibatches, but (unlike Adam) has memory requirements linear in the number of minibatch partitions of a dataset, which is often infeasible on…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "5 R ELATED WORK",
+                "page": 5,
+                "quote": "RMSProp: An optimization method closely related to Adam is RMSProp (Tieleman & Hinton, 2012). A version with momentum has sometimes been used (Graves, 2013). There are a few important differences between RMSProp with momentum and Adam: RMSProp with momentum generates its…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "5 R ELATED WORK",
+                "page": 5,
+                "quote": "t . AdaGrad corresponds to a version of Adam with β 1 = 0 , infinitesimal (1 − β 2 ) and a replacement of α by an annealed version"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "5 R ELATED WORK",
+                "page": 5,
+                "quote": "α t = α · t − 1 / 2 , namely θ t − α · t − 1 / 2 · b m t /"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "5 R ELATED WORK",
+                "page": 5,
+                "quote": "lim β 2 → 1 b v t = θ t − α · t − 1 / 2 · g t /"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5 R ELATED WORK",
+                "page": 5,
+                "quote": "t . Note that this direct correspondence between Adam and Adagrad does not hold when removing the bias-correction terms; without bias correction, like in RMSProp, a β 2 infinitesimally close to 1 would lead to infinitely large bias, and infinitely large parameter updates."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "First moment update, m_t = β1·m_{t−1} + (1 − β1)·g_t: keep most of the old average and mix in a small share of the new gradient. Second moment update, v_t = β2·v_{t−1} + (1 − β2)·g_t²: the same idea, but for squared gradients, which tracks how large the gradient for each parameter usually is.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "t ← t + 1 g t ←∇ θ f t ( θ t − 1 ) (Get gradients w.r.t. stochastic objective at timestep t ) m t ← β 1 · m t − 1 + (1 − β 1 ) · g t (Update biased first moment estimate) v t ← β 2 · v t − 1 + (1 − β 2 ) · g 2"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "The algorithm updates exponential moving averages of the gradient ( m t ) and the squared gradient ( v t ) where the hyper-parameters β 1 , β 2 ∈ [0 , 1) control the exponential decay rates of these moving averages. The moving averages themselves are estimates of the 1 st…"
+              }
+            ]
+          },
+          {
+            "text": "Bias correction, m-hat_t = m_t / (1 − β1^t) and v-hat_t = v_t / (1 − β2^t): early on, the averages are too small because they started at zero, so we scale them up. As t grows, β^t approaches zero and the correction fades away. The derivation shows that the expected v_t equals the true expected squared gradient multiplied by (1 − β2^t), plus a small term ζ, so dividing by (1 − β2^t) removes the bias caused by zero initialisation.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "2 ) (Compute bias-corrected second raw moment estimate) θ t ← θ t − 1 − α · b m t / ( √ b v t + ε ) (Update parameters) end while return θ t (Resulting parameters)"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Published as a conference paper at ICLR 2015 | t (Update biased second raw moment estimate) b m t ← m t / (1 − β t | 1 ) (Compute bias-corrected first moment estimate) b v t ← v t / (1 − β t | p | 2.1 A DAM ’ S UPDATE RULE"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Published as a conference paper at ICLR 2015 | p | c 2 · b v t ) = b m t / √ b v t . | t (where g 2 | v t = (1 − β 2 ) | t X | i =1 | β t − i | 2 · g 2 i (1) | E [ v t ] = E | \" | (1 − β 2 ) | t X | i =1 | β t − i | 2 · g 2 i | # | (2) | = E [ g 2 | t ] · (1 − β 2 ) | t X | i…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 I NITIALIZATION BIAS CORRECTION",
+                "page": 3,
+                "quote": "t ] , so we can correct for the discrepancy between the two. Taking expectations of the left-hand and right-hand sides of eq. (1):"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 I NITIALIZATION BIAS CORRECTION",
+                "page": 3,
+                "quote": "i ] is stationary; otherwise ζ can be kept small since the exponential decay rate β 1 can (and should) be chosen such that the exponential moving average assigns small weights to gradients too far in the past. What is left is the term (1 − β t"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 I NITIALIZATION BIAS CORRECTION",
+                "page": 3,
+                "quote": "2 ) which is caused by initializing the running average with zeros. In algorithm 1 we therefore divide by this term to correct the initialization bias."
+              }
+            ]
+          },
+          {
+            "text": "Parameter update, θ_t = θ_{t−1} − α·m-hat_t / (√v-hat_t + ε): move against the averaged gradient, but divide by its typical size, so parameters with consistently large gradients do not take huge steps and those with small gradients are not starved. ε is a tiny number that prevents division by zero.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "2 ) (Compute bias-corrected second raw moment estimate) θ t ← θ t − 1 − α · b m t / ( √ b v t + ε ) (Update parameters) end while return θ t (Resulting parameters)"
+              },
+              {
+                "paraId": "p2-12",
+                "section": "2 A LGORITHM",
+                "page": 2,
+                "quote": "An important property of Adam’s update rule is its careful choice of stepsizes. Assuming ε = 0 , the effective step taken in parameter space at timestep t is ∆ t = α · b m t / √ b v t . The effective stepsize has two upper bounds: | ∆ t | ≤ α · (1 − β 1 ) / √ 1 − β 2 in the…"
+              }
+            ]
+          },
+          {
+            "text": "Regret, R(T) = sum over t of [f_t(θ_t) − f_t(θ*)]: in the online convex setting, this adds up how much worse Adam's choice at each step was compared with the single best fixed parameter in hindsight. The paper proves an O(√T) regret bound and that average regret R(T)/T is O(1/√T), so it goes to 0 as T grows. With sparse features, the bound can be much smaller than its worst case.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "We analyze the convergence of Adam using the online learning framework proposed in (Zinkevich, 2003). Given an arbitrary, unknown sequence of convex cost functions f 1 ( θ ) , f 2 ( θ ) ,..., f T ( θ ) . At each time t , our goal is to predict the parameter θ t and evaluate…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "T ) regret bound and a proof is given in the appendix. Our result is comparable to the best known bound for this general convex online learning problem. We also use some definitions simplify our notation, where g t ≜ ∇ f t ( θ t ) and g t,i as the i th element. We define g 1:…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Published as a conference paper at ICLR 2015 | R ( T ) = | T X | t =1 | [ f t ( θ t ) − f t ( θ ∗ )] (5) | where θ ∗ = arg min θ ∈X | P T | t =1 f t ( θ ) . We show Adam has O ( | √ | 1 √ β 2 . Our following | theorem holds when the learning rate α t is decaying at a rate of…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "Our Theorem 4.1 implies when the data features are sparse and bounded gradients, the summation term can be much smaller than its upper bound P d"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "Finally, we can show the average regret of Adam converges, Corollary 4.2. Assume that the function f t has bounded gradients, ∥∇ f t ( θ ) ∥ 2 ≤ G , ∥∇ f t ( θ ) ∥ ∞ ≤ G ∞ for all θ ∈ R d and distance between any θ t generated by Adam is bounded, ∥ θ n − θ m ∥ 2 ≤ D , ∥ θ m −…"
+              }
+            ]
+          },
+          {
+            "text": "AdaMax, u_t = max(β2·u_{t−1}, |g_t|): instead of averaging squared gradients, keep a decaying maximum of absolute gradients. This comes from taking the L_p norm version of Adam and letting p go to infinity. It needs no bias correction for u_t, and its steps have the simpler bound |∆t| ≤ α.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "7 E XTENSIONS",
+                "page": 8,
+                "quote": "In Adam, the update rule for individual weights is to scale their gradients inversely proportional to a (scaled) L 2 norm of their individual current and past gradients. We can generalize the L 2 norm based update rule to a L p norm based update rule. Such variants become…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "Published as a conference paper at ICLR 2015 | 1 )) · m t /u t (Update parameters) end while return θ t (Resulting parameters) | Note that the decay term is here equivalently parameterised as β p | u t = lim | p →∞ ( v t ) 1 /p = lim | p →∞ |  | (1 − β p | 2 ) | t X | i =1 |…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "7 E XTENSIONS",
+                "page": 9,
+                "quote": "with initial value u 0 = 0 . Note that, conveniently enough, we don’t need to correct for initialization bias in this case. Also note that the magnitude of parameter updates has a simpler bound with AdaMax than Adam, namely: | ∆ t | ≤ α ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "All optimizers used the same parameter initialisation, and hyperparameters like learning rate and momentum were searched over a dense grid, with the best setting reported. For L2-regularized multi-class logistic regression on MNIST (784-dimensional image vectors, minibatch size 128, stepsize decayed as 1/√t), Adam converged about as fast as SGD with Nesterov momentum, and both were faster than AdaGrad.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "6 E XPERIMENTS",
+                "page": 5,
+                "quote": "We use the same parameter initialization when comparing different optimization algorithms. The hyper-parameters, such as learning rate and momentum, are searched over a dense grid and the results are reported using the best hyper-parameter setting."
+              },
+              {
+                "paraId": "p5-10",
+                "section": "6 E XPERIMENTS",
+                "page": 5,
+                "quote": "We evaluate our proposed method on L2-regularized multi-class logistic regression using the MNIST dataset. Logistic regression has a well-studied convex objective, making it suitable for comparison of different optimizers without worrying about local minimum issues. The…"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "6 E XPERIMENTS",
+                "page": 5,
+                "quote": "t that matches with our theoratical prediction from section 4. The logistic regression classifies the class label directly on the 784 dimension image vectors. We compare Adam to accelerated SGD with Nesterov momentum and Adagrad using minibatch size of 128. According to…"
+              }
+            ]
+          },
+          {
+            "text": "To test sparse features, the authors used IMDB movie reviews turned into bag-of-words vectors over the 10,000 most frequent words, with 50% dropout noise on the features. AdaGrad beat SGD with Nesterov momentum by a large margin, and Adam converged as fast as AdaGrad.",
+            "sources": [
+              {
+                "paraId": "p5-13",
+                "section": "6 E XPERIMENTS",
+                "page": 5,
+                "quote": "t decay on its stepsize should theoratically match the performance of Adagrad. We examine the sparse feature problem using IMDB movie review dataset from (Maas et al., 2011). We pre-process the IMDB movie reviews into bag-of-words (BoW) feature vectors including the first…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "6 E XPERIMENTS",
+                "page": 6,
+                "quote": "training to prevent over-fitting. In figure 1, Adagrad outperforms SGD with Nesterov momentum by a large margin both with and without dropout noise. Adam converges as fast as Adagrad. The empirical performance of Adam is consistent with our theoretical findings in sections 2…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Published as a conference paper at ICLR 2015 | 0 5 10 15 20 25 30 35 40 45 iterations over entire dataset | 0.2 | 0.3 | 0.4 | 0.5 | 0.6 | 0.7 | training cost | MNIST Logistic Regression | AdaGrad SGDNesterov Adam | 0 20 40 60 80 100 120 140 160 iterations over entire dataset…"
+              }
+            ]
+          },
+          {
+            "text": "For multi-layer networks on MNIST (two hidden layers of 1000 ReLU units, minibatch 128), Adam made faster progress than the quasi-Newton SFO method in both iterations and wall-clock time; SFO was 5-10x slower per iteration and needs memory linear in the number of minibatches. With dropout, SFO failed to converge, and Adam showed better convergence than other stochastic first-order methods.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "6 E XPERIMENTS",
+                "page": 6,
+                "quote": "Multi-layer neural network are powerful models with non-convex objective functions. Although our convergence analysis does not apply to non-convex problems, we empirically found that Adam often outperforms other methods in such cases. In our experiments, we made model choices…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "6 E XPERIMENTS",
+                "page": 6,
+                "quote": "First, we study different optimizers using the standard deterministic cross-entropy objective function with L 2 weight decay on the parameters to prevent over-fitting. The sum-of-functions (SFO) method (Sohl-Dickstein et al., 2014) is a recently proposed quasi-Newton method…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "6 E XPERIMENTS",
+                "page": 6,
+                "quote": "Stochastic regularization methods, such as dropout, are an effective way to prevent over-fitting and often used in practice due to their simplicity. SFO assumes deterministic subfunctions, and indeed failed to converge on cost functions with stochastic regularization. We…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Published as a conference paper at ICLR 2015 | 0 50 100 150 200 iterations over entire dataset | 10 -2 | 10 -1 | training cost | MNIST Multilayer Neural Network + dropout | AdaGrad RMSProp SGDNesterov AdaDelta Adam | (a) (b) | Figure 2: Training of multilayer neural networks…"
+              }
+            ]
+          },
+          {
+            "text": "For CNNs on CIFAR-10 (three stages of 5x5 convolution and 3x3 max pooling with stride 2, then a 1000-unit ReLU layer, c64-c64-c128-1000), Adam and AdaGrad both dropped the cost quickly at first, but Adam and SGD eventually converged considerably faster than AdaGrad. Finally, on a variational autoencoder, they compared Adam with and without bias correction over β1 in [0, 0.9], β2 in [0.99, 0.999, 0.9999] and log10(α) from −5 to −1. Without bias correction, β2 close to 1 caused training instability, especially in early epochs; Adam performed equal or better than RMSProp regardless of hyperparameter setting.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "6 E XPERIMENTS",
+                "page": 6,
+                "quote": "Convolutional neural networks (CNNs) with several layers of convolution, pooling and non-linear units have shown considerable success in computer vision tasks. Unlike most fully connected neural nets, weight sharing in CNNs results in vastly different gradients in different…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "6 E XPERIMENTS",
+                "page": 7,
+                "quote": "dropout noise is applied to the input layer and fully connected layer. The minibatch size is also set to 128 similar to previous experiments."
+              },
+              {
+                "paraId": "p7-2",
+                "section": "6 E XPERIMENTS",
+                "page": 7,
+                "quote": "Interestingly, although both Adam and Adagrad make rapid progress lowering the cost in the initial stage of the training, shown in Figure 3 (left), Adam and SGD eventually converge considerably faster than Adagrad for CNNs shown in Figure 3 (right). We notice the second…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Published as a conference paper at ICLR 2015 | 0 50 100 150 200 iterations over entire dataset | 10 -2 | 10 -1 | training cost | MNIST Multilayer Neural Network + dropout | AdaGrad RMSProp SGDNesterov AdaDelta Adam | (a) (b) | Figure 2: Training of multilayer neural networks…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 E XPERIMENTS",
+                "page": 8,
+                "quote": "We also empirically evaluate the effect of the bias correction terms explained in sections 2 and 3. Discussed in section 5, removal of the bias correction terms results in a version of RMSProp (Tieleman & Hinton, 2012) with momentum. We vary the β 1 and β 2 when training a…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6 E XPERIMENTS",
+                "page": 8,
+                "quote": "In Figure 4, values β 2 close to 1 indeed lead to instabilities in training when no bias correction term was present, especially at first few epochs of the training. The best results were achieved with small values of (1 − β 2 ) and bias correction; this was more apparent…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Published as a conference paper at ICLR 2015 | β 1 =0 | β 1 =0.9 | β 2 =0.99 β 2 =0.999 β 2 =0.9999 β 2 =0.99 β 2 =0.999 β 2 =0.9999 | (a) after 10 epochs (b) after 100 epochs | log 10 (α) | Loss | Figure 4: Effect of bias-correction terms (red line) versus no bias correction…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The convergence proof covers only the online convex setting, and it assumes bounded gradients, bounded distances between iterates, a learning rate decaying as t^(-1/2), and a β1 that decays over time. The authors state directly that their analysis does not apply to non-convex problems like neural networks; there, the support is empirical only.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "2 and first moment running average coefficient β 1 ,t decay exponentially with λ , that is typically close to 1, e.g. 1 − 10 − 8 . Theorem 4.1. Assume that the function f t has bounded gradients, ∥∇ f t ( θ ) ∥ 2 ≤ G , ∥∇ f t ( θ ) ∥ ∞ ≤ G ∞ for all θ ∈ R d and distance…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "t and β 1 ,t = β 1 λ t − 1 , λ ∈ (0 , 1) . Adam achieves the following guarantee, for all T ≥ 1 ."
+              },
+              {
+                "paraId": "p4-10",
+                "section": "4 C ONVERGENCE ANALYSIS",
+                "page": 4,
+                "quote": "dT ) for the non-adaptive method. Decaying β 1 ,t towards zero is important in our theoretical analysis and also matches previous empirical findings, e.g. (Sutskever et al., 2013) suggests reducing the momentum coefficient in the end of training can improve convergence."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "6 E XPERIMENTS",
+                "page": 6,
+                "quote": "Multi-layer neural network are powerful models with non-convex objective functions. Although our convergence analysis does not apply to non-convex problems, we empirically found that Adam often outperforms other methods in such cases. In our experiments, we made model choices…"
+              }
+            ]
+          },
+          {
+            "text": "In the CNN experiment, the second moment estimate v-hat shrank towards zero after a few epochs and was dominated by ε, making it a poor approximation of the cost function's geometry. Adam's gain over SGD with momentum there was marginal; its main benefit was adapting learning rates per layer without hand-tuning. The authors also note that the general L_p norm variants become numerically unstable for large p.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6 E XPERIMENTS",
+                "page": 7,
+                "quote": "Interestingly, although both Adam and Adagrad make rapid progress lowering the cost in the initial stage of the training, shown in Figure 3 (left), Adam and SGD eventually converge considerably faster than Adagrad for CNNs shown in Figure 3 (right). We notice the second…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "7 E XTENSIONS",
+                "page": 8,
+                "quote": "In Adam, the update rule for individual weights is to scale their gradients inversely proportional to a (scaled) L 2 norm of their individual current and past gradients. We can generalize the L 2 norm based update rule to a L p norm based update rule. Such variants become…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself proposes two extensions. AdaMax replaces the squared-gradient average with an exponentially weighted infinity norm, with suggested defaults α = 0.002, β1 = 0.9 and β2 = 0.999. Temporal averaging keeps an exponential moving average of the parameters themselves, added as one line to Algorithms 1 and 2, with its own bias correction. This is motivated by earlier work showing that Polyak-Ruppert averaging improves standard SGD.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "7 E XTENSIONS",
+                "page": 9,
+                "quote": "Algorithm 2: AdaMax , a variant of Adam based on the infinity norm. See section 7.1 for details. Good default settings for the tested machine learning problems are α = 0.002 , β 1 = 0.9 and β 2 = 0.999 . With β t"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "7 E XTENSIONS",
+                "page": 9,
+                "quote": "t ← t + 1 g t ←∇ θ f t ( θ t − 1 ) (Get gradients w.r.t. stochastic objective at timestep t ) m t ← β 1 · m t − 1 + (1 − β 1 ) · g t (Update biased first moment estimate) u t ← max( β 2 · u t − 1 , | g t | ) (Update the exponentially weighted infinity norm) θ t ← θ t − 1 − (…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "7 E XTENSIONS",
+                "page": 9,
+                "quote": "with initial value u 0 = 0 . Note that, conveniently enough, we don’t need to correct for initialization bias in this case. Also note that the magnitude of parameter updates has a simpler bound with AdaMax than Adam, namely: | ∆ t | ≤ α ."
+              },
+              {
+                "paraId": "p9-8",
+                "section": "7 E XTENSIONS",
+                "page": 9,
+                "quote": "Since the last iterate is noisy due to stochastic approximation, better generalization performance is often achieved by averaging. Previously in Moulines & Bach (2011), Polyak-Ruppert averaging (Polyak & Juditsky, 1992; Ruppert, 1988) has been shown to improve the convergence…"
+              },
+              {
+                "paraId": "p9-9",
+                "section": "7 E XTENSIONS",
+                "page": 9,
+                "quote": "k =1 θ k . Alternatively, an exponential moving average over the parameters can be used, giving higher weight to more recent parameter values. This can be trivially implemented by adding one line to the inner loop of algorithms 1 and 2: ̄ θ t ← β 2 · ̄ θ t − 1 +(1 − β 2 ) θ t…"
+              }
+            ]
+          },
+          {
+            "text": "The authors conclude that Adam combines AdaGrad's handling of sparse gradients with RMSProp's handling of non-stationary objectives, is simple to implement, needs little memory, and was robust across the range of non-convex machine learning problems they tried.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "8 C ONCLUSION",
+                "page": 10,
+                "quote": "large datasets and/or high-dimensional parameter spaces. The method combines the advantages of two recently popular optimization methods: the ability of AdaGrad to deal with sparse gradients, and the ability of RMSProp to deal with non-stationary objectives. The method is…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Initialise m0 = 0, v0 = 0, t = 0] --> B[t = t + 1]\n  B --> C[Compute minibatch gradient g_t at theta t-1]\n  C --> D[m_t = beta1 m_t-1 + 1-beta1 g_t]\n  C --> E[v_t = beta2 v_t-1 + 1-beta2 g_t squared]\n  D --> F[m-hat = m_t divided by 1 - beta1^t]\n  E --> G[v-hat = v_t divided by 1 - beta2^t]\n  F --> H[theta_t = theta_t-1 - alpha m-hat over root v-hat + eps]\n  G --> H\n  H --> I{Converged}\n  I -->|no| B\n  I -->|yes| J[Return theta_t]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Gradient descent and SGD",
+        "explainer": "To make a loss smaller, compute its gradient (the direction of steepest increase) and step a little in the opposite direction. The learning rate sets how big that step is. Stochastic gradient descent (SGD) does this using a small random batch of data instead of the full dataset. That is cheaper per step but gives noisy gradients."
+      },
+      {
+        "name": "Exponential moving average",
+        "explainer": "A running average that updates as new = β × old + (1 − β) × latest value. With β close to 1 it changes slowly and remembers a long history. With smaller β it reacts faster. If it starts at 0, its early values are pulled towards 0. That is the bias Adam corrects."
+      },
+      {
+        "name": "Convexity and regret",
+        "explainer": "A convex function is bowl-shaped, so any local minimum is also the global one. In online learning, regret is the total extra loss you suffer compared with the best single fixed choice in hindsight. If regret grows slower than the number of steps, the average regret goes to zero."
+      }
+    ],
+    "tags": [
+      "optimization",
+      "deep learning",
+      "adam",
+      "sgd",
+      "gradient descent"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write SGD with momentum, AdaGrad, RMSProp-style Adam without bias correction, full Adam and AdaMax from scratch in NumPy. Train logistic regression on MNIST with each one and plot the training cost curves. Then rerun Adam with and without bias correction for β2 values of 0.99, 0.999 and 0.9999 to see whether you get the early-training instability the paper reports."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v1"
   }
 }
