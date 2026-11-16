@@ -17,30 +17,670 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2004.04906",
   "pageUrl": "https://arxiv.org/abs/2004.04906",
   "bucket": "classic",
-  "trendScore": 0.5,
-  "status": "published",
+  "trendScore": 0.0,
+  "status": "draft",
   "reviewed": false,
   "abstract": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method. In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dual-encoder framework. When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system largely by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks.",
   "content": {
-    "kind": "abstract",
-    "hook": "Search by meaning, not by keywords",
-    "whyItMatters": "Dense retrieval beat keyword search for Q&A and underpins vector databases.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Two BERTs and a dot product beat BM25 at finding answers",
+    "whyItMatters": "Better retrieval means better answers; DPR shows simple dense retrieval can beat keyword search for open-domain QA.",
+    "heroStat": {
+      "value": "65.2% vs 42.9%",
+      "label": "Top-5 retrieval accuracy of DPR vs BM25 on open Natural Questions"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Open-domain QA first retrieves passages, then a reader extracts the answer. Keyword search like BM25 can miss paraphrases, such as bad guy versus villain, and weak retrieval hurts final answers badly.",
+        "visual": {
+          "kind": "stat",
+          "value": "above 80% to under 40%",
+          "label": "SQuAD v1.1 exact match drop when moving to open-domain QA"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Use two separate BERT encoders, one for questions and one for passages, and score a pair by dot product. Train only on question-passage pairs, with no extra pretraining.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Encode the question with BERT encoder EQ",
+            "Encode each passage with a separate BERT encoder EP",
+            "Score each pair by dot product",
+            "Train on question-passage pairs only"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Passages are encoded offline and indexed with FAISS. Questions are encoded at run time; the top k passages by dot product go to a reader. Training reuses batch passages as negatives plus one BM25 negative.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Passages] --> B[Passage encoder EP]\nB --> C[FAISS index]\nD[Question] --> E[Question encoder EQ]\nE --> F[Top k by dot product]\nC --> F\nF --> G[Reader]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On Natural Questions top-20 accuracy, DPR reaches 78.4% against BM25's 59.1%. End to end, DPR gets 41.5 exact match versus 32.6 for BM25 and 33.3 for ORQA. SQuAD is the exception, where BM25 does better.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Top-20 accuracy % on Natural Questions test, higher is better",
+          "data": [
+            {
+              "label": "BM25",
+              "value": 59.1,
+              "highlight": false
+            },
+            {
+              "label": "DPR Single",
+              "value": 78.4,
+              "highlight": true
+            },
+            {
+              "label": "DPR Multi",
+              "value": 79.4,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors report new state-of-the-art results on multiple open-domain QA benchmarks and conclude that dense retrieval can outperform and potentially replace sparse retrieval. They released code and trained models.",
+        "visual": {
+          "kind": "stat",
+          "value": "41.5 vs 33.3",
+          "label": "Open NQ exact match: DPR vs ORQA"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Open-domain question answering (QA) means answering factoid questions, such as who first voiced Meg on Family Guy, using a very large collection of documents. The paper describes a two-stage design. First, a retriever selects a small set of passages, some of which contain the answer. Second, a reader examines those passages closely and picks out the answer. The authors point out that in practice a huge performance drop is often seen when a reading comprehension model is used this way. For example, exact match on SQuAD v1.1 falls from above 80% to less than 40%. This shows that retrieval needs to improve.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Open-domain question answering (QA) ( Voorhees , 1999 ) is a task that answers factoid questions using a large collection of documents. While early QA systems are often complicated and consist of multiple components ( Ferrucci ( 2012 ); Moldovan et al. ( 2003 ), inter alia ),…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% ( Yang et al. , 2019a )."
+              }
+            ]
+          },
+          {
+            "text": "The usual retrievers are TF-IDF and BM25. They match keywords efficiently using an inverted index, and can be seen as representing questions and passages as high-dimensional sparse vectors. Dense encodings work differently. A learned encoder maps text to a vector, so synonyms or paraphrases made of different words can still land close together. The paper's example is the question about the bad guy in Lord of the Rings. The matching context talks about the villain Sauron. A term-based system struggles here, while a dense system can match bad guy with villain.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 ( Robertson and Zaragoza , 2009 ), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "be answered from the context “Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.” A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match “bad guy” with…"
+              }
+            ]
+          },
+          {
+            "text": "Before this work, dense retrieval had not been shown to beat TF-IDF or BM25 for open-domain QA until ORQA. ORQA used a costly extra pretraining task called the inverse cloze task. Also, its context encoder was not fine-tuned on question-answer pairs, so its representations may be suboptimal. The authors ask whether a better dense model can be trained using only pairs of questions and passages, with no extra pretraining.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts. Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA ( Lee et al. , 2019 ),…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "QA datasets, it also suffers from two weaknesses. First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function. Second, because the context encoder is not fine-tuned using…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining? By leveraging the now standard BERT pretrained model ( Devlin et al. , 2019 ) and a dual-encoder…"
+              }
+            ]
+          },
+          {
+            "text": "The setup is as follows. Each document is split into equal-length passages, which are the basic retrieval units. The English Wikipedia dump from Dec. 20, 2018 is split into 100-word blocks, giving 21,015,324 passages. A retriever takes a question and the corpus and returns a much smaller set of k passages. It is judged by top-k accuracy, the fraction of questions for which that set contains a span that answers the question.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "the extractive QA setting, in which the answer is restricted to a span appearing in one or more passages in the corpus. Assume that our collection contains D documents, d 1 , d 2 , · · · , d D . We first split each of the documents into text passages of equal lengths as the…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Formally speaking, a retriever R : ( q, C ) →C F is a function that takes as input a question q and a corpus C and returns a much smaller filter set of texts C F ⊂C , where |C F | = k ≪|C| . For a fixed k , a retriever can be evaluated in isolation on top-k retrieval accuracy…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "Following ( Lee et al. , 2019 ), we use the English Wikipedia dump from Dec. 20, 2018 as the source"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "documents for answering questions. We first apply the pre-processing code released in DrQA ( Chen et al. , 2017 ) to extract the clean, text-portion of articles from the Wikipedia dump. This step removes semi-structured data, such as tables, infoboxes, lists, as well as the…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "blocks of 100 words as passages , serving as our basic retrieval units, following ( Wang et al. , 2019 ), which results in 21,015,324 passages in the end. 5"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The Dense Passage Retriever (DPR) uses two independent BERT networks (base, uncased). One is the passage encoder EP and the other is the question encoder EQ. Each takes the representation at the [CLS] token as its output, so vectors have d = 768 dimensions. All passages are encoded offline and indexed with FAISS, a library for fast similarity search over dense vectors. At run time the question is encoded and the k passages with the closest vectors are returned.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "At run-time, DPR applies a different encoder E Q ( · ) that maps the input question to a d -dimensional vector, and retrieves k passages of which vectors are the closest to the question vector. We define the similarity between the question and the passage using the dot…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "Encoders Although in principle the question and passage encoders can be implemented by any neural networks, in this work we use two independent BERT ( Devlin et al. , 2019 ) networks (base, uncased) and take the representation at the [CLS] token as the output, so d = 768 ."
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "Inference During inference time, we apply the passage encoder E P to all the passages and index them using FAISS ( Johnson et al. , 2017 ) offline. FAISS is an extremely efficient, open-source library for similarity search and clustering of dense vectors, which can easily be…"
+              }
+            ]
+          },
+          {
+            "text": "The similarity is a plain dot product. The authors explain that the similarity function must be decomposable, so passage representations can be precomputed. Fancier forms, like multiple layers of cross attention, cannot do this. Their ablation found other similarity functions perform comparably, so they chose the simpler inner product and focused on learning better encoders.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "Although more expressive model forms for measuring the similarity between a question and a passage do exist, such as networks consisting of multiple layers of cross attentions, the similarity function needs to be decomposable so that the representations of the collection of…"
+              }
+            ]
+          },
+          {
+            "text": "Training is a metric learning problem. The goal is a vector space where relevant question-passage pairs are closer than irrelevant ones. Positive passages are usually available, while negatives must be picked from a huge pool. The paper considers three kinds: random passages, BM25 passages that match question tokens but do not contain the answer, and gold passages, which are positives paired with other questions. The best model uses gold passages from the same mini-batch plus one BM25 negative.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "Training the encoders so that the dot-product similarity (Eq. ( 1 ) ) becomes a good ranking function for retrieval is essentially a metric learning problem ( Kulis , 2013 ). The goal is to create a vector space such that relevant pairs of questions and passages will have…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "Positive and negative passages For retrieval problems, it is often the case that positive examples are available explicitly, while negative examples need to be selected from an extremely large pool. For instance, passages relevant to a question may be given in a QA dataset,…"
+              }
+            ]
+          },
+          {
+            "text": "In-batch negatives make this cheap. With B questions in a batch, each paired with a relevant passage, the question and passage embeddings form two B by d matrices. Multiplying one by the transpose of the other gives a B by B score matrix. The method then trains on B squared question-passage pairs per batch. Pair i,j is a positive when i equals j and a negative otherwise.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "In-batch negatives Assume that we have B questions in a mini-batch and each one is associated with a relevant passage. Let Q and P be the ( B × d ) matrix of question and passage embeddings"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "in a batch of size B . S = QP T is a ( B × B ) matrix of similarity scores, where each row of which corresponds to a question, paired with B passages. In this way, we reuse computation and effectively train on B 2 ( q i , p j ) question/passage pairs in each batch. Any ( q i…"
+              }
+            ]
+          },
+          {
+            "text": "For TREC, WebQuestions and TriviaQA only question-answer pairs exist. So the highest-ranked BM25 passage that contains the answer becomes the positive. If none of the top 100 passages has the answer, the question is discarded. The main model was trained with batch size 128 and one extra BM25 negative per question. Training ran for up to 40 epochs on large datasets and 100 on small ones, with learning rate 10 to the power minus 5, Adam, and dropout 0.1.",
+            "sources": [
+              {
+                "paraId": "p4-12",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "Selection of positive passages Because only pairs of questions and answers are provided in TREC, WebQuestions and TriviaQA 6 , we use the highest-ranked passage from BM25 that contains the answer as the positive passage. If none of the top 100 retrieved passages has the…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "The DPR model used in our main experiments is trained using the in-batch negative setting (Section 3.2 ) with a batch size of 128 and one additional BM25 negative passage per question. We trained the question and passage encoders for up to 40 epochs for large datasets (NQ,…"
+              }
+            ]
+          },
+          {
+            "text": "For end-to-end QA, a BERT-based reader scores each of the top k passages for selection. It also scores answer spans inside each passage. The best span from the highest-scoring passage is the final answer. During reader training, one positive and 23 negative passages are sampled from the top 100 retrieved passages.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "6 Experiments: Question Answering",
+                "page": 7,
+                "quote": "system in which we can plug different retriever systems directly. Besides the retriever, our QA system consists of a neural reader that outputs the answer to the question. Given the top k retrieved passages (up to 100 in our experiments), the reader assigns a passage…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "6 Experiments: Question Answering",
+                "page": 7,
+                "quote": "score is chosen as the final answer. The passage selection model serves as a reranker through crossattention between the question and the passage. Although cross-attention is not feasible for retrieving relevant passages in a large corpus due to its nondecomposable nature, it…"
+              },
+              {
+                "paraId": "p7-11",
+                "section": "6 Experiments: Question Answering",
+                "page": 7,
+                "quote": "During training, we sample one positive and ̃ m − 1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question. ̃ m is a hyper-parameter and we use ̃ m = 24 in all the experiments. The training objective is to maximize the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 defines similarity as sim(q, p) = EQ(q) transposed times EP(p). In words, encode the question and the passage into vectors, then take their dot product. A larger number means the passage is judged more relevant to the question.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "At run-time, DPR applies a different encoder E Q ( · ) that maps the input question to a d -dimensional vector, and retrieves k passages of which vectors are the closest to the question vector. We define the similarity between the question and the passage using the dot…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 is the loss for one training instance, made of a question, one positive passage and n negatives. It is the negative log of e to the power sim(q, positive) divided by the sum of that same term plus e to the power sim(q, negative) over all negatives. In words, it is a softmax over the candidates, and it asks the model to give the positive passage as large a share of the probability as possible. The loss is low when the positive scores much higher than the negatives.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "Training the encoders so that the dot-product similarity (Eq. ( 1 ) ) becomes a good ranking function for retrieval is essentially a metric learning problem ( Kulis , 2013 ). The goal is to create a vector space such that relevant pairs of questions and passages will have…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "i =1 be the training data that consists of m instances. Each instance contains one question q i and one relevant (positive) passage p +"
+              }
+            ]
+          },
+          {
+            "text": "The matrix S = Q times P transposed holds every question-passage score in a batch at once. Row i is question i scored against all B passages, and only the diagonal entry is the true match.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3 Dense Passage Retriever (DPR)",
+                "page": 3,
+                "quote": "in a batch of size B . S = QP T is a ( B × B ) matrix of similarity scores, where each row of which corresponds to a question, paired with B passages. In this way, we reuse computation and effectively train on B 2 ( q i , p j ) question/passage pairs in each batch. Any ( q i…"
+              }
+            ]
+          },
+          {
+            "text": "Equations 3 to 5 belong to the reader. Equations 3 and 4 use softmax over the tokens of a passage to give the probability that each token starts or ends the answer. Equation 5 uses softmax over the k passages, applied to their [CLS] vectors, to give the probability that each passage is the one selected. A span score multiplies the start probability and the end probability. In the BM25+DPR variant, the ranking score is BM25(q, p) plus lambda times sim(q, p), with lambda = 1.1.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "6 Experiments: Question Answering",
+                "page": 7,
+                "quote": "Specifically, let P i ∈ R L × h ( 1 ≤ i ≤ k ) be a BERT (base, uncased in our experiments) representation for the i -th passage, where L is the maximum length of the passage and h the hidden dimension. The probabilities of a token being the starting/ending positions of an…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "6 Experiments: Question Answering",
+                "page": 7,
+                "quote": "k ] ∈ R h × k and w start , w end , w selected ∈ R h are learnable vectors. We compute a span score of the s -th to t -th words"
+              },
+              {
+                "paraId": "p7-10",
+                "section": "6 Experiments: Question Answering",
+                "page": 7,
+                "quote": "from the i -th passage as P start ,i ( s ) × P end ,i ( t ) , and a passage selection score of the i -th passage as P selected ( i ) ."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "While it is good to have the flexibility to adapt the retriever to each dataset, it would also be desirable to obtain a single retriever that works well across the board. To this end, we train a multi - dataset encoder by combining training data from all datasets excluding…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors use five QA datasets: Natural Questions (NQ), TriviaQA, WebQuestions (WQ), CuratedTREC (TREC) and SQuAD v1.1. They note that SQuAD is not ideal for open-domain QA because many questions lack context without the provided paragraph. It is included for fair comparison with earlier work.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "ing/dev/testing splitting method as in previous work ( Lee et al. , 2019 ). Below we briefly describe each dataset and refer readers to their paper for the details of data preparation. Natural Questions (NQ) ( Kwiatkowski et al. , 2019 ) was designed for end-to-end question…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "of questions selected using Google Suggest API, where the answers are entities in Freebase. CuratedTREC (TREC) ( Baudi ˇ s and ˇ Sediv ` y , 2015 ) sources questions from TREC QA tracks"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "as well as various Web sources and is intended for open-domain QA from unstructured corpora. SQuAD v1.1 ( Rajpurkar et al. , 2016 ) is a popular benchmark dataset for reading comprehension. Annotators were presented with a Wikipedia paragraph, and asked to write questions…"
+              }
+            ]
+          },
+          {
+            "text": "For retrieval, DPR beats BM25 on every dataset except SQuAD. The gap is largest when k is small. On NQ, top-20 accuracy is 78.4% for DPR against 59.1% for BM25. The introduction also reports 65.2% against 42.9% at top-5. Training one Multi retriever on all datasets except SQuAD helps the smallest dataset, TREC, a lot. NQ and WQ improve modestly, and TriviaQA degrades slightly. The authors suggest SQuAD is harder for DPR for two reasons: high lexical overlap between questions and passages, and a very biased set of only 500+ Wikipedia articles.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "Table 2 compares different passage retrieval systems on five QA datasets, using the topk accuracy ( k ∈{ 20 , 100 } ). With the exception of SQuAD, DPR performs consistently better than BM25 on all datasets. The gap is especially large when k is small (e.g., 78.4% vs. 59.1%…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "tiple datasets, TREC, the smallest dataset of the five, benefits greatly from more training examples. In contrast, Natural Questions and WebQuestions improve modestly and TriviaQA degrades slightly. Results can be improved further in some cases by combining DPR with BM25 in…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "We conjecture that the lower performance on SQuAD is due to two reasons. First, the annotators wrote questions after seeing the passage. As a result, there is a high lexical overlap between passages and questions, which gives BM25 a clear advantage. Second, the data was…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining? By leveraging the now standard BERT pretrained model ( Devlin et al. , 2019 ) and a dual-encoder…"
+              }
+            ]
+          },
+          {
+            "text": "A sample-efficiency test on the NQ dev set shows that DPR trained on only 1,000 examples already beats BM25, and more data from 1k to 59k keeps improving it. In Table 3, standard training with 7 negatives gives similar results whatever the negative type once k is 20 or more. In-batch training with 7 gold negatives raises top-20 to 69.1, and accuracy rises as batch size grows, reaching 73.0 with 127 negatives. Adding one BM25 negative helps a lot, giving 65.8 top-5, 78.0 top-20 and 84.9 top-100 at the largest setting. Adding two does not help further.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "Sample efficiency We explore how many training examples are needed to achieve good passage retrieval performance. Figure 1 illustrates the topk retrieval accuracy with respect to different numbers of training examples, measured on the development set of Natural Questions. As…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "In-batch negative training We test different training schemes on the development set of Natural Questions and summarize the results in Table 3 . The top block is the standard 1-of- N training setting, where each question in the batch is paired with a positive passage and its…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "The middle bock is the in-batch negative training (Section 3.2 ) setting. We find that using a similar configuration (7 gold negative passages), in-batch negative training improves the results substantially. The key difference between the two is whether the gold negative…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "Finally, we explore in-batch negative training with additional “hard” negative passages that have high BM25 scores given the question, but do not contain the answer string (the bottom block). These additional passages are used as negative passages for all questions in the…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Type #N IB Top-5 Top-20 Top-100 | Random 7 47.0 64.3 77.8 BM25 7 50.0 63.3 74.8 Gold 7 42.6 63.1 78.3 | Gold 7 51.1 69.1 80.8 Gold 31 52.1 70.8 82.1 Gold 127 55.8 73.0 83.1 | G.+BM25 (1) 31+32 65.0 77.3 84.4 G.+BM25 (2) 31+64 64.5 76.4 84.0 G.+BM25 (1) 127+128 65.8 78.0 84.9"
+              }
+            ]
+          },
+          {
+            "text": "Other checks: using distantly supervised positives instead of gold passages costs about 1 point. L2 distance performs comparably to dot product, and both beat cosine. Triplet loss does not change results much. Trained only on NQ, DPR still reaches 69.9 on WebQuestions and 86.3 on TREC in top-20 accuracy, against BM25's 55.0 and 70.9.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "Our experiments on Natural Questions show that switching to distantly-supervised passages (using the highest-ranked BM25 passage that contains the answer), has only a small impact: 1 point lower topk accuracy for retrieval. Appendix A contains more details."
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "Similarity and loss Besides dot product, cosine and Euclidean L2 distance are also commonly used as decomposable similarity functions. We test these alternatives and find that L2 performs comparable to dot product, and both of them are superior to cosine. Similarly, in…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "Cross-dataset generalization One interesting question regarding DPR’s discriminative training is how much performance degradation it may suffer from a non-iid setting. In other words, can it still generalize well when directly applied to a different dataset without additional…"
+              }
+            ]
+          },
+          {
+            "text": "On speed, DPR with a FAISS in-memory index processes 995.0 questions per second, returning the top 100 passages. BM25 in Lucene handles 23.7 questions per second per CPU thread.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 7,
+                "quote": "The main reason that we require a retrieval component for open-domain QA is to reduce the number of candidate passages that the reader needs to consider, which is crucial for answering user’s questions in real-time. We profiled the passage retrieval speed on a server with…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 7,
+                "quote": "FAISS in-memory index for real-valued vectors 10 , DPR can be made incredibly efficient, processing 995.0 questions per second, returning top 100 passages per question. In contrast, BM25/Lucene (implemented in Java, using file index) processes 23.7 questions per second per…"
+              }
+            ]
+          },
+          {
+            "text": "For end-to-end QA, DPR gets 41.5 exact match on NQ against 32.6 for BM25, and 56.8 on TriviaQA. With multi-dataset training it reaches 42.4 on WQ and 49.4 on TREC. The paper says DPR outperforms previous state of the art on four of five datasets, by 1% to 12% absolute. It also beats ORQA and REALM on NQ and TriviaQA. A joint retriever-reader training ablation on NQ gets 39.8 EM.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "6 Experiments: Question Answering",
+                "page": 8,
+                "quote": "see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25. For large datasets like NQ and TriviaQA, models trained…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6 Experiments: Question Answering",
+                "page": 8,
+                "quote": "trained, following Lee et al. ( 2019 ). This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Training Model NQ TriviaQA WQ TREC SQuAD | Single | BM25 32.6 52.4 29.9 24.9 38.1 DPR 41.5 56.8 34.6 25.9 29.8 BM25+DPR 39.0 57.0 35.2 28.0 36.7 | Multi DPR 41.5 56.8 42.4 49.4 24.1 BM25+DPR 38.8 57.9 41.1 50.6 35.8"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 Experiments: Question Answering",
+                "page": 8,
+                "quote": "Single BM25+BERT ( Lee et al. , 2019 ) 26.5 47.1 17.7 21.3 33.2 Single ORQA ( Lee et al. , 2019 ) 33.3 45.0 36.4 30.1 20.2 Single HardEM ( Min et al. , 2019a ) 28.1 50.9 - - - Single GraphRetriever ( Min et al. , 2019b ) 34.5 56.0 36.4 - - Single PathRetriever ( Asai et al. ,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "DPR does not win everywhere. On SQuAD, BM25 beats it in both retrieval and end-to-end results. Multi-dataset training slightly hurts TriviaQA retrieval. When applied to new datasets without fine-tuning, DPR loses 3-5 points in top-20 accuracy compared with the best fine-tuned model.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "Table 2 compares different passage retrieval systems on five QA datasets, using the topk accuracy ( k ∈{ 20 , 100 } ). With the exception of SQuAD, DPR performs consistently better than BM25 on all datasets. The gap is especially large when k is small (e.g., 78.4% vs. 59.1%…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "tiple datasets, TREC, the smallest dataset of the five, benefits greatly from more training examples. In contrast, Natural Questions and WebQuestions improve modestly and TriviaQA degrades slightly. Results can be improved further in some cases by combining DPR with BM25 in…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 5,
+                "quote": "We conjecture that the lower performance on SQuAD is due to two reasons. First, the annotators wrote questions after seeing the passage. As a result, there is a high lexical overlap between passages and questions, which gives BM25 a clear advantage. Second, the data was…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 6,
+                "quote": "Cross-dataset generalization One interesting question regarding DPR’s discriminative training is how much performance degradation it may suffer from a non-iid setting. In other words, can it still generalize well when directly applied to a different dataset without additional…"
+              }
+            ]
+          },
+          {
+            "text": "Building the index is costly. Computing embeddings for 21 million passages takes roughly 8.8 hours on 8 GPUs, and building the FAISS index takes 8.5 hours on a single server. Building a Lucene inverted index takes only about 30 minutes. The related work section also notes that dense representations alone are typically inferior to sparse ones in general.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "5 Experiments: Passage Retrieval",
+                "page": 7,
+                "quote": "On the other hand, the time required for building an index for dense vectors is much longer. Computing dense embeddings on 21-million passages is resource intensive, but can be easily parallelized, taking roughly 8.8 hours on 8 GPUs. However, building the FAISS index on…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "7 Related Work",
+                "page": 9,
+                "quote": "The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis ( Deerwester et al. , 1990 ). Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently ( Yih et al. , 2011 ; Huang…"
+              }
+            ]
+          },
+          {
+            "text": "The comparison with ORQA is not fully clean. The authors say it is unclear how much more time their reader takes, because DPR's reader looks at more passages. They note that using k = 10 on NQ gives 40.8 EM against 41.5 at the best setting. Also, training needs question-passage or question-answer pairs, and some questions are discarded when no matching positive is found.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "6 Experiments: Question Answering",
+                "page": 8,
+                "quote": "One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference. While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one…"
+              },
+              {
+                "paraId": "p4-12",
+                "section": "4 Experimental Setup",
+                "page": 4,
+                "quote": "Selection of positive passages Because only pairs of questions and answers are provided in TREC, WebQuestions and TriviaQA 6 , we use the highest-ranked passage from BM25 that contains the answer as the positive passage. If none of the top 100 retrieved passages has the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper reports that DPR was already being used as a module in very recent work. Xiong et al. used the retrieval model from the previous training iteration to find new hard negatives, starting from the trained DPR model, and showed retrieval can improve further. Other work combined DPR with generation models such as BART and T5, achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "7 Related Work",
+                "page": 9,
+                "quote": "DPR has also been used as an important module in very recent work. For instance, extending the idea of leveraging hard negatives, Xiong et al. ( 2020a ) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of…"
+              }
+            ]
+          },
+          {
+            "text": "The related work also mentions other directions. REALM extends ORQA by tuning the passage encoder asynchronously and re-indexing passages during training. Xiong et al. improved the pretraining objective. A concurrent work by Khattab and Zaharia uses a late-interaction operator over BERT encoders instead of a dual encoder. The authors conclude that more complex frameworks or similarity functions do not necessarily add value.",
+            "sources": [
+              {
+                "paraId": "p9-4",
+                "section": "7 Related Work",
+                "page": 9,
+                "quote": "Dense retrieval for open-domain QA has been explored by Das et al. ( 2019 ), who propose to retrieve relevant passages iteratively using reformulated question vectors. As an alternative approach that skips passage retrieval, Seo et al. ( 2019 ) propose to encode candidate…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "7 Related Work",
+                "page": 9,
+                "quote": "The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis ( Deerwester et al. , 1990 ). Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently ( Yih et al. , 2011 ; Huang…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "8 Conclusion",
+                "page": 9,
+                "quote": "In this work, we demonstrated that dense retrieval can outperform and potentially replace the traditional sparse retrieval component in open-domain question answering. While a simple dual-encoder approach can be made to work surprisingly well, we showed that there are some…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Wikipedia articles] --> B[Split into 100 word passages]\nB --> C[Passage encoder EP BERT]\nC --> D[FAISS index of passage vectors]\nQ[Question] --> E[Question encoder EQ BERT]\nE --> F[Dot product search]\nD --> F\nF --> G[Top k passages]\nG --> H[Reader BERT]\nH --> I[Answer span]\nT[Question passage pairs with in batch negatives and one BM25 negative] --> L[Negative log likelihood loss]\nL --> C\nL --> E",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "TF-IDF and BM25",
+        "explainer": "These are keyword-based ranking methods. They score a document by how often question words appear in it, weighted by how rare those words are. They are fast but cannot match synonyms."
+      },
+      {
+        "name": "Embeddings and dot product",
+        "explainer": "An embedding turns text into a list of numbers. Texts with similar meaning get vectors that point in similar directions, and the dot product of two vectors gives a similarity score."
+      },
+      {
+        "name": "Softmax and negative log likelihood",
+        "explainer": "Softmax turns raw scores into probabilities that add up to 1. Negative log likelihood is a loss that is small when the correct item gets a high probability."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "information-retrieval",
+      "question-answering",
+      "dense-retrieval",
+      "bert"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small question-answering search tool over a few thousand Wikipedia passages. Use two pretrained BERT encoders, index the passage vectors with FAISS, and compare its top-5 accuracy against a BM25 baseline on a small QA set."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
