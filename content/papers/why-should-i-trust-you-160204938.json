@@ -14,31 +14,634 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1602.04938",
   "pageUrl": "https://arxiv.org/abs/1602.04938",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Despite widespread adoption, machine learning models remain mostly black boxes. Understanding the reasons behind predictions is, however, quite important in assessing trust, which is fundamental if one plans to take action based on a prediction, or when choosing whether to deploy a new model. Such understanding also provides insights into the model, which can be used to transform an untrustworthy model or prediction into a trustworthy one. In this work, we propose LIME, a novel explanation technique that explains the predictions of any classifier in an interpretable and faithful manner, by learning an interpretable model locally around the prediction. We also propose a method to explain models by presenting representative individual predictions and their explanations in a non-redundant way, framing the task as a submodular optimization problem. We demonstrate the flexibility of these methods by explaining different models for text (e.g. random forests) and image classification (e.g. neural networks). We show the utility of explanations via novel experiments, both simulated and with human subjects, on various scenarios that require trust: deciding if one should trust a prediction, choosing between models, improving an untrustworthy classifier, and identifying why a classifier should not be trusted.",
   "content": {
-    "kind": "abstract",
-    "hook": "Ask any model why it made a decision",
-    "whyItMatters": "LIME explains individual predictions of any classifier in human terms.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning",
-      "ai"
+    "kind": "story",
+    "hook": "Why did the model say that? LIME opens up any black-box classifier",
+    "whyItMatters": "People only act on predictions they trust, and accuracy alone can hide models that rely on the wrong reasons.",
+    "heroStat": {
+      "value": "> 90%",
+      "label": "recall of truly important features by LIME on both interpretable classifiers, on both datasets"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Models are often black boxes, and held-out accuracy can mislead. An SVM with 94% held-out accuracy on 20 newsgroups predicted using words like Posting, Host and Re, which have no link to Christianity or Atheism.",
+        "visual": {
+          "kind": "stat",
+          "value": "94%",
+          "label": "held-out accuracy of an SVM that still decided for arbitrary reasons"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "LIME explains one prediction by fitting a simple, sparse linear model near that instance, treating the original model as a black box. SP-LIME then picks a few diverse explanations to show overall behaviour.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Treat the classifier as a black box",
+            "Explain one instance with a small linear model",
+            "Keep it faithful only locally",
+            "Pick a few representative explanations for the whole model"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Perturb the interpretable version of the instance, get the black box's predictions, weight samples by closeness, then select K features with Lasso and fit least squares. SP-LIME greedily picks B instances covering important features.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Instance x and interpretable x prime] --> B[Sample perturbed z prime]\nB --> C[Get black box prediction f of z]\nC --> D[Weight by closeness pi x]\nD --> E[K-Lasso picks K features]\nE --> F[Linear explanation]\nF --> G[SP picks B instances]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On a sparse logistic regression classifier (books dataset), LIME recovered the most truly important features. Across experiments it stayed above 90% recall, and human subjects used explanations to pick the better classifier.",
+        "visual": {
+          "kind": "bars",
+          "unit": "recall % (higher is better)",
+          "data": [
+            {
+              "label": "random",
+              "value": 17.4,
+              "highlight": false
+            },
+            {
+              "label": "greedy",
+              "value": 64.3,
+              "highlight": false
+            },
+            {
+              "label": "parzen",
+              "value": 72.8,
+              "highlight": false
+            },
+            {
+              "label": "LIME",
+              "value": 92.1,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims explanations help users judge predictions, choose between models, improve classifiers and see why not to trust one. It plans to explore speech, video, medical domains and recommendation systems.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Decide whether to trust a prediction",
+            "Choose between competing models",
+            "Improve an untrustworthy classifier",
+            "Planned: speech, video, medical, recommenders"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Machine learning models are mostly black boxes, yet people must trust them before acting on them. The paper separates two kinds of trust. The first is trusting a single prediction: is a user confident enough to act on it? The second is trusting a model: will it behave reasonably once deployed? In settings such as medical diagnosis, predictions cannot be acted on blind faith, because the consequences may be catastrophic.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Despite widespread adoption, machine learning models remain mostly black boxes. Understanding the reasons behind predictions is, however, quite important in assessing trust , which is fundamental if one plans to take action based on a prediction, or when choosing whether to…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "1. INTRODUCTION Machine learning is at the core of many recent advances in science and technology. Unfortunately, the important role of humans is an oft-overlooked aspect in the field. Whether humans are directly using machine learning classifiers as tools, or are deploying…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Determining trust in individual predictions is an important problem when the model is used for decision making. When using machine learning for medical diagnosis [ 6 ] or terrorism detection, for example, predictions cannot be acted upon on blind faith, as the consequences…"
+              }
+            ]
+          },
+          {
+            "text": "The usual way to judge a model is accuracy on a held-out validation set. The authors argue this is not enough. Real-world data is often significantly different, the metric may not reflect the product's goal, and practitioners often overestimate the accuracy of their models. Two examples of what can go wrong are data leakage, where signal sneaks into training data that will not exist at deployment (for instance a patient ID strongly correlated with the target class), and dataset shift, where training data differs from test data. Both are hard to see from raw data and predictions, but easy to spot if an explanation lists the patient ID as a reason.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Apart from trusting individual predictions, there is also a need to evaluate the model as a whole before deploying it “in the wild”. To make this decision, users need to be confident that the model will perform well on real-world data, according to the metrics of interest.…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Every machine learning application also requires a certain measure of overall trust in the model. Development and evaluation of a classification model often consists of collecting annotated data, of which a held-out subset is used for automated evaluation. Although this is a…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "There are several ways a model or its evaluation can go wrong. Data leakage, for example, defined as the unintentional leakage of signal into the training (and validation) data that would not appear when deployed [ 14 ], potentially increases accuracy. A challenging example…"
+              }
+            ]
+          },
+          {
+            "text": "The paper lists what a good explainer needs. Explanations must be interpretable, meaning understandable to the target user; hundreds of contributing features would not be. They must be locally faithful, meaning they match how the model behaves near the instance being predicted, even if not globally. They should be model-agnostic, treating the model as a black box so any classifier can be explained. Finally, a global view is needed, so a few representative explanations should be shown to the user.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "An essential criterion for explanations is that they must be interpretable , i.e., provide qualitative understanding between the input variables and the response. We note that interpretability must take into account the user’s limitations. Thus, a linear model [ 24 ], a…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "hundreds or thousands of features significantly contribute to a prediction, it is not reasonable to expect any user to comprehend why the prediction was made, even if individual weights can be inspected. This requirement further implies that explanations should be easy to…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Another essential criterion is local fidelity . Although it is often impossible for an explanation to be completely faithful unless it is the complete description of the model itself, for an explanation to be meaningful it must at least be locally faithful , i.e. it must…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "While there are models that are inherently interpretable [ 6 , 17 , 26 , 27 ], an explainer should be able to explain any model, and thus be model-agnostic (i.e. treat the original model as a black box). Apart from the fact that many state-ofthe-art classifiers are not…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "In addition to explaining predictions, providing a global perspective is important to ascertain trust in the model. As mentioned before, accuracy may often not be a suitable metric to evaluate the model, and thus we want to explain the model . Building upon the explanations…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "LIME (Local Interpretable Model-agnostic Explanations) first chooses an interpretable representation that humans can read, even if the model uses other features. For text it is a binary vector saying whether each word is present or absent, although the classifier may use word embeddings. For images it is a binary vector marking whether each super-pixel (a contiguous patch of similar pixels) is present or not. The original instance is x in R^d and its interpretable version is x' in {0,1}^d'.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3. LOCAL INTERPRETABLE MODEL-AGNOSTIC EXPLANATIONS We now present Local Interpretable Model-agnostic Explanations ( LIME ). The overall goal of LIME is to identify an interpretable model over the interpretable representation that is locally faithful to the classifier."
+              },
+              {
+                "paraId": "p3-6",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3.1 Interpretable Data Representations Before we present the explanation system, it is important to distinguish between features and interpretable data representations. As mentioned before, interpretable explanations need to use a representation that is understandable to…"
+              }
+            ]
+          },
+          {
+            "text": "An explanation is a simple model g from a family G, such as linear models or decision trees. A complexity measure Omega(g) captures how hard g is to read, for example tree depth or the number of non-zero weights. The black box is f, a proximity measure pi_x defines which samples are near x, and a loss L measures how unfaithful g is to f in that neighbourhood. LIME looks for the g with low loss while keeping complexity low.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3.2 Fidelity-Interpretability Trade-off Formally, we define an explanation as a model g ∈ G , where G is a class of potentially interpretable models, such as linear models, decision trees, or falling rule lists [ 27 ], i.e. a model g ∈ G can be readily presented to the user…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Let the model being explained be denoted f : R d → R . In classification, f ( x ) is the probability (or a binary indicator) that x belongs to a certain class 1 . We further use π x ( z ) as a proximity measure between an instance z to x , so as to define locality around x .…"
+              }
+            ]
+          },
+          {
+            "text": "To find g without assuming anything about f, LIME samples around x'. It randomly switches off some of the non-zero components to make perturbed samples z', maps each back to the original representation z, and asks the black box for f(z), which becomes the label. Samples are weighted by closeness to x, which makes the method fairly robust to sampling noise. The paper uses sparse linear models. To limit the explanation to K words or super-pixels, it first selects K features with Lasso (using the regularization path) and then learns weights by least squares, a step called K-LASSO. Cost depends on computing f and the number of samples N, not on dataset size.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "This formulation can be used with different explanation families G , fidelity functions L , and complexity measures Ω. Here we focus on sparse linear models as explanations, and on performing the search using perturbations."
+              },
+              {
+                "paraId": "p3-10",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3.3 Sampling for Local Exploration We want to minimize the locality-aware loss L ( f, g, π x ) without making any assumptions about f , since we want the explainer to be model-agnostic . Thus, in order to learn the local behavior of f as the interpretable inputs vary, we…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3.4 Sparse Linear Explanations For the rest of this paper, we let G be the class of linear models, such that g ( z ′ ) = w g · z ′ . We use the locally weighted square loss as L , as defined in Eq. (2) , where we let π x ( z ) = exp ( − D ( x, z ) 2 /σ 2 ) be an exponential…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "For text classification, we ensure that the explanation is interpretable by letting the interpretable representation be a bag of words, and by setting a limit K on the number of words, i.e. Ω( g ) = ∞ 1 [ ∥ w g ∥ 0 > K ]. Potentially, K can be adapted to be as big as the user…"
+              }
+            ]
+          },
+          {
+            "text": "For the global view, SP-LIME (submodular pick) assumes a budget B, the number of explanations a person will look at. It builds an n by d' matrix W of local importances from the explanations. Each component gets a global importance, higher for features that explain many instances. It then picks B instances that cover the most important features without repeating the same ones, using a greedy algorithm.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "Even though explanations of multiple instances can be insightful, these instances need to be selected judiciously, since users may not have the time to examine a large number of explanations. We represent the time/patience that humans have by a budget B that denotes the…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "The pick step is not dependent on the existence of explanations - one of the main purpose of tools like Modeltracker [ 1 ] and others [ 11 ] is to assist users in selecting instances themselves, and examining the raw data and predictions. However, since looking at raw data is…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "Given the explanations for a set of instances X ( | X | = n ), we construct an n × d ′ explanation matrix W that represents the local importance of the interpretable components for each instance. When using linear models as explanations, for an instance x i and explanation g…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "While we want to pick instances that cover the important components, the set of explanations must not be redundant in the components they show the users, i.e. avoid selecting instances with similar explanations. In Figure 5, after the second row is picked, the third row adds…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "The problem in Eq. (4) is maximizing a weighted coverage function, and is NP-hard [ 10 ]. Let c ( V ∪{ i } , W , I ) − c ( V, W , I ) be the marginal coverage gain of adding an instance i to a set V . Due to submodularity, a greedy algorithm that iteratively adds the instance…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 says the explanation is the model g, chosen from the allowed family, that minimizes unfaithfulness to the black box near x plus a penalty for complexity. In short: be accurate nearby, but stay simple enough for a human.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Let the model being explained be denoted f : R d → R . In classification, f ( x ) is the probability (or a binary indicator) that x belongs to a certain class 1 . We further use π x ( z ) as a proximity measure between an instance z to x , so as to define locality around x .…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "This formulation can be used with different explanation families G , fidelity functions L , and complexity measures Ω. Here we focus on sparse linear models as explanations, and on performing the search using perturbations."
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 defines the loss as a weighted sum of squared differences between the black box's output f(z) and the explanation's output g(z'), over all perturbed samples. The weight is pi_x(z) = exp(-D(x,z)^2 / sigma^2), where D is a distance (cosine distance for text, L2 distance for images) and sigma sets the width. Samples near x count a lot; far-away samples count little. The complexity term is infinite when more than K weights are non-zero, otherwise zero, which simply enforces at most K features.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "3.4 Sparse Linear Explanations For the rest of this paper, we let G be the class of linear models, such that g ( z ′ ) = w g · z ′ . We use the locally weighted square loss as L , as defined in Eq. (2) , where we let π x ( z ) = exp ( − D ( x, z ) 2 /σ 2 ) be an exponential…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "For text classification, we ensure that the explanation is interpretable by letting the interpretable representation be a bag of words, and by setting a limit K on the number of words, i.e. Ω( g ) = ∞ 1 [ ∥ w g ∥ 0 > K ]. Potentially, K can be adapted to be as big as the user…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 3 defines coverage of a set V of instances: add up the importance of every feature that appears (has non-zero weight) in at least one explanation in V. A feature seen twice counts once, so redundancy earns nothing. Equation 4 asks for the set V with at most B instances that has the highest coverage. This is NP-hard, but because coverage is submodular, greedily adding the instance with the highest marginal gain gives a 1 - 1/e constant-factor guarantee against the optimum.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "While we want to pick instances that cover the important components, the set of explanations must not be redundant in the components they show the users, i.e. avoid selecting instances with similar explanations. In Figure 5, after the second row is picked, the third row adds…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "The pick problem, defined in Eq. (4) , consists of finding the set V, | V | ≤ B that achieves highest coverage."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "The problem in Eq. (4) is maximizing a weighted coverage function, and is NP-hard [ 10 ]. Let c ( V ∪{ i } , W , I ) − c ( V, W , I ) be the marginal coverage gain of adding an instance i to a set V . Due to submodularity, a greedy algorithm that iteratively adds the instance…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The first example uses an SVM with RBF kernel on a Christianity versus Atheism subset of 20 newsgroups. It reaches 94% held-out accuracy, but the explanation shows words like Posting, Host and Re driving predictions. Posting appears in 22% of training examples, 99% of them in Atheism. For images, Google's Inception network was explained with K = 10; its top three classes were Electric Guitar (p = 0.32), Acoustic guitar (p = 0.24) and Labrador (p = 0.21), and the explanation for the electric guitar prediction pointed to the fretboard. Explaining a random forest with 1000 trees at N = 5000 took under 3 seconds on a laptop, while each Inception prediction took around 10 minutes.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "For text classification, we ensure that the explanation is interpretable by letting the interpretable representation be a bag of words, and by setting a limit K on the number of words, i.e. Ω( g ) = ∞ 1 [ ∥ w g ∥ 0 > K ]. Potentially, K can be adapted to be as big as the user…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "3.5 Example 1: Text classification with SVMs In Figure 2 (right side), we explain the predictions of a support vector machine with RBF kernel trained on unigrams to differentiate “Christianity” from “Atheism” (on a subset of the 20 newsgroup dataset). Although this classifier…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "either Christianity or Atheism). The word “Posting” appears in 22% of examples in the training set, 99% of them in the class “Atheism”. Even if headers are removed, proper names of prolific posters in the original newsgroups are selected by the classifier, which would also…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "3.6 Example 2: Deep networks for images When using sparse linear explanations for image classifiers, one may wish to just highlight the super-pixels with positive weight towards a specific class, as they give intuition as to why the model would think that class may be…"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "nations for the top 3 predicted classes (with the rest of the image grayed out), having set K = 10. What the neural network picks up on for each of the classes is quite natural to humans - Figure 4b in particular provides insight as to why acoustic guitar was predicted to be…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "4. SUBMODULAR PICK FOR EXPLAINING MODELS Although an explanation of a single prediction provides some understanding into the reliability of the classifier to the user, it is not sufficient to evaluate and assess trust in the model as a whole. We propose to give a global…"
+              }
+            ]
+          },
+          {
+            "text": "Simulated experiments used two sentiment datasets (books and DVDs, 2000 instances each, split 1600 train and 400 test) with decision trees, logistic regression, nearest neighbors, SVM and a random forest on word2vec. LIME was compared with parzen, a greedy method and random selection, with K = 10. For faithfulness, on sparse logistic regression and decision trees limited to 10 features, LIME gave more than 90% recall of the truly important features on both datasets. For trust in individual predictions, with 25% of features marked untrustworthy, LIME's average F1 ranged from 91.8 to 96.7 across the eight settings, against 45.0 to 58.1 for greedy and 14.2 to 14.8 for random.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "5.1 Experiment Setup We use two sentiment analysis datasets ( books and DVDs , 2000 instances each) where the task is to classify product reviews as positive or negative [ 4 ]. We train decision trees ( DT ), logistic regression with L2 regularization ( LR ), nearest…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "To explain individual predictions, we compare our proposed approach ( LIME ), with parzen [ 2 ], a method that approximates the black box classifier globally with Parzen windows, and explains individual predictions by taking the gradient of the prediction probability…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "and decision trees). In particular, we train both classifiers such that the maximum number of features they use for any instance is 10, and thus we know the gold set of features that the are considered important by these models. For each prediction on the test set, we…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "5.3 Should I trust this prediction? In order to simulate trust in individual predictions, we first randomly select 25% of the features to be “untrustworthy”, and assume that the users can identify and would not want to trust these features (such as the headers in 20…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "Random 14.6 14.8 14.7 14.7 14.2 14.3 14.5 14.4 Parzen 84.0 87.6 94.3 92.3 87.0 81.7 94.2 87.3 Greedy 53.7 47.4 45.0 53.3 52.4 58.1 46.6 55.1 LIME 96.6 94.5 96.2 96.7 96.6 91.8 96.1 95.6"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "predictions for each explanation method, averaged over 100 runs, in Table 1. The results indicate that LIME dominates others (all results are significant at p = 0.01) on both datasets, and for all of the black box models. The other methods either achieve a lower recall (i.e.…"
+              }
+            ]
+          },
+          {
+            "text": "For model selection, ten artificial noisy features were added, and pairs of random forests were built with validation accuracy within 0.1% but test accuracy at least 5% apart. Averaged over 800 runs, LIME beat greedy whatever the pick method, and SP-LIME was best, especially when only a few instances were shown.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "5.4 Can I trust this model? In the final simulated user experiment, we evaluate whether the explanations can be used for model selection, simulating the case where a human has to decide between two competing models with similar accuracy on validation data. For this purpose,…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "The goal of this experiment is to evaluate whether a user can identify the better classifier based on the explanations of B instances from the validation set. The simulated human marks the set of artificial features that appear in the B explanations as untrustworthy,…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "We present the accuracy of picking the correct classifier as B varies, averaged over 800 runs, in Figure 8. We omit SP-parzen and RP-parzen from the figure since they did not produce useful explanations, performing only slightly better than random. LIME is consistently better…"
+              }
+            ]
+          },
+          {
+            "text": "With human subjects on Amazon Mechanical Turk, users compared an SVM trained on the original 20 newsgroups data with one trained on a cleaned version. On a new religion dataset of 819 webpages per class, the original scored 57.3% and the cleaned one 69.0%, while on 20 newsgroups they scored 94.0% and 88.6%, so accuracy alone picks the wrong model. Explanations helped users choose the better one, and submodular pick greatly improved over random pick. In feature engineering, 10 subjects removed words over rounds, producing 250 classifiers; real-world accuracy improved and SP-LIME beat RP-LIME. Each round took 3.6 minutes on average, just under 11 minutes in total. In the Husky versus Wolf test with 27 subjects, trust in a deliberately bad classifier fell from 10 to 3, and those naming snow as a possible feature rose from 12 to 25.",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "6.1 Experiment setup For experiments in § 6.2 and § 6.3, we use the “Christianity” and “Atheism” documents from the 20 newsgroups dataset mentioned beforehand. This dataset is problematic since it contains features that do not generalize (e.g. very informative header…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "In order to estimate the real world performance, we create a new religion dataset for evaluation. We download Atheism and Christianity websites from the DMOZ directory and human curated lists, yielding 819 webpages in each class. High accuracy on this dataset by a classifier…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "6.2 Can users select the best classifier? In this section, we want to evaluate whether explanations can help users decide which classifier generalizes better, i.e., which classifier would the user deploy “in the wild”. Specifically, users have to decide between two…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "We recruit human subjects on Amazon Mechanical Turk – by no means machine learning experts, but instead people with basic knowledge about religion. We measure their ability to choose the better algorithm by seeing side-byside explanations with the associated raw data (as…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "The results are presented in Figure 9. Note that all of the methods are good at identifying the better classifier, demonstrating that the explanations are useful in determining which classifier to trust, while using test set accuracy would result in the selection of the wrong…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "B = 10 instances with K = 10 words in each explanation (an interface similar to Figure 2, but with a single algorithm). As a reminder, the users here are not experts in machine learning and are unfamiliar with feature engineering, thus are only identifying words based on…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "ment with 10 subjects. After they mark words for deletion, we train 10 different classifiers, one for each subject (with the corresponding words removed). The explanations for each classifier are then presented to a set of 5 users in a new round of interaction, which results…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "in Figure 10. It is clear from the figure that the crowd workers are able to improve the model by removing features they deem unimportant for the task. Further, SP-LIME outperforms RP-LIME , indicating selection of the instances to show the users is crucial for efficient…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "Each subject took an average of 3.6 minutes per round of cleaning, resulting in just under 11 minutes to produce a classifier that generalizes much better to real world data. Each path had on average 200 words removed with SP , and 157 with RP , indicating that incorporating…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "Abstract",
+                "page": 9,
+                "quote": "Trusted the bad model 10 out of 27 3 out of 27 Snow as a potential feature 12 out of 27 25 out of 27"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "Abstract",
+                "page": 9,
+                "quote": "the explanations, however, almost all of the subjects identified the correct insight, with much more certainty that it was a determining factor. Further, the trust in the classifier also dropped substantially. Although our sample size is small, this experiment demonstrates…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors note that any choice of interpretable representation and family G has drawbacks. A representation may be too weak: a model that calls sepia-toned images retro cannot be explained by the presence or absence of super-pixels. And because explanations are sparse linear models, a model that is highly non-linear even near the prediction may have no faithful explanation, though faithfulness can be estimated on the samples and shown to the user.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "Any choice of interpretable representations and G will have some inherent drawbacks. First, while the underlying model can be treated as a black-box, certain interpretable representations will not be powerful enough to explain certain behaviors. For example, a model that…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "the explanation on Z , and present this information to the user. This estimate of faithfulness can also be used for selecting an appropriate family of explanations from a set of multiple interpretable model classes, thus adapting to the given dataset and the classifier. We…"
+              }
+            ]
+          },
+          {
+            "text": "Other open points follow from the text. K is held constant in this paper. The pick step is not described for images, which the authors call a limitation. The Husky versus Wolf sample is small and the bad classifier was trained intentionally, and the trust experiments partly rely on artificially chosen untrustworthy features. Explaining each Inception prediction takes around 10 minutes, so real-time use needs optimization.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "For text classification, we ensure that the explanation is interpretable by letting the interpretable representation be a bag of words, and by setting a limit K on the number of words, i.e. Ω( g ) = ∞ 1 [ ∥ w g ∥ 0 > K ]. Potentially, K can be adapted to be as big as the user…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "i =1 W ij . For images, I must measure something that is comparable across the super-pixels in different images,"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "Abstract",
+                "page": 9,
+                "quote": "the explanations, however, almost all of the subjects identified the correct insight, with much more certainty that it was a determining factor. Further, the trust in the classifier also dropped substantially. Although our sample size is small, this experiment demonstrates…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "5.3 Should I trust this prediction? In order to simulate trust in individual predictions, we first randomly select 25% of the features to be “untrustworthy”, and assume that the users can identify and would not want to trust these features (such as the headers in 20…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "Abstract",
+                "page": 10,
+                "quote": "There are a number of avenues of future work that we would like to explore. Although we describe only sparse linear models as explanations, our framework supports the exploration of a variety of explanation families, such as decision trees; it would be interesting to see a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list directions they would like to explore. These include other explanation families such as decision trees, compared with real users, and a way to do the pick step for images. They also want to apply the approach to speech, video, medical domains and recommendation systems, and to study theoretical properties such as the appropriate number of samples. Finally, they want computational optimizations such as parallelization and GPU processing, to give accurate, real-time explanations.",
+            "sources": [
+              {
+                "paraId": "p10-2",
+                "section": "Abstract",
+                "page": 10,
+                "quote": "There are a number of avenues of future work that we would like to explore. Although we describe only sparse linear models as explanations, our framework supports the exploration of a variety of explanation families, such as decision trees; it would be interesting to see a…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Black box classifier f] --> B[Instance x]\nB --> C[Interpretable version x prime]\nC --> D[Sample perturbed z prime]\nD --> E[Recover z and get f of z]\nE --> F[Weight by proximity pi x]\nF --> G[K-Lasso selects K features]\nG --> H[Least squares weights]\nH --> I[Explanation for x]\nI --> J[Explanation matrix W for many instances]\nJ --> K[Feature importance I]\nK --> L[Greedy pick of B instances]\nL --> M[Global view for user]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Linear models and Lasso",
+        "explainer": "A linear model predicts using a weighted sum of features. Lasso adds a penalty that pushes many weights to zero, so only a few important features remain, which keeps the model easy to read."
+      },
+      {
+        "name": "Validation accuracy and overfitting",
+        "explainer": "We hold out some labelled data to test a model. If training and held-out data share the same quirks, such as headers or IDs, accuracy looks high but real-world performance can be poor."
+      },
+      {
+        "name": "Greedy algorithms",
+        "explainer": "A greedy algorithm builds a solution step by step, always taking the option that looks best now. For coverage-style problems it can come with a provable guarantee of how close it gets to the best answer."
+      }
+    ],
+    "tags": [
+      "explainable-ai",
+      "interpretability",
+      "model-agnostic",
+      "lime",
+      "trust"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a mini LIME from scratch for a text sentiment classifier. Train any model on a review dataset, perturb a review by removing words, fit a weighted Lasso on the black-box outputs, and show the top K words. Then compare it with accuracy."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
