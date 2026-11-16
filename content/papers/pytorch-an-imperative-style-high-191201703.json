@@ -32,30 +32,662 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1912.01703",
   "pageUrl": "https://arxiv.org/abs/1912.01703",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Deep learning frameworks have often focused on either usability or speed, but not both. PyTorch is a machine learning library that shows that these two goals are in fact compatible: it provides an imperative and Pythonic programming style that supports code as a model, makes debugging easy and is consistent with other popular scientific computing libraries, while remaining efficient and supporting hardware accelerators such as GPUs. In this paper, we detail the principles that drove the implementation of PyTorch and how they are reflected in its architecture. We emphasize that every aspect of PyTorch is a regular Python program under the full control of its user. We also explain how the careful and pragmatic implementation of the key components of its runtime enables them to work together to achieve compelling performance. We demonstrate the efficiency of individual subsystems, as well as the overall speed of PyTorch on several common benchmarks.",
   "content": {
-    "kind": "abstract",
-    "hook": "Why researchers fell in love with PyTorch",
-    "whyItMatters": "PyTorch's define-by-run style made deep learning feel like normal Python.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "kind": "story",
+    "hook": "PyTorch: deep learning code that is just plain Python, and still fast",
+    "whyItMatters": "It shows you can write models as ordinary, debuggable Python without giving up GPU speed.",
+    "heroStat": {
+      "value": "within 17%",
+      "label": "PyTorch's training speed versus the fastest framework, on all benchmarks"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Many frameworks build a static graph of the whole computation first. That helps speed in theory but hurts ease of use, debugging and flexibility. Earlier define-by-run tools lost performance (Chainer) or used a less expressive language (Torch, DyNet).",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Static graph: visible ahead of time, but hard to debug",
+            "Chainer: dynamic, but slower",
+            "Torch and DyNet: faster, but less expressive language"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Treat models, layers, optimizers and data loaders as ordinary Python programs that run eagerly. Print statements and standard debuggers work. Careful engineering underneath keeps performance high, trading at most 10% speed for simplicity.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Be Pythonic",
+            "Put researchers first",
+            "Provide pragmatic performance",
+            "Worse is better"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Python resolves control flow and queues operators. A C++ core runs them, including autograd without the Python lock. GPU work is asynchronous, and a custom caching allocator reuses CUDA memory instead of calling cudaMalloc repeatedly.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Python code] --> B[C++ libtorch core]\nB --> C[CUDA stream queue]\nC --> D[GPU runs kernels]\nB --> E[Caching allocator]\nE --> C\nB --> F[Autograd in C++]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On a workstation with one NVIDIA Quadro GP100 GPU, PyTorch stayed within 17% of the fastest framework on all benchmarks. ResNet-50 throughput is shown for a few frameworks.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ResNet-50 images per second, higher is better",
+          "data": [
+            {
+              "label": "Chainer",
+              "value": 219,
+              "highlight": false
+            },
+            {
+              "label": "MXNet",
+              "value": 218,
+              "highlight": false
+            },
+            {
+              "label": "PyTorch",
+              "value": 212,
+              "highlight": true
+            },
+            {
+              "label": "CNTK",
+              "value": 210,
+              "highlight": false
+            },
+            {
+              "label": "TensorFlow",
+              "value": 200,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper reports strong research adoption: 296 ICLR 2019 submissions mention PyTorch. It plans the PyTorch JIT to run programs outside Python, plus better data parallelism and a remote-procedure-call based model parallelism library.",
+        "visual": {
+          "kind": "stat",
+          "value": "296",
+          "label": "ICLR 2019 submissions mentioning PyTorch"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Many deep learning frameworks, such as Caffe, CNTK, TensorFlow and Theano, build a static dataflow graph. This is a fixed description of the whole computation that is then applied again and again to batches of data. Seeing the whole computation ahead of time can in theory improve performance and scalability. The paper says the price is ease of use, ease of debugging, and flexibility in the kinds of computation you can express.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "With the increased interest in deep learning in recent years, there has been an explosion of machine learning tools. Many popular frameworks such as Caffe [ 1 ], CNTK [ 2 ], TensorFlow [ 3 ], and Theano [ 4 ], construct a static dataflow graph that represents the computation…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier tools tried the opposite, dynamic eager execution (also called define-by-run), where operations run immediately as the Python code reaches them. But Chainer paid for this with performance, while Torch and DyNet used a less expressive, faster language, which limited their use. The PyTorch authors argue that with careful implementation, eager execution can be had largely without losing speed.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Prior work has recognized the value of dynamic eager execution for deep learning, and some recent frameworks implement this define-by-run approach, but do so either at the cost of performance (Chainer [ 5 ]) or using a less expressive, faster language (Torch [ 6 ], DyNet [ 7…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "However, with careful implementation and design choices, dynamic eager execution can be achieved largely without sacrificing performance. This paper introduces PyTorch, a Python library that performs immediate execution of dynamic tensor computations with automatic…"
+              }
+            ]
+          },
+          {
+            "text": "The paper explains that PyTorch builds on four trends. First, array languages made multidimensional arrays (tensors) first-class objects with many operators. Second, automatic differentiation removed the hard work of computing derivatives by hand. Third, scientists moved to the open-source Python ecosystem (NumPy, SciPy, Pandas), and since 2014 most deep learning frameworks have offered a Python interface. Fourth, GPUs and libraries such as cuDNN gave the computing power deep learning needs.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "First, starting in the 1960s, the development of domain specific languages such as APL [ 8 ], MATLAB [ 9 ], R [ 10 ] and Julia [ 11 ], turned multidimensional arrays (often referred to as tensors) into first-class objects supported by a comprehensive set of mathematical…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Second, the development of automatic differentiation [ 15 ] made it possible to fully automate the daunting labor of computing derivatives. This made it significantly easier to experiment with different machine learning approaches while still allowing for efficient gradient…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Third, with the advent of the free software movement, the scientific community moved away from closed proprietary software such as Matlab[ 9 ], and towards the open-source Python ecosystem with packages like NumPy [ 12 ], SciPy [ 19 ], and Pandas [ 20 ]. This fulfilled most…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Finally, the availability and commoditization of general-purpose massively parallel hardware such as GPUs provided the computing power required by deep learning methods. Specialized libraries such as cuDNN [ 22 ], along with a body of academic work (such as [ 23 ] and [ 24…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "PyTorch builds on these trends by providing an array-based programming model accelerated by GPUs and differentiable via automatic differentiation integrated in the Python ecosystem."
+              }
+            ]
+          },
+          {
+            "text": "Four design principles guide the library. Be Pythonic, so it fits with the tools data scientists already know. Put researchers first, hiding complexity behind simple APIs. Provide pragmatic performance, where trading 10% of speed for a much simpler model is acceptable but 100% is not. And worse is better, meaning a simple but slightly incomplete solution is preferred over a complete but complex one that is hard to maintain.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "3 Design principles",
+                "page": 3,
+                "quote": "PyTorch’s success stems from weaving previous ideas into a design that balances speed and ease of use. There are four main principles behind our choices:"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3 Design principles",
+                "page": 3,
+                "quote": "Be Pythonic Data scientists are familiar with the Python language, its programming model, and its tools. PyTorch should be a first-class member of that ecosystem. It follows the commonly established design goals of keeping interfaces simple and consistent, ideally with one…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 Design principles",
+                "page": 3,
+                "quote": "Put researchers first PyTorch strives to make writing models, data loaders, and optimizers as easy and productive as possible. The complexity inherent to machine learning should be handled internally by the PyTorch library and hidden behind intuitive APIs free of side-effects…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 Design principles",
+                "page": 3,
+                "quote": "Provide pragmatic performance To be useful, PyTorch needs to deliver compelling performance, although not at the expense of simplicity and ease of use. Trading 10% of speed for a significantly simpler to use model is acceptable; 100% is not. Therefore, its implementation…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 Design principles",
+                "page": 3,
+                "quote": "Worse is better [ 26 ] Given a fixed amount of engineering resources, and all else being equal, the time saved by keeping the internal implementation of PyTorch simple can be used to implement additional features, adapt to new situations, and keep up with the fast pace of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "PyTorch keeps Python's imperative programming model instead of using graph metaprogramming. Layers are Python classes whose constructors create parameters and whose forward methods process an input. Models are classes that compose layers, though nothing forces this structure. The same idea covers optimizers and data loaders. For a generative adversarial network, which needs two models and two loss functions that depend on both, the paper shows that plain Python code handles it easily where rigid APIs would struggle.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "4 Usability centric design",
+                "page": 3,
+                "quote": "In a surprisingly short amount of time, machine learning grew from recognizing individual digits [ 27 ] into autonomously playing StarCraft [ 28 ]. Consequently, the neural networks themselves evolved rapidly from simple sequences of feed forward layers into incredibly varied…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "4 Usability centric design",
+                "page": 3,
+                "quote": "This solution ensures that any new potential neural network architecture can be easily implemented with PyTorch. For instance, layers (which in modern machine learning should really be understood as stateful functions with implicit parameters) are typically expressed as…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "4 Usability centric design",
+                "page": 4,
+                "quote": "This “everything is a just a program” philosophy is not limited to just the models, and applies to optimizers and data loaders as well. This facilitates the experimentation of new training techniques. For example, to implement the very popular generative adversarial networks,…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Usability centric design",
+                "page": 4,
+                "quote": "# (1) Update Discriminator errD_real = loss(discriminator(real_sample), real_label) errD_real . backward() fake = generator(get_noise()) errD_fake = loss(discriminator(fake . detach(), fake_label) errD_fake . backward() optimD . step() # (2) Update Generator errG =…"
+              }
+            ]
+          },
+          {
+            "text": "Because programs run eagerly, print statements, standard debuggers and plotting tools such as matplotlib work as expected. There is no long compilation wait, and intermediate results can be inspected. PyTorch also exchanges data with NumPy (torch.from_numpy and the .numpy method) and the DLPack format without copying, since both sides share the same memory. These conversions take constant time regardless of array size.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "4 Usability centric design",
+                "page": 4,
+                "quote": "Since PyTorch programs execute eagerly, all the features of Python are available throughout the whole design process. Print statements, standard debuggers, and common visualization tools like matplotlib all work as expected. Users do not have to wait for lengthy compilation…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 Usability centric design",
+                "page": 4,
+                "quote": "Easy and efficient interoperability is one of the top priorities for PyTorch because it opens the possibility to leverage the rich ecosystem of Python libraries as part of user programs. Hence, PyTorch allows for bidirectional exchange of data with external libraries. For…"
+              }
+            ]
+          },
+          {
+            "text": "Key parts are extensible. A custom differentiable function is a subclass of torch.autograd.Function with forward and backward methods. A dataset is a class with __getitem__ and __len__, and the DataLoader handles shuffling, batching, parallelism and pinned CUDA memory. Users may replace any component that does not meet their needs.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Moreover, many of the critical systems are designed specifically to be extensible. For instance, the automatic differentiation system allows users to add support for custom differentiable functions. To do that users can define a new subclass of torch.autograd.Function that…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Most importantly, users are free to replace any component of PyTorch that does not meet the needs or performance requirements of their project. They are all designed to be completely interchangeable, and PyTorch takes great care not to impose any particular solution."
+              }
+            ]
+          },
+          {
+            "text": "For gradients, PyTorch uses operator overloading, which builds a record of the computation every time it runs. This suits Python, where behaviour can change at runtime and ahead-of-time source differentiation is cumbersome. It performs reverse-mode automatic differentiation. It can also differentiate through in-place changes to tensors. A versioning system tracks modifications, and complicated cases give a user error instead of silently copying, which avoids hidden performance cliffs.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Since gradient based optimization is vital to deep learning, PyTorch must be able to automatically compute gradients of models specified by our users, and those can be arbitrary Python programs. However, Python is a dynamic programming language that allows changing most…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Another interesting and uncommon feature of our system is that it can differentiate through code employing mutation on tensors, which is one of the basic building blocks of imperative programs. To ensure safety, we have implemented a versioning system for tensors, which lets…"
+              }
+            ]
+          },
+          {
+            "text": "Python's global interpreter lock lets only one thread run at a time. PyTorch handles this by writing most of the system in C++ (the libtorch library), which provides tensors, CPU and GPU operators and autograd. Derivatives are computed in a multithreaded evaluator without holding the lock. Python bindings are generated from YAML metadata files, which also enabled C++ bindings, other-language projects and running models without Python via TorchScript.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "5 Performance focused implementation",
+                "page": 5,
+                "quote": "Running deep learning algorithms efficiently from a Python interpreter is notoriously challenging: for instance, the global interpreter lock [ 33 ] effectively ensures that only one of any number of concurrent threads is running at any given time. Deep learning frameworks…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "5 Performance focused implementation",
+                "page": 5,
+                "quote": "PyTorch solved the problem differently, by carefully optimizing every aspect of its execution while simultaneously empowering its users to easily leverage additional optimization strategies."
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5 Performance focused implementation",
+                "page": 5,
+                "quote": "Despite being closely integrated in the Python ecosystem, most of PyTorch is written in C++ to achieve high performance. This core libtorch library implements the tensor data structure, the GPU and CPU operators, and basic parallel primitives. It also provides the automatic…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "are generated using YAML meta-data files. An interesting side-effect of this approach is that it allowed our community to quickly create bindings to multiple other languages resulting in projects like NimTorch [34], hasktorch [35] and others."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "This design also allowed us to create first-class C++ bindings and modeling libraries that can be used in places where Python is inconvenient, such as the game engine for Starcraft [ 36 ] or on mobile platforms. It is even possible to take the Python code describing a PyTorch…"
+              }
+            ]
+          },
+          {
+            "text": "Control flow (branches, loops) stays in Python and C++ on the host CPU, producing a linear sequence of operator calls. On GPU, operators run asynchronously: kernel calls are queued on CUDA streams so the CPU can run ahead while the GPU works. This hides Python's overhead and is mostly invisible to users. The paper says asynchronous CPU execution would not pay off, because cross-thread communication and synchronization would cost too much.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "PyTorch maintains a strict separation between its control (i.e. program branches, loops) and data flow (i.e. tensors and the operations performed on them). The resolution of the control flow is handled by Python and optimized C++ code executed on the host CPU, and result in a…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "PyTorch is designed to execute operators asynchronously on GPU by leveraging the CUDA stream mechanism [ 38 ] to queue CUDA kernel invocations to the GPUs hardware FIFO. This allows the system to overlap the execution of Python code on CPU with tensor operators on GPU.…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "PyTorch could leverage a similar mechanism to also execute operators asynchronously on the CPU. However the costs of cross-thread communication and synchronization would negate the performance benefit of such an optimization."
+              }
+            ]
+          },
+          {
+            "text": "Almost every operator allocates an output tensor, so allocation speed matters. On GPU, cudaFree may block until all queued work finishes. PyTorch therefore uses a custom allocator that builds a cache of CUDA memory incrementally and reuses it. It rounds allocations up to multiples of 512 bytes to avoid fragmentation and keeps one memory pool per CUDA stream. This works because streams run in order, so memory freed on the CPU can be reused at once on the same stream.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "Almost every operator must dynamically allocate an output tensor to hold the result of its execution. It is therefore critical to optimize the speed of the dynamic memory allocators. PyTorch can rely on optimized libraries [ 39 – 41 ] to handle this task on CPU. However, on…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "To further improve its effectiveness, this allocator was tuned for the specific memory usage patterns of deep learning. For example, it rounds up allocations to multiples of 512 bytes to avoid fragmentation issues. Moreover, it maintains a distinct pool of memory for every…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "The one-pool-per-stream design assumption simplifies the implementation and improves the performance of the allocator: because the CPU runs ahead of the GPU, memory is freed on the CPU before its last use on the GPU finishes. Since streams serialize execution, if the free…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "The one-pool-per-stream design seems limiting since the allocations end up fragmented per stream, but in practice PyTorch almost never uses multiple streams. It is notoriously hard to write CUDA kernels in a way that would let them cooperatively share the GPU because exact…"
+              }
+            ]
+          },
+          {
+            "text": "torch.multiprocessing is a drop-in replacement for Python's multiprocessing. It moves tensor data into shared memory rather than serializing it, and it can share CUDA tensors. For memory, PyTorch uses reference counting instead of garbage collection and frees a tensor's memory as soon as its count reaches zero. It integrates with Python's own reference counting, so memory is released exactly when tensors are no longer needed.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "Due to the global interpreter lock (GIL) Python’s default implementation does not allow concurrent threads to execute in parallel. To alleviate this problem, the Python community has established a standard multiprocessing module, containing a number of utilities that allow…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "However, the implementation of the primitives uses the same form of serialization used for on-disk persistence, which is inefficient when dealing with large arrays. Hence, PyTorch extends the Python multiprocessing module into torch.multiprocessing , which is a drop-in…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "This design greatly improves performance and makes the process isolation weaker, resulting in a programming model which more closely resembles regular threaded programs. Users can easily implement heavily parallel programs that operate on independent GPUs but later…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "Another unique feature of this system is that it transparently handles sharing of CUDA tensors, making it easy to implement techniques like Hogwild [42]."
+              },
+              {
+                "paraId": "p7-6",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "Libraries with eager semantics have to manage tensor memory without knowing how it will be used in the future. Garbage collection is the typical way to handle this automatically because it has good amortized performance. In this approach, the runtime periodically investigates…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "PyTorch takes a different approach: it relies on a reference counting scheme to track the number of uses of each tensor, and frees the underlying memory immediately once this count reaches zero. Note that PyTorch tracks both references internal to the libtorch library and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper has no numbered equations, but a few ideas play that role. A custom autograd function supplies a backward method, which describes the vector-Jacobian product. In words, given how sensitive the final result is to the function's outputs, it works out how sensitive the result is to the function's inputs. Reverse-mode differentiation chains these steps backwards from a single scalar output, such as a loss, to many inputs. The paper notes this is the common case in machine learning.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Moreover, many of the critical systems are designed specifically to be extensible. For instance, the automatic differentiation system allows users to add support for custom differentiable functions. To do that users can define a new subclass of torch.autograd.Function that…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Since gradient based optimization is vital to deep learning, PyTorch must be able to automatically compute gradients of models specified by our users, and those can be arbitrary Python programs. However, Python is a dynamic programming language that allows changing most…"
+              }
+            ]
+          },
+          {
+            "text": "Two rules of thumb are also stated in words. The memory rule is that a tensor's memory is freed the moment the number of things using it drops to zero. The allocator rule is that if a free comes before a reallocation on the CPU, and both use the same stream, the same order holds on the GPU, so the memory can be reused straight away.",
+            "sources": [
+              {
+                "paraId": "p6-8",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "The one-pool-per-stream design assumption simplifies the implementation and improves the performance of the allocator: because the CPU runs ahead of the GPU, memory is freed on the CPU before its last use on the GPU finishes. Since streams serialize execution, if the free…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "PyTorch takes a different approach: it relies on a reference counting scheme to track the number of uses of each tensor, and frees the underlying memory immediately once this count reaches zero. Note that PyTorch tracks both references internal to the libtorch library and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "All experiments ran on a workstation with two Intel Xeon E5-2698 v4 CPUs and one NVIDIA Quadro GP100 GPU. The authors first used the built-in profiler to record a timeline of one training step. For the first operations of ResNet-50, the host CPU quickly outpaces the GPU, giving almost perfect device utilization. In that example GPU execution takes around three times longer than CPU scheduling, and the ratio depends on the hardware and tensor sizes.",
+            "sources": [
+              {
+                "paraId": "p7-9",
+                "section": "6 Evaluation",
+                "page": 7,
+                "quote": "In this section we compare the performance of PyTorch with several other commonly-used deep learning libraries, and find that it achieves competitive performance across a range of tasks. All experiments were performed on a workstation with two Intel Xeon E5-2698 v4 CPUs and…"
+              },
+              {
+                "paraId": "p7-10",
+                "section": "6 Evaluation",
+                "page": 7,
+                "quote": "We start by quantifying the ability of PyTorch to asynchronously execute dataflow on GPU. We use the built-in profiler [ 44 ] to instrument various benchmarks and record a timeline of the execution of a single training step."
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Figure 1 shows a representative timeline of execution for the first few operations of a ResNet-50 model. The host CPU which queues the work quickly outpaces the execution of the operators on the GPU. This allows PyTorch to achieve almost perfect device utilization. In this…"
+              }
+            ]
+          },
+          {
+            "text": "Next they traced ResNet-50 with the NVIDIA profiler. In the first iteration, cudaMalloc and cudaFree calls block the CPU thread for long periods and lower GPU utilization. This disappears in later iterations as the caching allocator reuses earlier memory.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "We used the NVIDIA profiler to trace the execution of the CUDA runtime as well as the execution of the CUDA kernels launched during one training iteration of the ResNet-50 model. As shown in Figure 2, the behavior of the first iteration differs significantly from that of…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, they compared PyTorch with CNTK, MXNet and TensorFlow (graph-based), Chainer (define-by-run) and PaddlePaddle (production oriented), using 32-bit floats. Table 1 reports throughput in images per second for AlexNet, VGG-19, ResNet-50 and MobileNet, tokens per second for GNMTv2, and samples per second for NCF. PyTorch is within 17% of the fastest framework on every benchmark. The authors attribute this to the tools offloading most computation to the same versions of cuDNN and cuBLAS.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Finally, we can get an overall sense of single-machine eager mode performance of PyTorch by comparing it to three popular graph-based deep learning frameworks (CNTK, MXNet and TensorFlow), a define-by-run framework (Chainer), and production oriented platform (PaddlePaddle).…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Our results are summarized in Table 1. On all the benchmarks, the performance of PyTorch is within 17% of that of of the fastest framework. We attribute this result to the fact that these tools offload most of the computation to the same version of the cuDNN and cuBLAS libraries."
+              },
+              {
+                "paraId": "p8-6",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Table 1: Training speed for 6 models using 32bit floats. Throughput is measured in images per second for the AlexNet, VGG-19, ResNet-50, and MobileNet models, in tokens per second for the GNMTv2 model, and in samples per second for the NCF model. The fastest speed for each…"
+              }
+            ]
+          },
+          {
+            "text": "Example numbers: on ResNet-50, PyTorch gets 212 ± 2, compared with 219 ± 1 for Chainer, 218 ± 2 for MXNet, 210 ± 1 for CNTK and 200 ± 1 for TensorFlow. On GNMTv2, PyTorch gets 15512 ± 4.8% and TensorFlow 9631 ± 1.3%. On AlexNet, PyTorch gets 1547 ± 316 and MXNet 1554 ± 22.",
+            "sources": [
+              {
+                "paraId": "p8-5",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Chainer 778 ± 15 N/A 219 ± 1 N/A N/A N/A CNTK 845 ± 8 84 ± 3 210 ± 1 N/A N/A N/A MXNet 1554 ± 22 113 ± 1 218 ± 2 444 ± 2 N/A N/A PaddlePaddle 933 ± 123 112 ± 2 192 ± 4 557 ± 24 N/A N/A TensorFlow 1422 ± 27 66 ± 2 200 ± 1 216 ± 15 9631 ± 1.3% 4.8 e 6 ± 2.9% PyTorch 1547 ± 316…"
+              }
+            ]
+          },
+          {
+            "text": "Ease of use is hard to measure, so as a proxy the authors counted mentions of deep learning tools on arXiv since PyTorch's release in January 2017. Figure 3 reports PyTorch mentions as a percentage of all framework mentions. The paper also notes that 296 ICLR 2019 submissions mention PyTorch.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "6 Evaluation",
+                "page": 9,
+                "quote": "The validity of design decisions and their impact on ease-of-use is hard to measure. As a proxy, we tried to quantify how well the machine learning community received PyTorch by counting how often various machine learning tools (including Caffe, Chainer, CNTK, Keras, MXNet,…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "However, with careful implementation and design choices, dynamic eager execution can be achieved largely without sacrificing performance. This paper introduces PyTorch, a Python library that performs immediate execution of dynamic tensor computations with automatic…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors admit some trade-offs. The allocator's one-pool-per-stream design is susceptible to certain corner cases, though they say it almost never causes unwanted behaviour in practical code. Data loading and distributed utilities use more than one stream and must add synchronization carefully.",
+            "sources": [
+              {
+                "paraId": "p6-9",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "The one-pool-per-stream design seems limiting since the allocations end up fragmented per stream, but in practice PyTorch almost never uses multiple streams. It is notoriously hard to write CUDA kernels in a way that would let them cooperatively share the GPU because exact…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "5 Performance focused implementation",
+                "page": 6,
+                "quote": "While this design is susceptible to certain corner cases, it almost never exhibits unwanted behaviors in practical code. Most of our users are not aware of its existence."
+              }
+            ]
+          },
+          {
+            "text": "The reference counting guarantees hold only for language implementations that already use reference counting (CPython, Swift) or allow user-defined assignment, copy and move behaviour (C++, Rust). Bindings for others, such as PyPy or Lua, must add their own memory management. Complicated tensor mutations raise user errors, so users may need to restructure code.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "5 Performance focused implementation",
+                "page": 7,
+                "quote": "One notable caveat is that we can only guarantee the desired performance characteristics in implementations of languages that either already utilize reference counting (CPython, Swift, but not PyPy or many scripting languages such as Lua), and those that allow for…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 Usability centric design",
+                "page": 5,
+                "quote": "Another interesting and uncommon feature of our system is that it can differentiate through code employing mutation on tensors, which is one of the basic building blocks of imperative programs. To ensure safety, we have implemented a versioning system for tensors, which lets…"
+              }
+            ]
+          },
+          {
+            "text": "On evaluation, the paper says the impact of design decisions on ease of use is hard to measure, so it relies on a proxy based on mentions. The speed comparison covers a single machine in eager mode. The PyTorch AlexNet result of 1547 ± 316 shows a large spread. The philosophy also accepts a simple but slightly incomplete design on purpose.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "6 Evaluation",
+                "page": 9,
+                "quote": "The validity of design decisions and their impact on ease-of-use is hard to measure. As a proxy, we tried to quantify how well the machine learning community received PyTorch by counting how often various machine learning tools (including Caffe, Chainer, CNTK, Keras, MXNet,…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Finally, we can get an overall sense of single-machine eager mode performance of PyTorch by comparing it to three popular graph-based deep learning frameworks (CNTK, MXNet and TensorFlow), a define-by-run framework (Chainer), and production oriented platform (PaddlePaddle).…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6 Evaluation",
+                "page": 8,
+                "quote": "Chainer 778 ± 15 N/A 219 ± 1 N/A N/A N/A CNTK 845 ± 8 84 ± 3 210 ± 1 N/A N/A N/A MXNet 1554 ± 22 113 ± 1 218 ± 2 444 ± 2 N/A N/A PaddlePaddle 933 ± 123 112 ± 2 192 ± 4 557 ± 24 N/A N/A TensorFlow 1422 ± 27 66 ± 2 200 ± 1 216 ± 15 9631 ± 1.3% 4.8 e 6 ± 2.9% PyTorch 1547 ± 316…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 Design principles",
+                "page": 3,
+                "quote": "Worse is better [ 26 ] Given a fixed amount of engineering resources, and all else being equal, the time saved by keeping the internal implementation of PyTorch simple can be used to implement additional features, adapt to new situations, and keep up with the fast pace of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors plan to keep improving speed and scalability. Most notably, they are working on the PyTorch JIT, a suite of tools that lets PyTorch programs run outside the Python interpreter, where they can be optimized further. They also plan better distributed computation, with efficient primitives for data parallelism and a Pythonic library for model parallelism built around remote procedure calls, while continuing to support the latest advances in deep learning.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "7 Conclusion and future work",
+                "page": 9,
+                "quote": "PyTorch has become a popular tool in the deep learning research community by combining a focus on usability with careful performance considerations. In addition to continuing to support the latest trends and advances in deep learning, in the future we plan to continue to…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[User Python program] --> B[Eager execution of operators]\nB --> C[Python bindings]\nC --> D[libtorch C++ core]\nD --> E[Autograd records operations]\nD --> F[Operator queue on CUDA stream]\nF --> G[GPU kernels via cuDNN and cuBLAS]\nD --> H[Caching allocator]\nH --> F\nD --> I[Reference counting frees memory]\nE --> J[Reverse-mode gradients, no Python lock]\nA --> K[torch.multiprocessing shared memory]\nK --> D",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Tensors and GPUs",
+        "explainer": "A tensor is a multidimensional array of numbers. GPUs run many simple operations in parallel, so they are very good at the tensor maths in neural networks."
+      },
+      {
+        "name": "Automatic differentiation",
+        "explainer": "A method where the computer records the operations of a function and then applies the chain rule backwards to get gradients. Training uses these gradients to update model weights."
+      },
+      {
+        "name": "Static versus dynamic graphs",
+        "explainer": "A static graph is defined first and run later. A dynamic (eager) approach runs each line immediately like normal Python code, which makes debugging easier."
+      }
+    ],
+    "tags": [
+      "pytorch",
+      "deep-learning-frameworks",
+      "autograd",
+      "gpu",
+      "systems"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a tiny reverse-mode autograd library in Python using operator overloading on a Tensor class. Support add, multiply and matmul, then train a small classifier with it. Compare gradients against PyTorch's to check correctness."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
