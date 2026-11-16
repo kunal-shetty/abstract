@@ -15,31 +15,633 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2002.05709",
   "pageUrl": "https://arxiv.org/abs/2002.05709",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "This paper presents SimCLR: a simple framework for contrastive learning of visual representations. We simplify recently proposed contrastive self-supervised learning algorithms without requiring specialized architectures or a memory bank. In order to understand what enables the contrastive prediction tasks to learn useful representations, we systematically study the major components of our framework. We show that (1) composition of data augmentations plays a critical role in defining effective predictive tasks, (2) introducing a learnable nonlinear transformation between the representation and the contrastive loss substantially improves the quality of the learned representations, and (3) contrastive learning benefits from larger batch sizes and more training steps compared to supervised learning. By combining these findings, we are able to considerably outperform previous methods for self-supervised and semi-supervised learning on ImageNet. A linear classifier trained on self-supervised representations learned by SimCLR achieves 76.5% top-1 accuracy, which is a 7% relative improvement over previous state-of-the-art, matching the performance of a supervised ResNet-50. When fine-tuned on only 1% of the labels, we achieve 85.8% top-5 accuracy, outperforming AlexNet with 100X fewer labels.",
   "content": {
-    "kind": "abstract",
-    "hook": "Learning to see without a single label",
-    "whyItMatters": "SimCLR showed self-supervised learning can rival supervised training on ImageNet.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Teaching AI to see by comparing two blurry, recolored crops",
+    "whyItMatters": "SimCLR shows a simple recipe can learn image features without labels and match a supervised ResNet-50.",
+    "heroStat": {
+      "value": "76.5%",
+      "label": "ImageNet top-1 from a linear classifier on self-supervised SimCLR features, matching a supervised ResNet-50"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Learning good image representations without human labels is a long-standing problem. Earlier contrastive methods showed promise but needed specialized architectures or a memory bank to work.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "No human labels available",
+            "Generative pixel modelling is expensive",
+            "Pretext tasks rely on heuristics",
+            "Earlier contrastive methods need special architectures or a memory bank"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Make two randomly augmented views of the same image agree in latent space, while other images in the batch act as negatives. Three design choices make this work well.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Compose several data augmentations",
+            "Add a nonlinear projection head before the loss",
+            "Use larger batches and longer training"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each image gets two augmented views. A shared ResNet encoder and a small projection head map them to vectors. The NT-Xent loss pulls the pair together and pushes other batch examples away.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Image x] --> B[Augment t]\nA --> C[Augment t prime]\nB --> D[Encoder f]\nC --> E[Encoder f]\nD --> F[Projection head g]\nE --> G[Projection head g]\nF --> H[NT-Xent loss]\nG --> H"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With the same ResNet-50 encoder, SimCLR's linear evaluation top-1 accuracy on ImageNet beats earlier self-supervised methods. Wider ResNet-50 4x reaches 76.5%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ImageNet top-1 accuracy (%), ResNet-50, higher is better",
+          "data": [
+            {
+              "label": "Local Agg.",
+              "value": 60.2,
+              "highlight": false
+            },
+            {
+              "label": "MoCo",
+              "value": 60.6,
+              "highlight": false
+            },
+            {
+              "label": "PIRL",
+              "value": 63.6,
+              "highlight": false
+            },
+            {
+              "label": "CPC v2",
+              "value": 63.8,
+              "highlight": false
+            },
+            {
+              "label": "SimCLR",
+              "value": 69.3,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say a simple framework with standard networks beats methods needing special designs, and conclude self-supervised learning remains undervalued. When fine-tuned, it matched or beat a supervised baseline on 10 of 12 datasets.",
+        "visual": {
+          "kind": "stat",
+          "value": "10 of 12",
+          "label": "transfer datasets where fine-tuned SimCLR is on par with or better than a strong supervised baseline"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Learning useful visual representations without human labels is a long-standing problem. A representation is a vector of numbers that describes an image, so that later tasks such as classification become easier. The paper says most approaches are either generative or discriminative. Generative approaches model pixels, which is computationally expensive and may not be necessary. Discriminative approaches train on pretext tasks, where both the inputs and the labels are derived from an unlabeled dataset. Many pretext tasks, such as relative patch prediction, jigsaw puzzles, colorization and rotation prediction, depend on hand-made heuristics, which could limit how general the learned representations are.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Learning effective visual representations without human supervision is a long-standing problem. Most mainstream approaches fall into one of two classes: generative or discriminative. Generative approaches learn to generate or otherwise model pixels in the input space ( Hinton…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "However, pixel-level generation is computationally expensive and may not be necessary for representation learning. Discriminative approaches learn representations using objective functions similar to those used for supervised learning, but train networks to perform pretext…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "7. Related Work",
+                "page": 8,
+                "quote": "Handcrafted pretext tasks. The recent renaissance of selfsupervised learning began with artificially designed pretext tasks, such as relative patch prediction ( Doersch et al. , 2015 ), solving jigsaw puzzles ( Noroozi & Favaro , 2016 ), colorization ( Zhang et al. , 2016 )…"
+              }
+            ]
+          },
+          {
+            "text": "Contrastive learning in the latent space has recently shown great promise. Earlier contrastive methods, however, needed specialized architectures or a memory bank, which is a store of past representations used as negative examples. SimCLR needs neither. The authors study the main components of the framework and report three findings. First, composing several data augmentations is crucial, and unsupervised contrastive learning wants stronger augmentation than supervised learning. Second, a learnable nonlinear transformation between the representation and the contrastive loss substantially improves representation quality. Third, contrastive learning benefits more than supervised learning from larger batch sizes and longer training. They also find that normalized embeddings and a well-chosen temperature help.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "However, pixel-level generation is computationally expensive and may not be necessary for representation learning. Discriminative approaches learn representations using objective functions similar to those used for supervised learning, but train networks to perform pretext…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "In this work, we introduce a simple framework for contrastive learning of visual representations, which we call SimCLR . Not only does SimCLR outperform previous work (Figure 1 ), but it is also simpler, requiring neither specialized architectures ( Bachman et al. , 2019 ;…"
+              },
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "In order to understand what enables good contrastive representation learning, we systematically study the major components of our framework and show that:"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "• Composition of multiple data augmentation operations is crucial in defining the contrastive prediction tasks that yield effective representations. In addition, unsupervised contrastive learning benefits from stronger data augmentation than supervised learning."
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "• Introducing a learnable nonlinear transformation between the representation and the contrastive loss substantially improves the quality of the learned representations."
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "• Contrastive learning benefits from larger batch sizes and longer training compared to its supervised counterpart. Like supervised learning, contrastive learning benefits from deeper and wider networks."
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "A Simple Framework for Contrastive Learning of Visual Representations | • Representation learning with contrastive cross entropy loss benefits from normalized embeddings and an appropriately adjusted temperature parameter. | 2.1. The Contrastive Learning Framework | ←−…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "SimCLR learns by maximizing agreement between two differently augmented views of the same example, using a contrastive loss in the latent space. It has four parts. A stochastic augmentation module produces two correlated views, which form a positive pair. It applies, in sequence, random cropping with resize back to the original size, random color distortion and random Gaussian blur. A base encoder f, a ResNet, produces the representation h, taken after the average pooling layer. A small projection head g, an MLP with one hidden layer and ReLU, maps h to z. Finally, a contrastive loss is defined on the z vectors.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "Inspired by recent contrastive learning algorithms (see Section 7 for an overview), SimCLR learns representations by maximizing agreement between differently augmented views of the same data example via a contrastive loss in the latent space. As illustrated in Figure 2 , this…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "• A stochastic data augmentation module that transforms any given data example randomly resulting in two correlated views of the same example, denoted ̃ x i and ̃ x j , which we consider as a positive pair. In this work, we sequentially apply three simple augmentations:…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "• A neural network base encoder f ( · ) that extracts representation vectors from augmented data examples. Our framework allows various choices of the network architecture without any constraints. We opt for simplicity and adopt the commonly used ResNet ( He et al. , 2016 )"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "to obtain h i = f ( ̃ x i ) = ResNet( ̃ x i ) where h i ∈ R d is the output after the average pooling layer."
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "• A small neural network projection head g ( · ) that maps representations to the space where contrastive loss is applied. We use a MLP with one hidden layer to obtain z i = g ( h i ) = W (2) σ ( W (1) h i ) where σ is a ReLU nonlinearity. As shown in section 4 , we find it…"
+              },
+              {
+                "paraId": "p2-11",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "• A contrastive loss function defined for a contrastive prediction task. Given a set { ̃ x k } including a positive pair of examples ̃ x i and ̃ x j , the contrastive prediction task aims to identify ̃ x j in { ̃ x k } k ̸ = i for a given ̃ x i ."
+              }
+            ]
+          },
+          {
+            "text": "A minibatch of N examples becomes 2N augmented data points. Negatives are not sampled explicitly. For a given positive pair, the other 2(N-1) augmented examples in the batch are treated as negatives. Instead of a memory bank, the authors vary the batch size N from 256 to 8192. A batch size of 8192 gives 16382 negative examples per positive pair. After training, the projection head g is thrown away, and the encoder f and representation h are used for downstream tasks.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "representations. Two separate data augmentation operators are sampled from the same family of augmentations ( t ∼T and t ′ ∼T ) and applied to each data example to obtain two correlated views. A base encoder network f ( · ) and a projection head g ( · ) are trained to…"
+              },
+              {
+                "paraId": "p2-12",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "We randomly sample a minibatch of N examples and define the contrastive prediction task on pairs of augmented examples derived from the minibatch, resulting in 2 N data points. We do not sample negative examples explicitly. Instead, given a positive pair, similar to ( Chen et…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "To keep it simple, we do not train the model with a memory bank ( Wu et al. , 2018 ; He et al. , 2019 ). Instead, we vary the training batch size N from 256 to 8192. A batch size of 8192 gives us 16382 negative examples per positive pair from both augmentation views. Training…"
+              }
+            ]
+          },
+          {
+            "text": "Large batches can be unstable with standard SGD/Momentum and linear learning rate scaling, so the LARS optimizer is used for all batch sizes, on 32 to 128 Cloud TPU cores. The paper also uses Global BN. Positive pairs are computed on the same device, so local batch normalization statistics could leak information and let the model improve its prediction accuracy without improving the representations. Aggregating the mean and variance over all devices fixes this. The default setting is a ResNet-50 encoder, a 2-layer MLP head projecting to 128 dimensions, NT-Xent loss, batch size 4096 and 100 epochs, learning rate 4.8, weight decay 10^-6, 10 warmup epochs and cosine decay. Representation quality is measured by linear evaluation: a linear classifier is trained on the frozen base network, and its test accuracy is used as a proxy.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "To keep it simple, we do not train the model with a memory bank ( Wu et al. , 2018 ; He et al. , 2019 ). Instead, we vary the training batch size N from 256 to 8192. A batch size of 8192 gives us 16382 negative examples per positive pair from both augmentation views. Training…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "Global BN. Standard ResNets use batch normalization ( Ioffe & Szegedy , 2015 ). In distributed training with data parallelism, the BN mean and variance are typically aggregated locally per device. In our contrastive learning, as positive pairs are computed in the same device,…"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "Dataset and Metrics. Most of our study for unsupervised pretraining (learning encoder network f without labels) is done using the ImageNet ILSVRC-2012 dataset ( Russakovsky et al. , 2015 ). Some additional pretraining experiments on CIFAR-10 ( Krizhevsky & Hinton , 2009 ) can…"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "Default setting. Unless otherwise specified, for data augmentation we use random crop and resize (with random flip), color distortions, and Gaussian blur (for details, see Appendix A ). We use ResNet-50 as the base encoder network, and a 2-layer MLP projection head to project…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The projection head is z = g(h) = W(2) σ(W(1) h). In words, the representation h goes through a weight matrix, then a ReLU (which zeroes out negative values), then a second weight matrix. The contrastive loss is computed on z, not on h, and the paper finds this beneficial.",
+            "sources": [
+              {
+                "paraId": "p2-10",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "• A small neural network projection head g ( · ) that maps representations to the space where contrastive loss is applied. We use a MLP with one hidden layer to obtain z i = g ( h i ) = W (2) σ ( W (1) h i ) where σ is a ReLU nonlinearity. As shown in section 4 , we find it…"
+              }
+            ]
+          },
+          {
+            "text": "Cosine similarity is sim(u, v) = uᵀv / (‖u‖‖v‖). Both vectors are l2 normalized, meaning scaled to unit length, and then their dot product is taken. Only the direction of the vectors matters, not their length.",
+            "sources": [
+              {
+                "paraId": "p2-12",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "We randomly sample a minibatch of N examples and define the contrastive prediction task on pairs of augmented examples derived from the minibatch, resulting in 2 N data points. We do not sample negative examples explicitly. Instead, given a positive pair, similar to ( Chen et…"
+              }
+            ]
+          },
+          {
+            "text": "The NT-Xent loss for a positive pair (i, j) is l(i,j) = -log of exp(sim(zi, zj)/τ) divided by the sum, over all k from 1 to 2N with k not equal to i, of exp(sim(zi, zk)/τ). In words, it works like a softmax classifier that must pick the true partner of example i out of all the other examples in the batch. The loss is small when the positive pair is much more similar than every other pair. The indicator term excludes the example itself, and τ is a temperature that rescales the similarities. The final loss averages l over all positive pairs, both (i, j) and (j, i), as in Algorithm 1.",
+            "sources": [
+              {
+                "paraId": "p2-12",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "We randomly sample a minibatch of N examples and define the contrastive prediction task on pairs of augmented examples derived from the minibatch, resulting in 2 N data points. We do not sample negative examples explicitly. Instead, given a positive pair, similar to ( Chen et…"
+              },
+              {
+                "paraId": "p2-13",
+                "section": "2. Method",
+                "page": 2,
+                "quote": "where 1 [ k ̸ = i ] ∈{ 0 , 1 } is an indicator function evaluating to 1 iff k ̸ = i and τ denotes a temperature parameter. The final loss is computed across all positive pairs, both ( i, j ) and ( j, i ) , in a mini-batch. This loss has been used in previous work ( Sohn ,…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "i z j / ( ∥ z i ∥∥ z j ∥ ) # pairwise similarity end for define l ( i, j ) as l ( i, j )= − log exp( s i,j /τ ) P 2 N"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "k =1 1 [ k ̸ = i ] exp( s i,k /τ ) L = 1 2 N P N"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "k =1 [ l (2 k − 1 , 2 k ) + l (2 k, 2 k − 1)] update networks f and g to minimize L end for return encoder network f ( · ) , and throw away g ( · )"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "A Simple Framework for Contrastive Learning of Visual Representations | • Representation learning with contrastive cross entropy loss benefits from normalized embeddings and an appropriately adjusted temperature parameter. | 2.1. The Contrastive Learning Framework | ←−…"
+              }
+            ]
+          },
+          {
+            "text": "The learning rate rule 0.3 × BatchSize / 256 grows the learning rate in proportion to the batch size. For a batch size of 4096 this gives 4.8.",
+            "sources": [
+              {
+                "paraId": "p3-13",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "Default setting. Unless otherwise specified, for data augmentation we use random crop and resize (with random flip), color distortions, and Gaussian blur (for details, see Appendix A ). We use ResNet-50 as the base encoder network, and a 2-layer MLP projection head to project…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Augmentation. The authors applied augmentations singly and in pairs, always cropping first and applying the target transformation to one branch only. No single transformation sufficed to learn good representations, even though the model could almost perfectly identify the positive pairs. Composing augmentations made the task harder but improved representation quality dramatically. Random crop plus color distortion stood out. The authors conjecture that crops of one image share similar color histograms, which is a shortcut the network can exploit. In Table 1, SimCLR's linear accuracy rose from 59.6 at color strength 1/8 to 63.2 at strength 1 and 64.5 at strength 1 with blur, while the supervised model fell from 77.0 to 75.7 and 75.4.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 4,
+                "quote": "To understand the effects of individual data augmentations and the importance of augmentation composition, we investigate the performance of our framework when applying augmentations individually or in pairs. Since ImageNet images are of different sizes, we always apply crop…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 5,
+                "quote": "ric data augmentation hurts the performance. Nonetheless, this setup should not substantively change the impact of individual data augmentations or their compositions."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 5,
+                "quote": "Figure 5 shows linear evaluation results under individual and composition of transformations. We observe that no single transformation suffices to learn good representations , even though the model can almost perfectly identify the positive pairs in the contrastive task. When…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 5,
+                "quote": "One composition of augmentations stands out: random cropping and random color distortion. We conjecture that one serious issue when using only random cropping as data augmentation is that most patches from an image share a similar color distribution. Figure 6 shows that color…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "A Simple Framework for Contrastive Learning of Visual Representations | (a) Without color distortion. (b) With color distortion. | Figure 6. Histograms of pixel intensities (over all channels) for | Color distortion strength Methods 1/8 1/4 1/2 1 1 (+Blur) AutoAug | SimCLR…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 5,
+                "quote": "els with the same set of augmentations, we observe that stronger color augmentation does not improve or even hurts their performance. Thus, our experiments show that unsupervised contrastive learning benefits from stronger (color) data augmentation than supervised learning.…"
+              }
+            ]
+          },
+          {
+            "text": "Projection head and loss. A nonlinear projection beat a linear one by 3% and no projection by more than 10%. Even so, h was more than 10% better than z. Table 3 shows h keeps more information about the applied transformation. For rotation prediction, h scored 67.6 and g(h) scored 25.6. NT-Xent reached 63.9 in Table 4, against 57.9 for logistic loss with semi-hard negative mining and 57.5 for margin loss with it. In Table 5, with l2 normalization and τ = 0.1, top-1 was 64.4. Without normalization it was 57.2 and 57.0, even though contrastive accuracy was higher.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "4. Architectures for Encoder and Head",
+                "page": 6,
+                "quote": "We then study the importance of including a projection head, i.e. g ( h ) . Figure 8 shows linear evaluation results using three different architecture for the head: (1) identity mapping; (2) linear projection, as used by several previous approaches ( Wu et al. , 2018 ); and…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4. Architectures for Encoder and Head",
+                "page": 6,
+                "quote": "We conjecture that the importance of using the representation before the nonlinear projection is due to loss of information induced by the contrastive loss. In particular, z = g ( h ) is trained to be invariant to data transformation. Thus, g can remove information that may…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4. Architectures for Encoder and Head",
+                "page": 6,
+                "quote": "Color vs grayscale 80 99.3 97.4 Rotation 25 67.6 25.6 Orig. vs corrupted 50 99.5 59.6 Orig. vs Sobel filtered 50 96.6 56.3"
+              },
+              {
+                "paraId": "p6-11",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 6,
+                "quote": "To make the comparisons fair, we use the same l 2 normalization for all loss functions, and we tune the hyperparameters, and report their best results. 8 Table 4 shows that, while (semi-hard) negative mining helps, the best result is still much worse than our default NT-Xent…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "A Simple Framework for Contrastive Learning of Visual Representations | Margin NT-Logi. Margin (sh) NT-Logi.(sh) NT-Xent | 50.9 51.6 57.5 57.9 63.9 | Table 4. Linear evaluation (top-1) for models trained with different | loss functions. “sh” means using semi-hard negative…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "We next test the importance of the l 2 normalization (i.e. cosine similarity vs dot product) and temperature τ in our default NT-Xent loss. Table 5 shows that without normalization and proper temperature scaling, performance is significantly worse. Without l 2 normalization,…"
+              }
+            ]
+          },
+          {
+            "text": "Batch size, training length and model size. At 100 epochs, larger batches had a significant advantage. With more epochs the gaps shrank or disappeared. Larger batches and longer training both give more negative examples. Deeper and wider networks helped too, and the gap between supervised models and linear classifiers on unsupervised models shrank as model size grew.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "Figure 9 shows the impact of batch size when models are trained for different numbers of epochs. We find that, when the number of training epochs is small (e.g. 100 epochs), larger batch sizes have a significant advantage over the smaller ones. With more training…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "supervised learning ( Goyal et al. , 2017 ), in contrastive learning, larger batch sizes provide more negative examples, facilitating convergence (i.e. taking fewer epochs and steps for a given accuracy). Training longer also provides more negative examples, improving the…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "4. Architectures for Encoder and Head",
+                "page": 5,
+                "quote": "Figure 7 shows, perhaps unsurprisingly, that increasing depth and width both improve performance. While similar findings hold for supervised learning ( He et al. , 2016 ), we find the gap between supervised models and linear classifiers trained on unsupervised models shrinks…"
+              }
+            ]
+          },
+          {
+            "text": "Comparison with other methods. With 1000 epochs, linear evaluation top-1 on ImageNet was 69.3 for ResNet-50, 74.2 for ResNet-50 (2x) and 76.5 for ResNet-50 (4x, 375M parameters). CPC v2 with ResNet-161 scored 71.5. For semi-supervised learning, 1% or 10% of labels were sampled class-balanced and the whole network was fine-tuned. SimCLR ResNet-50 (4x) reached 85.8 top-5 with 1% of labels. Across 12 transfer datasets, fine-tuned SimCLR significantly beat the supervised baseline on 5, lost on 2 (Pets and Flowers) and tied on 5.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "Methods using other architectures: Rotation RevNet-50 ( 4 × ) 86 55.4 - BigBiGAN RevNet-50 ( 4 × ) 86 61.3 81.9 AMDIM Custom-ResNet 626 68.1 - CMC ResNet-50 ( 2 × ) 188 68.4 88.2 MoCo ResNet-50 ( 4 × ) 375 68.6 - CPC v2 ResNet-161 ( ∗ ) 305 71.5 90.1 SimCLR (ours) ResNet-50 (…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "Methods using representation learning only: InstDisc ResNet-50 39.2 77.4 BigBiGAN RevNet-50 ( 4 × ) 55.2 78.8 PIRL ResNet-50 57.2 83.8 CPC v2 ResNet-161( ∗ ) 77.9 91.2 SimCLR (ours) ResNet-50 75.5 87.8 SimCLR (ours) ResNet-50 ( 2 × ) 83.0 91.2 SimCLR (ours) ResNet-50 ( 4 × )…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "6. Comparison with State-of-the-art",
+                "page": 7,
+                "quote": "In this subsection, similar to Kolesnikov et al. ( 2019 ); He et al. ( 2019 ), we use ResNet-50 in 3 different hidden layer widths (width multipliers of 1 × , 2 × , and 4 × ). For better convergence, our models here are trained for 1000 epochs."
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6. Comparison with State-of-the-art",
+                "page": 8,
+                "quote": "Semi-supervised learning. We follow Zhai et al. ( 2019 ) and sample 1% or 10% of the labeled ILSVRC-12 training datasets in a class-balanced way ( ∼ 12.8 and ∼ 128 images per class respectively). 11 We simply fine-tune the whole base network on the labeled data without…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "6. Comparison with State-of-the-art",
+                "page": 8,
+                "quote": "Transfer learning. We evaluate transfer learning performance across 12 natural image datasets in both linear evaluation (fixed feature extractor) and fine-tuning settings. Following Kornblith et al. ( 2019 ), we perform hyperparameter tuning for each model-dataset combination…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no dedicated limitations section, so these points come from its text. The augmentation ablation uses an asymmetric setup that the authors say hurts performance. Default runs of 100 epochs do not reach maximum performance. The best results need ResNet-50 (4x) with 375M parameters, 1000 epochs and many TPU cores. Large batches also need LARS and Global BN. Supervised baselines were trained for 90 epochs, and longer training improves the stronger-augmentation case by about 0.5%. The color-shortcut and information-loss explanations are conjectures, although Table 3 tests the second one. Supervised learning stayed better on Pets and Flowers. The authors also say the superiority of SimCLR comes from combining design choices, not from any single one.",
+            "sources": [
+              {
+                "paraId": "p3-13",
+                "section": "2. Method",
+                "page": 3,
+                "quote": "Default setting. Unless otherwise specified, for data augmentation we use random crop and resize (with random flip), color distortions, and Gaussian blur (for details, see Appendix A ). We use ResNet-50 as the base encoder network, and a 2-layer MLP projection head to project…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 4,
+                "quote": "To understand the effects of individual data augmentations and the importance of augmentation composition, we investigate the performance of our framework when applying augmentations individually or in pairs. Since ImageNet images are of different sizes, we always apply crop…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 5,
+                "quote": "ric data augmentation hurts the performance. Nonetheless, this setup should not substantively change the impact of individual data augmentations or their compositions."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3. Data Augmentation for Contrastive Representation Learning",
+                "page": 5,
+                "quote": "One composition of augmentations stands out: random cropping and random color distortion. We conjecture that one serious issue when using only random cropping as data augmentation is that most patches from an image share a similar color distribution. Figure 6 shows that color…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4. Architectures for Encoder and Head",
+                "page": 6,
+                "quote": "We conjecture that the importance of using the representation before the nonlinear projection is due to loss of information induced by the contrastive loss. In particular, z = g ( h ) is trained to be invariant to data transformation. Thus, g can remove information that may…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "Methods using other architectures: Rotation RevNet-50 ( 4 × ) 86 55.4 - BigBiGAN RevNet-50 ( 4 × ) 86 61.3 81.9 AMDIM Custom-ResNet 626 68.1 - CMC ResNet-50 ( 2 × ) 188 68.4 88.2 MoCo ResNet-50 ( 4 × ) 375 68.6 - CPC v2 ResNet-161 ( ∗ ) 305 71.5 90.1 SimCLR (ours) ResNet-50 (…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "6. Comparison with State-of-the-art",
+                "page": 8,
+                "quote": "Transfer learning. We evaluate transfer learning performance across 12 natural image datasets in both linear evaluation (fixed feature extractor) and fine-tuning settings. Following Kornblith et al. ( 2019 ), we perform hyperparameter tuning for each model-dataset combination…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "7. Related Work",
+                "page": 9,
+                "quote": "We note that almost all individual components of our framework have appeared in previous work, although the specific instantiations may be different. The superiority of our framework relative to previous work is not explained by any single design choice, but by their…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "A Simple Framework for Contrastive Learning of Visual Representations | (a) Without color distortion. (b) With color distortion. | Figure 6. Histograms of pixel intensities (over all channels) for | Color distortion strength Methods 1/8 1/4 1/2 1 1 (+Blur) AutoAug | SimCLR…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not list explicit future-work plans. It points to Appendix B.1 for results with even longer training and to Appendix C for a comprehensive comparison of its design choices with earlier work. It notes that fine-tuning pretrained ResNet-50 (2x, 4x) on full ImageNet beats training from scratch by up to 2%. Its conclusion is that despite a recent surge in interest, self-supervised learning remains undervalued. The code is available at github.com/google-research/simclr.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "5. Loss Functions and Batch Size",
+                "page": 7,
+                "quote": "supervised learning ( Goyal et al. , 2017 ), in contrastive learning, larger batch sizes provide more negative examples, facilitating convergence (i.e. taking fewer epochs and steps for a given accuracy). Training longer also provides more negative examples, improving the…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6. Comparison with State-of-the-art",
+                "page": 8,
+                "quote": "Semi-supervised learning. We follow Zhai et al. ( 2019 ) and sample 1% or 10% of the labeled ILSVRC-12 training datasets in a class-balanced way ( ∼ 12.8 and ∼ 128 images per class respectively). 11 We simply fine-tune the whole base network on the labeled data without…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "7. Related Work",
+                "page": 9,
+                "quote": "We note that almost all individual components of our framework have appeared in previous work, although the specific instantiations may be different. The superiority of our framework relative to previous work is not explained by any single design choice, but by their…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "8. Conclusion",
+                "page": 9,
+                "quote": "Our approach differs from standard supervised learning on ImageNet only in the choice of data augmentation, the use of a nonlinear head at the end of the network, and the loss function. The strength of this simple framework suggests that, despite a recent surge in interest,…"
+              },
+              {
+                "paraId": "t1",
+                "section": "Tables, captions and short text (page 1)",
+                "page": 1,
+                "quote": "A Simple Framework for Contrastive Learning of Visual Representations | Ting Chen 1 Simon Kornblith 1 Mohammad Norouzi 1 Geoffrey Hinton 1 | 1 Google Research, Brain Team. Correspondence to: Ting Chen <iamtingchen@google.com>. | 1 Code available at…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nX[Image x] --> T1[Augment t]\nX --> T2[Augment t prime]\nT1 --> XI[View xi]\nT2 --> XJ[View xj]\nXI --> F1[Encoder f]\nXJ --> F2[Encoder f]\nF1 --> H1[Representation hi]\nF2 --> H2[Representation hj]\nH1 --> G1[Projection head g]\nH2 --> G2[Projection head g]\nG1 --> Z1[zi]\nG2 --> Z2[zj]\nZ1 --> L[NT-Xent loss maximize agreement]\nZ2 --> L",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Self-supervised learning",
+        "explainer": "A way to train a model without human labels by creating the training signal from the data itself, for example by asking which two views came from the same image."
+      },
+      {
+        "name": "Softmax and cross-entropy loss",
+        "explainer": "Softmax turns scores into probabilities that sum to 1. Cross-entropy is small when the correct option gets a high probability. NT-Xent uses this idea to pick the true partner of an example."
+      },
+      {
+        "name": "Linear evaluation of features",
+        "explainer": "To test learned features, freeze the encoder and train only a single linear classifier on top. Its accuracy shows how good the features are."
+      }
+    ],
     "tags": [
-      "machine learning",
-      "computer vision"
+      "self-supervised-learning",
+      "contrastive-learning",
+      "computer-vision",
+      "representation-learning"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Train a small SimCLR on CIFAR-10 with a ResNet-18. Use random crop plus color jitter, a 2-layer MLP head and NT-Xent loss. Then fit a linear classifier on the frozen encoder. Compare accuracy with and without the projection head and with different color strengths."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
