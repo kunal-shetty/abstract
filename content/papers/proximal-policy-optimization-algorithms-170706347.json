@@ -14,30 +14,618 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1707.06347",
   "pageUrl": "https://arxiv.org/abs/1707.06347",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We propose a new family of policy gradient methods for reinforcement learning, which alternate between sampling data through interaction with the environment, and optimizing a \"surrogate\" objective function using stochastic gradient ascent. Whereas standard policy gradient methods perform one gradient update per data sample, we propose a novel objective function that enables multiple epochs of minibatch updates. The new methods, which we call proximal policy optimization (PPO), have some of the benefits of trust region policy optimization (TRPO), but they are much simpler to implement, more general, and have better sample complexity (empirically). Our experiments test PPO on a collection of benchmark tasks, including simulated robotic locomotion and Atari game playing, and we show that PPO outperforms other online policy gradient methods, and overall strikes a favorable balance between sample complexity, simplicity, and wall-time.",
   "content": {
-    "kind": "abstract",
-    "hook": "The RL algorithm that became OpenAI's default",
-    "whyItMatters": "PPO is simple, stable, and the default choice for many RL projects.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "PPO: stable RL training with one simple clipping trick",
+    "whyItMatters": "It gives trust-region-style stability using only first-order optimization and a few lines of code change.",
+    "heroStat": {
+      "value": "0.82",
+      "label": "Best average normalized score on 7 simulated robotics tasks, from clipping with ε = 0.2"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Vanilla policy gradient methods have poor data efficiency and robustness. TRPO is reliable but relatively complicated. Reusing the same data for many gradient steps often leads to destructively large policy updates.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Deep Q-learning: fails on many simple problems and is poorly understood",
+            "Vanilla policy gradient: poor data efficiency and robustness",
+            "TRPO: relatively complicated, not compatible with dropout or parameter sharing"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Measure how much the new policy changes an action's probability using a ratio r. Clip r to stay between 1 − ε and 1 + ε, so the objective gives no extra reward for moving far from the old policy.",
+        "visual": {
+          "kind": "stat",
+          "value": "ε = 0.2",
+          "label": "Example clipping value given in the paper; the ratio r is kept within 1 − ε and 1 + ε"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "N parallel actors each collect T timesteps of data. Advantages are estimated, the clipped surrogate loss is built on this data, and it is optimized with minibatch SGD or Adam for K epochs. Then the loop repeats.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart TD\n    A[N actors run old policy for T timesteps] --> B[Compute advantage estimates]\n    B --> C[Build clipped surrogate loss on NT timesteps]\n    C --> D[Optimize with minibatch SGD or Adam for K epochs]\n    D --> E[Set old policy to new policy]\n    E --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On 7 simulated robotics tasks, clipping with ε = 0.2 gave the best average normalized score, 0.82. With no clipping or penalty the score was -0.39, because of a very negative result on half cheetah.",
+        "visual": {
+          "kind": "bars",
+          "unit": "average normalized score over 21 runs (higher is better)",
+          "data": [
+            {
+              "label": "No clipping or penalty",
+              "value": -0.39,
+              "highlight": false
+            },
+            {
+              "label": "Fixed KL, β = 3",
+              "value": 0.72,
+              "highlight": false
+            },
+            {
+              "label": "Adaptive KL, d targ = 0.01",
+              "value": 0.74,
+              "highlight": false
+            },
+            {
+              "label": "Clipping, ε = 0.2",
+              "value": 0.82,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper concludes that PPO has the stability and reliability of trust-region methods, yet needs only a few lines of code change to a vanilla policy gradient implementation and applies in more general settings.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Much simpler to implement than trust-region methods",
+            "Works with a joint architecture for policy and value function",
+            "Better overall performance, as claimed by the authors"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Reinforcement learning (RL) trains an agent by letting it interact with an environment and learn from the rewards it gets. The paper says the leading approaches with neural networks are deep Q-learning, \"vanilla\" policy gradient methods, and trust region / natural policy gradient methods. The authors want a method that is scalable, data efficient and robust, meaning it works on many problems without hyperparameter tuning. They argue each existing option falls short: Q-learning with function approximation fails on many simple problems and is poorly understood, vanilla policy gradient has poor data efficiency and robustness, and trust region policy optimization (TRPO) is relatively complicated and not compatible with architectures that include noise (such as dropout) or parameter sharing.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In recent years, several different approaches have been proposed for reinforcement learning with neural network function approximators. The leading contenders are deep Q -learning [Mni+15], “vanilla” policy gradient methods [Mni+16], and trust region / natural policy gradient…"
+              }
+            ]
+          },
+          {
+            "text": "A policy is the rule the agent uses to pick actions. Policy gradient methods estimate the direction in which to change the policy's parameters and then take a step of stochastic gradient ascent. It is tempting to take many optimization steps on the same batch of collected data, but the paper says this is not well-justified and often leads to destructively large policy updates. TRPO avoids this by maximizing a \"surrogate\" objective while limiting how much the policy may change, but solving that problem needs the conjugate gradient algorithm with linear and quadratic approximations. The goal of this paper is an algorithm with the data efficiency and reliable performance of TRPO that uses only first-order optimization, that is, ordinary gradients.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "2.1 Policy Gradient Methods",
+                "page": 2,
+                "quote": "Policy gradient methods work by computing an estimator of the policy gradient and plugging it into a stochastic gradient ascent algorithm. The most commonly used gradient estimator has the form"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2.1 Policy Gradient Methods",
+                "page": 2,
+                "quote": "While it is appealing to perform multiple steps of optimization on this loss L PG using the same trajectory, doing so is not well-justified, and empirically it often leads to destructively large policy updates (see Section 6.1 ; results are not shown but were similar or worse…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2.2 Trust Region Methods",
+                "page": 2,
+                "quote": "In TRPO [Sch+15b], an objective function (the “surrogate” objective) is maximized subject to a constraint on the size of the policy update. Specifically,"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2.2 Trust Region Methods",
+                "page": 2,
+                "quote": "Here, θ old is the vector of policy parameters before the update. This problem can efficiently be approximately solved using the conjugate gradient algorithm, after making a linear approximation to the objective and a quadratic approximation to the constraint."
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "This paper seeks to improve the current state of affairs by introducing an algorithm that attains the data efficiency and reliable performance of TRPO, while using only first-order optimization. We propose a novel objective with clipped probability ratios, which forms a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The method is called proximal policy optimization (PPO). It alternates between two phases: sampling data by running the current policy in the environment, and optimizing a surrogate objective on that data for several epochs of minibatch updates. This differs from standard policy gradient methods, which perform one gradient update per data sample.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We propose a new family of policy gradient methods for reinforcement learning, which alternate between sampling data through interaction with the environment, and optimizing a “surrogate” objective function using stochastic gradient ascent. Whereas standard policy gradient…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "This paper seeks to improve the current state of affairs by introducing an algorithm that attains the data efficiency and reliable performance of TRPO, while using only first-order optimization. We propose a novel objective with clipped probability ratios, which forms a…"
+              }
+            ]
+          },
+          {
+            "text": "The main contribution is the clipped surrogate objective. It starts from the probability ratio r, which is the probability the new policy gives to an action divided by the probability the old policy gave to it. If the objective simply rewarded larger ratios for good actions, the policy update would become excessively large. PPO therefore clips the ratio to the interval from 1 − ε to 1 + ε, which removes the incentive to move the ratio outside this interval. It then takes the minimum of the clipped and unclipped versions, so the final objective is a pessimistic estimate (a lower bound) of the unclipped one.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "3 Clipped Surrogate Objective",
+                "page": 3,
+                "quote": "Let r t ( θ ) denote the probability ratio r t ( θ ) = π θ ( a t | s t ) π θ old ( a t | s t ) , so r ( θ old ) = 1. TRPO maximizes a “surrogate” objective"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3 Clipped Surrogate Objective",
+                "page": 3,
+                "quote": "The superscript CPI refers to conservative policy iteration [KL02], where this objective was proposed. Without a constraint, maximization of L CPI would lead to an excessively large policy update; hence, we now consider how to modify the objective, to penalize changes to the…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 Clipped Surrogate Objective",
+                "page": 3,
+                "quote": "where epsilon is a hyperparameter, say, ε = 0.2. The motivation for this objective is as follows. The first term inside the min is L CPI . The second term, clip( r t ( θ ) , 1 − ε, 1+ ε ) ˆ A t , modifies the surrogate objective by clipping the probability ratio, which…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also describes an alternative: add a penalty on the KL divergence (a measure of how different two probability distributions are) between the old and new policy, and adapt the penalty coefficient β after each update so that the KL divergence stays near a target value. The authors report that this KL penalty performed worse than clipping in their experiments, but include it as an important baseline.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "4 Adaptive KL Penalty Coefficient",
+                "page": 4,
+                "quote": "Another approach, which can be used as an alternative to the clipped surrogate objective, or in addition to it, is to use a penalty on KL divergence, and to adapt the penalty coefficient so that we achieve some target value of the KL divergence d targ each policy update. In…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Adaptive KL Penalty Coefficient",
+                "page": 4,
+                "quote": "The updated β is used for the next policy update. With this scheme, we occasionally see policy updates where the KL divergence is significantly different from d targ , however, these are rare, and β quickly adjusts. The parameters 1.5 and 2 above are chosen heuristically, but…"
+              }
+            ]
+          },
+          {
+            "text": "The full algorithm works as follows. In each iteration, each of N parallel actors runs the policy for T timesteps and advantage estimates are computed. The surrogate loss is then built on these NT timesteps and optimized with minibatch SGD, or usually Adam for better performance, for K epochs, with minibatch size M ≤ NT. Finally the old parameters are replaced by the new ones. With automatic differentiation, the only change from a typical policy gradient implementation is to construct the new loss and run multiple gradient steps on it.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "A proximal policy optimization (PPO) algorithm that uses fixed-length trajectory segments is shown below. Each iteration, each of N (parallel) actors collect T timesteps of data. Then we construct the surrogate loss on these NT timesteps of data, and optimize it with…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "Run policy π θ old in environment for T timesteps Compute advantage estimates ˆ A 1 , . . . , ˆ A T end for Optimize surrogate L wrt θ , with K epochs and minibatch size M ≤ NT θ old ← θ end for"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "5 Algorithm",
+                "page": 4,
+                "quote": "The surrogate losses from the previous sections can be computed and differentiated with a minor change to a typical policy gradient implementation. For implementations that use automatic differentation, one simply constructs the loss L CLIP or L KLPEN instead of L PG , and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equations (1) and (2), the policy gradient. For every timestep in the batch, take the gradient of the log probability of the action that was chosen, multiply it by the advantage estimate (an estimate of how much better that action was than expected), and average over the batch. Equation (2) is the objective L PG whose gradient gives exactly this estimator.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "2.1 Policy Gradient Methods",
+                "page": 2,
+                "quote": "Policy gradient methods work by computing an estimator of the policy gradient and plugging it into a stochastic gradient ascent algorithm. The most commonly used gradient estimator has the form"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "2.1 Policy Gradient Methods",
+                "page": 2,
+                "quote": "where π θ is a stochastic policy and ˆ A t is an estimator of the advantage function at timestep t . Here, the expectation ˆ E t [ . . . ] indicates the empirical average over a finite batch of samples, in an algorithm that alternates between sampling and optimization.…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "ˆ g = ˆ E t | h | ∇ θ log π θ ( a t | s t ) ˆ A t | i | (1) | L PG ( θ ) = ˆ E t | h | log π θ ( a t | s t ) ˆ A t | i | . (2) | maximize | θ | ˆ E t | π θ ( a t | s t ) | π θ old ( a t | s t ) | ˆ A t | | (3) | The theory justifying TRPO actually suggests using a penalty…"
+              }
+            ]
+          },
+          {
+            "text": "Equations (3) to (5), TRPO. Maximize the average of the probability ratio times the advantage, subject to the average KL divergence between the old and new policy being at most δ. The theory behind TRPO actually suggests subtracting β times the KL divergence instead of using a hard constraint, but it is hard to choose a single β that works well across problems, or even within one problem as learning progresses.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2.2 Trust Region Methods",
+                "page": 2,
+                "quote": "In TRPO [Sch+15b], an objective function (the “surrogate” objective) is maximized subject to a constraint on the size of the policy update. Specifically,"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2.2 Trust Region Methods",
+                "page": 2,
+                "quote": "subject to ˆ E t [KL[ π θ old ( · | s t ) , π θ ( · | s t )]] ≤ δ. (4)"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2.2 Trust Region Methods",
+                "page": 2,
+                "quote": "ˆ A t − β KL[ π θ old ( · | s t ) , π θ ( · | s t )]"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2.2 Trust Region Methods",
+                "page": 2,
+                "quote": "for some coefficient β . This follows from the fact that a certain surrogate objective (which computes the max KL over states instead of the mean) forms a lower bound (i.e., a pessimistic bound) on the performance of the policy π . TRPO uses a hard constraint rather than a…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "ˆ g = ˆ E t | h | ∇ θ log π θ ( a t | s t ) ˆ A t | i | (1) | L PG ( θ ) = ˆ E t | h | log π θ ( a t | s t ) ˆ A t | i | . (2) | maximize | θ | ˆ E t | π θ ( a t | s t ) | π θ old ( a t | s t ) | ˆ A t | | (3) | The theory justifying TRPO actually suggests using a penalty…"
+              }
+            ]
+          },
+          {
+            "text": "Equations (6) and (7), the clipped objective. The ratio r equals 1 when the new policy is the same as the old one. L CPI is the average of r times the advantage. L CLIP is the average of the smaller of two terms: r times the advantage, and the clipped r times the advantage. The effect is that a change in the ratio is ignored when it would make the objective look better, and counted when it makes the objective worse. Near the old policy, L CLIP and L CPI agree to first order; they differ as the policy moves away.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "3 Clipped Surrogate Objective",
+                "page": 3,
+                "quote": "Let r t ( θ ) denote the probability ratio r t ( θ ) = π θ ( a t | s t ) π θ old ( a t | s t ) , so r ( θ old ) = 1. TRPO maximizes a “surrogate” objective"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 Clipped Surrogate Objective",
+                "page": 3,
+                "quote": "min( r t ( θ ) ˆ A t , clip( r t ( θ ) , 1 − ε, 1 + ε ) ˆ A t )"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 Clipped Surrogate Objective",
+                "page": 3,
+                "quote": "where epsilon is a hyperparameter, say, ε = 0.2. The motivation for this objective is as follows. The first term inside the min is L CPI . The second term, clip( r t ( θ ) , 1 − ε, 1+ ε ) ˆ A t , modifies the surrogate objective by clipping the probability ratio, which…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "L CPI ( θ ) = ˆ E t | π θ ( a t | s t ) | π θ old ( a t | s t ) | ˆ A t | | = ˆ E t | h | r t ( θ ) ˆ A t | i | . (6) | The main objective we propose is the following: | L CLIP ( θ ) = ˆ E t | h | i | (7) | r | L CLIP | 0 1 1 + ε | A > 0 | r | L CLIP | 0 1 1 − ε | A < 0 |…"
+              }
+            ]
+          },
+          {
+            "text": "Equation (8), the adaptive KL penalty. The objective is the ratio times the advantage minus β times the KL divergence. After optimizing, compute the average KL divergence d. If d is smaller than the target divided by 1.5, halve β. If d is larger than the target times 1.5, double β. The values 1.5 and 2 were chosen heuristically, and the paper says the algorithm is not very sensitive to them.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "4 Adaptive KL Penalty Coefficient",
+                "page": 4,
+                "quote": "ˆ A t − β KL[ π θ old ( · | s t ) , π θ ( · | s t )]"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4 Adaptive KL Penalty Coefficient",
+                "page": 4,
+                "quote": "• Compute d = ˆ E t [KL[ π θ old ( · | s t ) , π θ ( · | s t )]]"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Adaptive KL Penalty Coefficient",
+                "page": 4,
+                "quote": "The updated β is used for the next policy update. With this scheme, we occasionally see policy updates where the KL divergence is significantly different from d targ , however, these are rare, and β quickly adjusts. The parameters 1.5 and 2 above are chosen heuristically, but…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "0 1 Linear interpolation factor | 0.02 | 0.00 | 0.02 | 0.04 | 0.06 | 0.08 | 0.10 | 0.12 E t [ KL t ] | L CPI = E t [ r t A t ] | E t [clip( r t , 1 , 1 + ) A t ] | Figure 2: Surrogate objectives, as we interpolate between the initial policy parameter θ old , and the updated…"
+              }
+            ]
+          },
+          {
+            "text": "Equation (9), the combined objective. When one network shares parameters between the policy and the value function (which predicts future reward from a state), the objective is L CLIP minus c1 times a squared-error value loss plus c2 times an entropy bonus. The entropy bonus encourages sufficient exploration.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "finite-horizon estimators in [Mni+16]. If using a neural network architecture that shares parameters between the policy and value function, we must use a loss function that combines the policy surrogate and a value function error term. This objective can further be augmented…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "L CLIP + V F + S | t ( θ ) = ˆ E t | | L CLIP | t ( θ ) − c 1 L V F | t ( θ ) + c 2 S [ π θ ]( s t ) | | , (9) | where c 1 , c 2 are coefficients, and S denotes an entropy bonus, and L V F | t is a squared-error loss ( V θ ( s t ) − V targ | Algorithm 1 PPO, Actor-Critic…"
+              }
+            ]
+          },
+          {
+            "text": "Equations (10) to (12), advantage estimation. Because data is collected in segments of T timesteps, the estimator must not look beyond timestep T. Equation (10) adds up the discounted rewards collected in the segment, adds the discounted value estimate of the last state, and subtracts the value estimate of the current state. Equations (11) and (12) give a truncated version of generalized advantage estimation: a sum of one-step errors δ, each weighted by powers of γλ. It reduces to Equation (10) when λ = 1.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "t ) 2 . One style of policy gradient implementation, popularized in [Mni+16] and well-suited for use with recurrent neural networks, runs the policy for T timesteps (where T is much less than the episode length), and uses the collected samples for an update. This style…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "ˆ A t = − V ( s t ) + r t + γr t +1 + · · · + γ T − t +1 r T − 1 + γ T − t V ( s T ) (10)"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "where t specifies the time index in [0 , T ], within a given length- T trajectory segment. Generalizing this choice, we can use a truncated version of generalized advantage estimation, which reduces to Equation ( 10 ) when λ = 1:"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "5 Algorithm",
+                "page": 5,
+                "quote": "ˆ A t = δ t + ( γλ ) δ t +1 + · · · + · · · + ( γλ ) T − t +1 δ T − 1 , (11) where δ t = r t + γV ( s t +1 ) − V ( s t ) (12)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "First, the authors compare surrogate objectives on 7 simulated robotics tasks in OpenAI Gym that use the MuJoCo physics engine, training for one million timesteps on each. The policy is a fully-connected MLP with two hidden layers of 64 units and tanh nonlinearities. Each setting is run with 3 random seeds per environment, and scores are shifted and scaled so a random policy scores 0 and the best result scores 1, then averaged over 21 runs.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "Because we are searching over hyperparameters for each algorithm variant, we chose a computationally cheap benchmark to test the algorithms on. Namely, we used 7 simulated robotics tasks 2"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "implemented in OpenAI Gym [Bro+16], which use the MuJoCo [TET12] physics engine. We do one million timesteps of training on each one. Besides the hyperparameters used for clipping ( ε ) and the KL penalty ( β, d targ ), which we search over, the other hyperparameters are…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "To represent the policy, we used a fully-connected MLP with two hidden layers of 64 units, and tanh nonlinearities, outputting the mean of a Gaussian distribution, with variable standard deviations, following [Sch+15b; Dua+16]. We don’t share parameters between the policy and…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "Each algorithm was run on all 7 environments, with 3 random seeds on each. We scored each run of the algorithm by computing the average total reward of the last 100 episodes. We shifted and scaled the scores for each environment so that the random policy gave a score of 0 and…"
+              }
+            ]
+          },
+          {
+            "text": "Clipping with ε = 0.2 gave the highest score, 0.82, compared with 0.76 for ε = 0.1 and 0.70 for ε = 0.3. The best adaptive KL setting (d targ = 0.01) scored 0.74 and the best fixed KL setting (β = 3) scored 0.72. With no clipping or penalty the score was -0.39, because on half cheetah it led to a very negative score, worse than the initial random policy.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "The results are shown in Table 1 . Note that the score is negative for the setting without clipping or penalties, because for one environment (half cheetah) it leads to a very negative score, which is worse than the initial random policy."
+              },
+              {
+                "paraId": "p6-7",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "No clipping or penalty -0.39 Clipping, ε = 0.1 0.76 Clipping, ε = 0.2 0.82 Clipping, ε = 0.3 0.70 Adaptive KL d targ = 0.003 0.68 Adaptive KL d targ = 0.01 0.74 Adaptive KL d targ = 0.03 0.71 Fixed KL, β = 0.3 0.62 Fixed KL, β = 1.0.71 Fixed KL, β = 3.0.72 Fixed KL, β = 10.0.69"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "Table 1: Results from continuous control benchmark. Average normalized scores (over 21 runs of the algorithm, on 7 environments) for each algorithm / hyperparameter setting . β was initialized at 1."
+              }
+            ]
+          },
+          {
+            "text": "Next, PPO with clipping is compared against tuned implementations of TRPO, the cross-entropy method (CEM), vanilla policy gradient with adaptive stepsize, A2C, and A2C with trust region. The paper reports that PPO outperforms these methods on almost all the continuous control environments. As a showcase, PPO is also trained on three Roboschool tasks with a 3D humanoid that must run, steer, and get up off the ground while being pelted by cubes.",
+            "sources": [
+              {
+                "paraId": "p6-9",
+                "section": "6.2 Comparison to Other Algorithms in the Continuous Domain",
+                "page": 6,
+                "quote": "Next, we compare PPO (with the “clipped” surrogate objective from Section 3 ) to several other methods from the literature, which are considered to be effective for continuous problems. We compared against tuned implementations of the following algorithms: trust region policy…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "6.2 Comparison to Other Algorithms in the Continuous Domain",
+                "page": 7,
+                "quote": "A2C [Mni+16], A2C with trust region [Wan+16]. A2C stands for advantage actor critic, and is a synchronous version of A3C, which we found to have the same or better performance than the asynchronous version. For PPO, we used the hyperparameters from the previous section, with…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "6.3 Showcase in the Continuous Domain: Humanoid Running and Steering",
+                "page": 7,
+                "quote": "To showcase the performance of PPO on high-dimensional continuous control problems, we train on a set of problems involving a 3D humanoid, where the robot must run, steer, and get up offthe ground, possibly while being pelted by cubes. The three tasks we test on are (1)…"
+              }
+            ]
+          },
+          {
+            "text": "On Atari, PPO is compared with well-tuned A2C and ACER on 49 games, using the same policy network for all three. Two metrics are used: average reward per episode over all of training (which favors fast learning) and over the last 100 episodes (which favors final performance), with winners decided by averaging across three trials. The paper summarizes that PPO performs significantly better than A2C in terms of sample complexity and similarly to ACER, while being much simpler.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "6.4 Comparison to Other Algorithms on the Atari Domain",
+                "page": 8,
+                "quote": "We also ran PPO on the Arcade Learning Environment [Bel+15] benchmark and compared against well-tuned implementations of A2C [Mni+16] and ACER [Wan+16]. For all three algorithms, we used the same policy network architechture as used in [Mni+16]. The hyperparameters for PPO…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6.4 Comparison to Other Algorithms on the Atari Domain",
+                "page": 8,
+                "quote": "A table of results and learning curves for all 49 games is provided in Appendix B . We consider the following two scoring metrics: (1) average reward per episode over entire training period (which favors fast learning), and (2) average reward per episode over last 100…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Our experiments compare the performance of various different versions of the surrogate objective, and find that the version with the clipped probability ratios performs best. We also compare PPO to several previous algorithms from the literature. On continuous control tasks,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, but some caveats are visible in the text. The claim of better sample complexity is described as empirical. The surrogate objective comparison uses a deliberately cheap benchmark of 7 tasks with 3 seeds each. PPO wins on almost all continuous control environments, not all, and on Atari it is described as similar to ACER rather than clearly ahead.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We propose a new family of policy gradient methods for reinforcement learning, which alternate between sampling data through interaction with the environment, and optimizing a “surrogate” objective function using stochastic gradient ascent. Whereas standard policy gradient…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "Because we are searching over hyperparameters for each algorithm variant, we chose a computationally cheap benchmark to test the algorithms on. Namely, we used 7 simulated robotics tasks 2"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "Each algorithm was run on all 7 environments, with 3 random seeds on each. We scored each run of the algorithm by computing the average total reward of the last 100 episodes. We shifted and scaled the scores for each environment so that the random policy gave a score of 0 and…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "6.2 Comparison to Other Algorithms in the Continuous Domain",
+                "page": 7,
+                "quote": "A2C [Mni+16], A2C with trust region [Wan+16]. A2C stands for advantage actor critic, and is a synchronous version of A3C, which we found to have the same or better performance than the asynchronous version. For PPO, we used the hyperparameters from the previous section, with…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Our experiments compare the performance of various different versions of the surrogate objective, and find that the version with the clipped probability ratios performs best. We also compare PPO to several previous algorithms from the literature. On continuous control tasks,…"
+              }
+            ]
+          },
+          {
+            "text": "The method still has hyperparameters such as ε, and Table 1 shows the score changes with the value chosen. For the adaptive KL variant, the authors note that updates occasionally have a KL divergence significantly different from the target. The results for running multiple steps on the plain policy gradient loss are also not shown; the paper only states they were similar or worse than the no-clipping setting.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "6.1 Comparison of Surrogate Objectives",
+                "page": 6,
+                "quote": "No clipping or penalty -0.39 Clipping, ε = 0.1 0.76 Clipping, ε = 0.2 0.82 Clipping, ε = 0.3 0.70 Adaptive KL d targ = 0.003 0.68 Adaptive KL d targ = 0.01 0.74 Adaptive KL d targ = 0.03 0.71 Fixed KL, β = 0.3 0.62 Fixed KL, β = 1.0.71 Fixed KL, β = 3.0.72 Fixed KL, β = 10.0.69"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Adaptive KL Penalty Coefficient",
+                "page": 4,
+                "quote": "The updated β is used for the next policy update. With this scheme, we occasionally see policy updates where the KL divergence is significantly different from d targ , however, these are rare, and β quickly adjusts. The parameters 1.5 and 2 above are chosen heuristically, but…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2.1 Policy Gradient Methods",
+                "page": 2,
+                "quote": "While it is appealing to perform multiple steps of optimization on this loss L PG using the same trajectory, doing so is not well-justified, and empirically it often leads to destructively large policy updates (see Section 6.1 ; results are not shown but were similar or worse…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not lay out a detailed future work plan. It does point to concurrent work by Heess et al., who used the adaptive KL variant of PPO to learn locomotion policies for 3D robots. The conclusion positions PPO as a family of methods that is applicable in more general settings than trust-region methods, for example when a joint architecture is used for the policy and value function.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6.3 Showcase in the Continuous Domain: Humanoid Running and Steering",
+                "page": 7,
+                "quote": "To showcase the performance of PPO on high-dimensional continuous control problems, we train on a set of problems involving a 3D humanoid, where the robot must run, steer, and get up offthe ground, possibly while being pelted by cubes. The three tasks we test on are (1)…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "7 Conclusion",
+                "page": 8,
+                "quote": "We have introduced proximal policy optimization, a family of policy optimization methods that use multiple epochs of stochastic gradient ascent to perform each policy update. These methods have the stability and reliability of trust-region methods but are much simpler to…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n    A[Start iteration with old policy parameters] --> B[N parallel actors run the policy for T timesteps each]\n    B --> C[Compute advantage estimates for every timestep]\n    C --> D[Gather NT timesteps of data]\n    D --> E[Compute probability ratio r of new policy to old policy]\n    E --> F[Clip r between 1 minus epsilon and 1 plus epsilon]\n    F --> G[Take minimum of clipped and unclipped terms to get L CLIP]\n    G --> H[If network is shared subtract value loss and add entropy bonus]\n    H --> I[Optimize with minibatch SGD or Adam for K epochs]\n    I --> J[Replace old parameters with new parameters]\n    J --> A",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Policy gradient",
+        "explainer": "In reinforcement learning, a policy is a function (often a neural network) that gives probabilities for each action in a state. Policy gradient methods improve it directly: make actions that led to better-than-expected reward more likely, and others less likely, using gradient ascent."
+      },
+      {
+        "name": "Advantage function",
+        "explainer": "The advantage tells you how much better an action was compared with what the agent expected on average from that state. Positive advantage means the action was better than usual, negative means worse. It is used as the weight in policy gradient updates."
+      },
+      {
+        "name": "KL divergence",
+        "explainer": "KL divergence is a number that measures how different one probability distribution is from another. It is zero when they are identical and grows as they differ. Here it measures how far the new policy has moved from the old one."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "reinforcement-learning",
+      "policy-gradient",
+      "ppo",
+      "deep-learning",
+      "optimization"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement PPO with the clipped objective from scratch in PyTorch on a small Gym-style control task such as CartPole or Pendulum. Then run an ablation like the paper's Table 1: compare no clipping against ε = 0.1, 0.2 and 0.3 over 3 random seeds and plot the learning curves."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
