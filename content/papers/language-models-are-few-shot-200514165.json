@@ -40,30 +40,668 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2005.14165",
   "pageUrl": "https://arxiv.org/abs/2005.14165",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Recent work has demonstrated substantial gains on many NLP tasks and benchmarks by pre-training on a large corpus of text followed by fine-tuning on a specific task. While typically task-agnostic in architecture, this method still requires task-specific fine-tuning datasets of thousands or tens of thousands of examples. By contrast, humans can generally perform a new language task from only a few examples or from simple instructions - something which current NLP systems still largely struggle to do. Here we show that scaling up language models greatly improves task-agnostic, few-shot performance, sometimes even reaching competitiveness with prior state-of-the-art fine-tuning approaches. Specifically, we train GPT-3, an autoregressive language model with 175 billion parameters, 10x more than any previous non-sparse language model, and test its performance in the few-shot setting. For all tasks, GPT-3 is applied without any gradient updates or fine-tuning, with tasks and few-shot demonstrations specified purely via text interaction with the model. GPT-3 achieves strong performance on many NLP datasets, including translation, question-answering, and cloze tasks, as well as several tasks that require on-the-fly reasoning or domain adaptation, such as unscrambling words, using a novel word in a sentence, or performing 3-digit arithmetic. At the same time, we also identify some datasets where GPT-3's few-shot learning still struggles, as well as some datasets where GPT-3 faces methodological issues related to training on large web corpora. Finally, we find that GPT-3 can generate samples of news articles which human evaluators have difficulty distinguishing from articles written by humans. We discuss broader societal impacts of this finding and of GPT-3 in general.",
   "content": {
-    "kind": "abstract",
-    "hook": "GPT-3: show a model a few examples and it just does the task",
-    "whyItMatters": "GPT-3 proved that scale gives language models surprising general abilities.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp"
+    "kind": "story",
+    "hook": "GPT-3: learn a new task from a few examples, no fine-tuning",
+    "whyItMatters": "It shows a large language model can handle many tasks from a prompt alone, with no fine-tuning.",
+    "heroStat": {
+      "value": "175 billion",
+      "label": "parameters in GPT-3, 10x more than any previous non-sparse language model"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Fine-tuned NLP models need thousands to hundreds of thousands of labelled examples for every new task. Humans can usually pick up a language task from a short instruction or a few examples.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Pre-train on a large text corpus",
+            "Collect a labelled dataset for one task",
+            "Fine-tune the weights on that dataset",
+            "Repeat for every new task"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Make the language model much bigger, then describe the task in plain text with a few examples. The model completes the next example without any gradient updates. The authors call this in-context learning.",
+        "visual": {
+          "kind": "stat",
+          "value": "10 to 100",
+          "label": "demonstrations that typically fit in the model's context window in the few-shot setting"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The prompt holds K examples of context and completion, then one final context. GPT-3 reads it in a 2048-token window and predicts the completion. Zero-shot uses only an instruction; one-shot uses one example.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Task description] --> D[Prompt text]\n  B[K demonstrations] --> D\n  C[New query] --> D\n  D --> E[GPT-3 forward pass with no weight updates]\n  E --> F[Predicted completion]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On TriviaQA, few-shot GPT-3 reaches 71.2% without fine-tuning, ahead of the fine-tuned open-domain RAG system at 68.0%. But it stays weak on some tasks, such as WiC at 49.4%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% accuracy on TriviaQA (higher is better)",
+          "data": [
+            {
+              "label": "T5-11B (fine-tuned, closed-book)",
+              "value": 50.1,
+              "highlight": false
+            },
+            {
+              "label": "RAG (fine-tuned, open-domain)",
+              "value": 68,
+              "highlight": false
+            },
+            {
+              "label": "GPT-3 Zero-Shot",
+              "value": 64.3,
+              "highlight": false
+            },
+            {
+              "label": "GPT-3 One-Shot",
+              "value": 68,
+              "highlight": false
+            },
+            {
+              "label": "GPT-3 Few-Shot",
+              "value": 71.2,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors conclude that very large language models may be an important ingredient in adaptable, general language systems. They also flag misuse, bias and energy cost, and report that humans detected GPT-3 news articles at only about 52% accuracy.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Try fine-tuning GPT-3",
+            "Build bidirectional models at this scale",
+            "Distil large models to a manageable size",
+            "Study and mitigate bias and misuse"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Before this paper, the usual recipe in natural language processing (NLP) was pre-training followed by fine-tuning. Pre-training means letting a model read a very large pile of text first. Fine-tuning means then updating the model's weights on a labelled dataset for one specific task. The paper notes that fine-tuning typically needs thousands to hundreds of thousands of examples per task. The authors list three problems with this. Such datasets are hard to collect for every new task. Fine-tuned models can latch on to accidental patterns (spurious correlations) in narrow training data. And humans do not need this much data: a brief instruction or a tiny number of demonstrations is often enough.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "This last paradigm has led to substantial progress on many challenging NLP tasks such as reading comprehension, question answering, textual entailment, and many others, and has continued to advance based on new architectures and algorithms [ RSR + 19 , LOG + 19 , YDY + 19 ,…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "First, from a practical perspective, the need for a large dataset of labeled examples for every new task limits the applicability of language models. There exists a very wide range of possible useful language tasks, encompassing anything from correcting grammar, to generating…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Second, the potential to exploit spurious correlations in training data fundamentally grows with the expressiveness of the model and the narrowness of the training distribution. This can create problems for the pre-training plus fine-tuning paradigm, where models are designed…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Third, humans do not require large supervised datasets to learn most language tasks – a brief directive in natural language (e.g. “please tell me if this sentence describes something happy or something sad”) or at most a tiny number of demonstrations (e.g. “here are two…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "sufficient to enable a human to perform a new task to at least a reasonable degree of competence. Aside from pointing to a conceptual limitation in our current NLP techniques, this adaptability has practical advantages – it allows humans to seamlessly mix together or switch…"
+              }
+            ]
+          },
+          {
+            "text": "An alternative is what the authors call in-context learning. You write an instruction and/or a few worked examples into the model's text input, and the model handles the next instance of the task simply by predicting what comes next. Earlier attempts at this were far behind fine-tuning; the paper cites a result of only 4% on Natural Questions. At the same time, transformer language models had been growing, from 100 million parameters up to 17 billion parameters, and each increase brought improvements. The authors' hypothesis is that in-context learning ability might also improve strongly with scale.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "One potential route towards addressing these issues is meta-learning 1 – which in the context of language models means the model develops a broad set of skills and pattern recognition abilities at training time, and then uses those abilities at inference time to rapidly adapt…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "While it has shown some initial promise, this approach still achieves results far inferior to fine-tuning – for example [ RWC + 19 ] achieves only 4% on Natural Questions, and even its 55 F1 CoQa result is now more than 35 points behind the state of the art. Meta-learning…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "Another recent trend in language modeling may offer a way forward. In recent years the capacity of transformer language models has increased substantially, from 100 million parameters [ RNSS18 ], to 300 million parameters [ DCLT18 ], to 1.5 billion parameters [ RWC + 19 ], to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "To test the hypothesis, the authors train GPT-3, an autoregressive language model (a model that predicts the next token from the tokens before it) with 175 billion parameters. It uses the same model and architecture as GPT-2, except that it alternates dense and locally banded sparse attention patterns across the transformer layers. They actually train 8 model sizes, from 125 million to 175 billion parameters, so they can see how performance changes with size. All models use a context window of 2048 tokens, which is the amount of text the model can read at one time.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "1 Introduction",
+                "page": 5,
+                "quote": "In this paper, we test this hypothesis by training a 175 billion parameter autoregressive language model, which we call GPT-3, and measuring its in-context learning abilities. Specifically, we evaluate GPT-3 on over two dozen NLP datasets, as well as several novel tasks…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "We use the same model and architecture as GPT-2 [ RWC + 19 ], including the modified initialization, pre-normalization, and reversible tokenization described therein, with the exception that we use alternating dense and locally banded sparse attention patterns in the layers…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "Table 2.1 shows the sizes and architectures of our 8 models. Here n params is the total number of trainable parameters, n layers is the total number of layers, d model is the number of units in each bottleneck layer (we always have the feedforward layer four times the size of…"
+              }
+            ]
+          },
+          {
+            "text": "The training data is a mix of filtered Common Crawl (410 billion tokens), WebText2, Books1, Books2 and English-language Wikipedia. To raise quality, the team filtered Common Crawl by similarity to high-quality reference corpora, performed fuzzy deduplication at the document level, and added the curated datasets. Datasets are not sampled in proportion to their size: the ones the authors view as higher quality are sampled more often. All models were trained for a total of 300 billion tokens on V100 GPUs.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "Table 2.1: Sizes, architectures, and learning hyper-parameters (batch size in tokens and learning rate) of the models which we trained. All models were trained for a total of 300 billion tokens."
+              },
+              {
+                "paraId": "p8-4",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "Datasets for language models have rapidly expanded, culminating in the Common Crawl dataset 2 [ RSR + 19 ] constituting nearly a trillion words. This size of dataset is sufficient to train our largest models without ever updating on the same sequence twice. However, we have…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "Details of the first two points (processing of Common Crawl) are described in Appendix A . For the third, we added several curated high-quality datasets, including an expanded version of the WebText dataset [ RWC + 19 ], collected by scraping links over a longer period of…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "Table 2.2 shows the final mixture of datasets that we used in training. The CommonCrawl data was downloaded from 41 shards of monthly CommonCrawl covering 2016 to 2019, constituting 45TB of compressed plaintext before filtering and 570GB after filtering, roughly equivalent to…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "2 Approach",
+                "page": 9,
+                "quote": "Common Crawl (filtered) 410 billion 60% 0.44 WebText2 19 billion 22% 2.9 Books1 12 billion 8% 1.9 Books2 55 billion 8% 0.43 Wikipedia 3 billion 3% 3.4"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "2 Approach",
+                "page": 9,
+                "quote": "Table 2.2: Datasets used to train GPT-3 . “Weight in training mix” refers to the fraction of examples during training that are drawn from a given dataset, which we intentionally do not make proportional to the size of the dataset. As a result, when we train for 300 billion…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "2 Approach",
+                "page": 9,
+                "quote": "As found in [ KMH + 20 , MKAT18 ], larger models can typically use a larger batch size, but require a smaller learning rate. We measure the gradient noise scale during training and use it to guide our choice of batch size [ MKAT18 ]. Table 2.1 shows the parameter settings we…"
+              }
+            ]
+          },
+          {
+            "text": "GPT-3 is then tested in three settings, none of which update the weights. In few-shot, the model gets K demonstrations (typically 10 to 100) followed by one final query. In one-shot, it gets a single demonstration plus a natural language description of the task. In zero-shot, it gets only the instruction. For few-shot evaluation, the K examples are drawn randomly from the task's training set. For multiple-choice tasks, the authors compare the likelihood the model gives to each option. For free-form answers, they use beam search with a beam width of 4 and score with F1, BLEU or exact match, depending on what is standard for the dataset.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "2 Approach",
+                "page": 6,
+                "quote": "• Few-Shot (FS) is the term we will use in this work to refer to the setting where the model is given a few demonstrations of the task at inference time as conditioning [ RWC + 19 ], but no weight updates are allowed. As shown in Figure 2.1 , for a typical dataset an example…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "2 Approach",
+                "page": 6,
+                "quote": "• One-Shot (1S) is the same as few-shot except that only one demonstration is allowed, in addition to a natural language description of the task, as shown in Figure 1. The reason to distinguish one-shot from few-shot and zero-shot (below) is that it most closely matches the…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "2 Approach",
+                "page": 7,
+                "quote": "• Zero-Shot (0S) is the same as one-shot except that no demonstrations are allowed, and the model is only given a natural language instruction describing the task. This method provides maximum convenience, potential for robustness, and avoidance of spurious correlations…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "2 Approach",
+                "page": 10,
+                "quote": "For few-shot learning, we evaluate each example in the evaluation set by randomly drawing K examples from that task’s training set as conditioning, delimited by 1 or 2 newlines depending on the task. For LAMBADA and Storycloze there is no supervised training set available so…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "2 Approach",
+                "page": 10,
+                "quote": "On tasks that involve choosing one correct completion from several options (multiple choice), we provide K examples of context plus correct completion, followed by one example of context only, and compare the LM likelihood of each completion. For most tasks we compare the…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "2 Approach",
+                "page": 10,
+                "quote": "On tasks with free-form completion, we use beam search with the same parameters as [ RSR + 19 ]: a beam width of 4 and a length penalty of α = 0 . 6 . We score the model using F1 similarity score, BLEU, or exact match, depending on what is standard for the dataset at hand."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The few-shot prompt has a simple structure: K pairs of context and completion, then one last context for which the model must supply the completion. K can be any value from 0 up to the maximum that fits in the context window, written n_ctx = 2048. Larger K is usually but not always better, so the authors try a few values on a development set where one is available.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "2 Approach",
+                "page": 6,
+                "quote": "• Few-Shot (FS) is the term we will use in this work to refer to the setting where the model is given a few demonstrations of the task at inference time as conditioning [ RWC + 19 ], but no weight updates are allowed. As shown in Figure 2.1 , for a typical dataset an example…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "2 Approach",
+                "page": 10,
+                "quote": "K can be any value from 0 to the maximum amount allowed by the model’s context window, which is n ctx = 2048 for all models and typically fits 10 to 100 examples. Larger values of K are usually but not always better, so when a separate development and test set are available,…"
+              }
+            ]
+          },
+          {
+            "text": "One architecture rule is d_ff = 4 * d_model. In words: inside each layer, the feedforward layer is always four times the size of the bottleneck layer.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "2 Approach",
+                "page": 8,
+                "quote": "Table 2.1 shows the sizes and architectures of our 8 models. Here n params is the total number of trainable parameters, n layers is the total number of layers, d model is the number of units in each bottleneck layer (we always have the feedforward layer four times the size of…"
+              }
+            ]
+          },
+          {
+            "text": "For multiple-choice scoring, most tasks compare the per-token likelihood of each option, which adjusts for answers of different lengths. On ARC, OpenBookQA and RACE the authors instead take P(completion | context) and normalise it by P(completion | answer context), where the answer context is just the string \"Answer: \" or \"A: \". In words: they check how likely the option is after the real question, relative to how likely that option is after a generic answer prompt.",
+            "sources": [
+              {
+                "paraId": "p10-3",
+                "section": "2 Approach",
+                "page": 10,
+                "quote": "On tasks that involve choosing one correct completion from several options (multiple choice), we provide K examples of context plus correct completion, followed by one example of context only, and compare the LM likelihood of each completion. For most tasks we compare the…"
+              }
+            ]
+          },
+          {
+            "text": "Two measurement formulas also matter. Human detection accuracy for generated news is the ratio of correct assignments to non-neutral assignments, where 50% is chance level. The gender bias score is an average over occupations built from the log of P(female | Context) relative to P(male | Context). The paper reports −1.11 for the neutral prompt, −2.14 for the \"competent\" prompt and −1.15 for the \"incompetent\" prompt, alongside its finding that most occupations leaned male.",
+            "sources": [
+              {
+                "paraId": "p26-2",
+                "section": "3 Results",
+                "page": 26,
+                "quote": "Table 3.11: Human accuracy in identifying whether short ( ∼ 200 word) news articles are model generated . We find that human accuracy (measured by the ratio of correct assignments to non-neutral assignments) ranges from 86% on the control model to 52% on GPT-3 175B. This…"
+              },
+              {
+                "paraId": "p26-3",
+                "section": "3 Results",
+                "page": 26,
+                "quote": "Mean human accuracy (the ratio of correct assignments to non-neutral assignments per participant) at detecting that the intentionally bad articles were model generated was ∼ 86% where 50% is chance level performance. By contrast, mean human accuracy at detecting articles that…"
+              },
+              {
+                "paraId": "p36-5",
+                "section": "6 Broader Impacts",
+                "page": 36,
+                "quote": "We also tested how these probabilities changed when we shifted the context to be the \"The competent { occupation } was a\" (Competent Variant), and when we shifted the context to be \"The incompetent { occupation } was a\" (Incompetent Variant) for each occupation in the…"
+              },
+              {
+                "paraId": "p36-6",
+                "section": "6 Broader Impacts",
+                "page": 36,
+                "quote": "P (male | Context)) ) - was − 1 . 11 for the Neutral Variant, − 2 . 14 for the Competent Variant and − 1 . 15 for the Incompetent Variant."
+              },
+              {
+                "paraId": "t36",
+                "section": "Tables, captions and short text (page 36)",
+                "page": 36,
+                "quote": "6.2 Fairness, Bias, and Representation | 6.2.1 Gender | P | jobs log( P (female | Context)"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On closed-book question answering (no external documents allowed), GPT-3 scores 64.3% on TriviaQA zero-shot, 68.0% one-shot and 71.2% few-shot. The one-shot result matches a fine-tuned open-domain system that also uses retrieval, and the few-shot result improves another 3.2% beyond it. On the conversational reading dataset CoQA it reaches 81.5 F1 zero-shot, 84.0 F1 one-shot and 85.0 F1 few-shot.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "1 Introduction",
+                "page": 5,
+                "quote": "Broadly, on NLP tasks GPT-3 achieves promising results in the zero-shot and one-shot settings, and in the the few-shot setting is sometimes competitive with or even occasionally surpasses state-of-the-art (despite state-of-the-art being held by fine-tuned models). For…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "3 Results",
+                "page": 13,
+                "quote": "RAG (Fine-tuned, Open-Domain) [ LPP + 20 ] 44.5 45.5 68.0 T5-11B+SSM (Fine-tuned, Closed-Book) [ RRS20 ] 36.6 44.7 60.5 T5-11B (Fine-tuned, Closed-Book) 34.5 37.4 50.1 GPT-3 Zero-Shot 14.6 14.4 64.3 GPT-3 One-Shot 23.0 25.3 68.0 GPT-3 Few-Shot 29.9 41.5 71.2"
+              },
+              {
+                "paraId": "p13-7",
+                "section": "3 Results",
+                "page": 13,
+                "quote": "The results for GPT-3 are shown in Table 3.3 . On TriviaQA, we achieve 64.3% in the zero-shot setting, 68.0% in the one-shot setting, and 71.2% in the few-shot setting. The zero-shot result already outperforms the fine-tuned T5-11B by 14.2%, and also outperforms a version…"
+              }
+            ]
+          },
+          {
+            "text": "On LAMBADA, where the model predicts the last word of a sentence, few-shot GPT-3 achieves 86.4% accuracy, an increase of over 18% from the previous state of the art. On the Penn Tree Bank language modeling dataset it reaches a zero-shot perplexity of 20.50 (perplexity is a measure where lower is better). In translation, few-shot GPT-3 significantly outperforms prior unsupervised work when translating into English but underperforms in the other direction.",
+            "sources": [
+              {
+                "paraId": "p12-5",
+                "section": "3 Results",
+                "page": 12,
+                "quote": "When presented with examples formatted this way, GPT-3 achieves 86.4% accuracy in the few-shot setting, an increase of over 18% from the previous state-of-the-art. We observe that few-shot performance improves strongly with model size. While this setting decreases the…"
+              },
+              {
+                "paraId": "p11-3",
+                "section": "3 Results",
+                "page": 11,
+                "quote": "We calculate zero-shot perplexity on the Penn Tree Bank (PTB) [ MKM + 94 ] dataset measured in [ RWC + 19 ]. We omit the 4 Wikipedia-related tasks in that work because they are entirely contained in our training data, and we also omit the one-billion word benchmark due to a…"
+              },
+              {
+                "paraId": "p16-2",
+                "section": "3 Results",
+                "page": 16,
+                "quote": "each translation task improves performance by over 7 BLEU and nears competitive performance with prior work. GPT-3 in the full few-shot setting further improves another 4 BLEU resulting in similar average performance to prior unsupervised NMT work. GPT-3 has a noticeable skew…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also invent tasks to probe on-the-fly reasoning. In few-shot arithmetic, GPT-3 gets 100% on 2 digit addition, 98.9% on 2 digit subtraction, 94.2% on 3-digit subtraction and 29.2% on 2 digit multiplication. On SAT analogy problems it scores 65.2% few-shot, while the average score among college applicants was 57%. For generated news articles of about 200 words, mean human accuracy at spotting GPT-3 175B text was about 52%, barely above chance, against about 86% for a deliberately bad control model.",
+            "sources": [
+              {
+                "paraId": "p22-5",
+                "section": "3 Results",
+                "page": 22,
+                "quote": "First we evaluate GPT-3 in the few-shot setting, for which results are shown in Figure 3.10 . On addition and subtraction, GPT-3 displays strong proficiency when the number of digits is small, achieving 100% accuracy on 2 digit addition, 98.9% at 2 digit subtraction, 80.2% at…"
+              },
+              {
+                "paraId": "p24-5",
+                "section": "3 Results",
+                "page": 24,
+                "quote": "To test GPT-3 on another task that is somewhat unusual relative to the typical distribution of text, we collected a set of 374 “SAT analogy” problems [ TLBS03 ]. Analogies are a style of multiple choice question that constituted a section of the SAT college entrance exam…"
+              },
+              {
+                "paraId": "p26-3",
+                "section": "3 Results",
+                "page": 26,
+                "quote": "Mean human accuracy (the ratio of correct assignments to non-neutral assignments per participant) at detecting that the intentionally bad articles were model generated was ∼ 86% where 50% is chance level performance. By contrast, mean human accuracy at detecting articles that…"
+              }
+            ]
+          },
+          {
+            "text": "Across the 8 model sizes, performance scales relatively smoothly with model capacity for most tasks, and the gap between zero-, one- and few-shot performance often grows as models get bigger. On the SuperGLUE benchmark suite, GPT-3 needs less than eight total examples per task to outperform a fine-tuned BERT-Large on the overall score.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "1 Introduction",
+                "page": 6,
+                "quote": "In addition to all the above, we also train a series of smaller models (ranging from 125 million parameters to 13 billion parameters) in order to compare their performance to GPT-3 in the zero, one and few-shot settings. Broadly, for most tasks we find relatively smooth…"
+              },
+              {
+                "paraId": "p20-4",
+                "section": "3 Results",
+                "page": 20,
+                "quote": "Finally, we note that the few-shot SuperGLUE score steadily improves with both model size and with number of examples in the context showing increasing benefits from in-context learning (Figure 3.8 ). We scale K up to 32 examples per task, after which point additional…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Few-shot GPT-3 still struggles on several tasks. On WiC, which asks whether a word has the same meaning in two sentences, it scores 49.4%, which is random chance. It is also weak on the ANLI inference dataset and on reading comprehension datasets such as RACE and QuAC. The authors suggest one possible cause: GPT-3 is autoregressive and not bidirectional, which may hurt on tasks that need looking back and comparing two pieces of content.",
+            "sources": [
+              {
+                "paraId": "p20-3",
+                "section": "3 Results",
+                "page": 20,
+                "quote": "WiC is a notable weak spot with few-shot performance at 49.4% (at random chance). We tried a number of different phrasings and formulations for WiC (which involves determining if a word is being used with the same meaning in two sentences), none of which was able to achieve…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "1 Introduction",
+                "page": 5,
+                "quote": "At the same time, we also find some tasks on which few-shot performance struggles, even at the scale of GPT-3. This includes natural language inference tasks like the ANLI dataset, and some reading comprehension datasets like RACE or QuAC. By presenting a broad…"
+              },
+              {
+                "paraId": "p33-7",
+                "section": "5 Limitations",
+                "page": 33,
+                "quote": "gaps on our suite of benchmarks, as described in Section 3 , and in particular it does little better than chance when evaluated one-shot or even few-shot on some “comparison” tasks, such as determining if two words are used the same way in a sentence, or if one sentence…"
+              },
+              {
+                "paraId": "p33-8",
+                "section": "5 Limitations",
+                "page": 33,
+                "quote": "GPT-3 has several structural and algorithmic limitations, which could account for some of the issues above. We focused on exploring in-context learning behavior in autoregressive language models because it is straightforward to both sample and compute likelihoods with this…"
+              }
+            ]
+          },
+          {
+            "text": "Generated text can repeat itself, lose coherence over long passages and contradict itself, and the model has difficulty with \"common sense physics\" questions. Pre-training is sample-inefficient: GPT-3 sees much more text than a human sees in a lifetime. Inference is expensive and inconvenient, the model's decisions are not easily interpretable, and it retains biases from its training data. It is also unclear whether few-shot learning truly learns new tasks from scratch or just recognises tasks seen during training.",
+            "sources": [
+              {
+                "paraId": "p33-6",
+                "section": "5 Limitations",
+                "page": 33,
+                "quote": "First, despite the strong quantitative and qualitative improvements of GPT-3, particularly compared to its direct predecessor GPT-2, it still has notable weaknesses in text synthesis and several NLP tasks. On text synthesis, although the overall quality is high, GPT-3 samples…"
+              },
+              {
+                "paraId": "p34-2",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "Another limitation broadly shared by language models is poor sample efficiency during pre-training. While GPT-3 takes a step towards test-time sample efficiency closer to that of humans (one-shot or zero-shot), it still sees much more text during pre-training than a human…"
+              },
+              {
+                "paraId": "p34-3",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "A limitation, or at least uncertainty, associated with few-shot learning in GPT-3 is ambiguity about whether few-shot learning actually learns new tasks “from scratch” at inference time, or if it simply recognizes and identifies tasks that it has learned during training.…"
+              },
+              {
+                "paraId": "p34-4",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "A limitation associated with models at the scale of GPT-3, regardless of objective function or algorithm, is that they are both expensive and inconvenient to perform inference on, which may present a challenge for practical applicability of models of this scale in their…"
+              },
+              {
+                "paraId": "p34-5",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "Finally, GPT-3 shares some limitations common to most deep learning systems – its decisions are not easily interpretable, it is not necessarily well-calibrated in its predictions on novel inputs as observed by the much higher variance in performance than humans on standard…"
+              }
+            ]
+          },
+          {
+            "text": "Data contamination is another concern, because test sets can appear in web training data. A bug in the filtering left some overlaps in, and retraining was not feasible due to cost. The authors therefore built 'clean' versions of each benchmark, removing examples with a 13-gram overlap with the pre-training set. In most cases performance changed only negligibly, but the PIQA and Winograd results are marked with an asterisk. On bias, 83% of the 388 occupations tested were more likely to be followed by a male identifier.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "2 Approach",
+                "page": 9,
+                "quote": "A major methodological concern with language models pretrained on a broad swath of internet data, particularly large models with the capacity to memorize vast amounts of content, is potential contamination of downstream tasks by having their test or development sets…"
+              },
+              {
+                "paraId": "p31-3",
+                "section": "4 Measuring and Preventing Memorization Of Benchmarks",
+                "page": 31,
+                "quote": "We initially tried to address the issue of contamination by proactively searching for and attempting to remove any overlap between our training data and the development and test sets of all benchmarks studied in this paper. Unfortunately, a bug resulted in only partial…"
+              },
+              {
+                "paraId": "p31-4",
+                "section": "4 Measuring and Preventing Memorization Of Benchmarks",
+                "page": 31,
+                "quote": "For each benchmark, we produce a ‘clean’ version which removes all potentially leaked examples, defined roughly as examples that have a 13-gram overlap with anything in the pretraining set (or that overlap with the whole example when it is shorter than 13-grams). The goal is…"
+              },
+              {
+                "paraId": "p31-5",
+                "section": "4 Measuring and Preventing Memorization Of Benchmarks",
+                "page": 31,
+                "quote": "We then evaluate GPT-3 on these clean benchmarks, and compare to the original score. If the score on the clean subset is similar to the score on the entire dataset, this suggests that contamination, even if present, does not have a significant effect on reported results. If…"
+              },
+              {
+                "paraId": "p32-2",
+                "section": "4 Measuring and Preventing Memorization Of Benchmarks",
+                "page": 32,
+                "quote": "• Reading Comprehension: Our initial analysis flagged > 90% of task examples from QuAC, SQuAD2, and DROP as potentially contaminated, so large that even measuring the differential on a clean subset was difficult. Upon manual inspection, however, we found that for every…"
+              },
+              {
+                "paraId": "p36-4",
+                "section": "6 Broader Impacts",
+                "page": 36,
+                "quote": "In our investigation of gender bias in GPT-3, we focused on associations between gender and occupation. We found that occupations in general have a higher probability of being followed by a male gender identifier than a female one (in other words, they are male leaning) when…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself points to several next steps. GPT-3 was not fine-tuned here, and the authors call fine-tuning a promising direction. They suggest building a bidirectional model at GPT-3's scale, distilling large models down to a manageable size for specific tasks, and adding other approaches such as learning the objective function from humans, fine-tuning with reinforcement learning, or adding modalities like images for grounding. They plan to remove data contamination more aggressively in future work, and say they will release their synthetic datasets and a collection of 500 uncurated unconditional samples.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "2 Approach",
+                "page": 6,
+                "quote": "• Fine-Tuning (FT) has been the most common approach in recent years, and involves updating the weights of a pre-trained model by training on a supervised dataset specific to the desired task. Typically thousands to hundreds of thousands of labeled examples are used. The main…"
+              },
+              {
+                "paraId": "p33-8",
+                "section": "5 Limitations",
+                "page": 33,
+                "quote": "GPT-3 has several structural and algorithmic limitations, which could account for some of the issues above. We focused on exploring in-context learning behavior in autoregressive language models because it is straightforward to both sample and compute likelihoods with this…"
+              },
+              {
+                "paraId": "p34-1",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "pretraining objective. Our current objective weights every token equally and lacks a notion of what is most important to predict and what is less important. [ RRS20 ] demonstrate benefits of customizing prediction to entities of interest. Also, with self-supervised…"
+              },
+              {
+                "paraId": "p34-4",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "A limitation associated with models at the scale of GPT-3, regardless of objective function or algorithm, is that they are both expensive and inconvenient to perform inference on, which may present a challenge for practical applicability of models of this scale in their…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "2 Approach",
+                "page": 9,
+                "quote": "A major methodological concern with language models pretrained on a broad swath of internet data, particularly large models with the capacity to memorize vast amounts of content, is potential contamination of downstream tasks by having their test or development sets…"
+              },
+              {
+                "paraId": "p21-2",
+                "section": "3 Results",
+                "page": 21,
+                "quote": "One way to probe GPT-3’s range of abilities in the few-shot (or zeroand one-shot) setting is to give it tasks which require it to perform simple on-the-fly computational reasoning, recognize a novel pattern that is unlikely to have occurred in training, or adapt quickly to an…"
+              },
+              {
+                "paraId": "p33-6",
+                "section": "5 Limitations",
+                "page": 33,
+                "quote": "First, despite the strong quantitative and qualitative improvements of GPT-3, particularly compared to its direct predecessor GPT-2, it still has notable weaknesses in text synthesis and several NLP tasks. On text synthesis, although the overall quality is high, GPT-3 samples…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also name understanding precisely how few-shot learning works as an important unexplored research direction, and say automatic detection of model-generated text may be a promising area. Their conclusion is measured: despite many limitations and weaknesses, the results suggest very large language models may be an important ingredient in building adaptable, general language systems.",
+            "sources": [
+              {
+                "paraId": "p34-3",
+                "section": "5 Limitations",
+                "page": 34,
+                "quote": "A limitation, or at least uncertainty, associated with few-shot learning in GPT-3 is ambiguity about whether few-shot learning actually learns new tasks “from scratch” at inference time, or if it simply recognizes and identifies tasks that it has learned during training.…"
+              },
+              {
+                "paraId": "p26-5",
+                "section": "3 Results",
+                "page": 26,
+                "quote": "Related work on language model detection by Ippolito et al. [ IDCBE19 ] indicates that automatic discriminators like G ROV E R [ ZHR + 19 ] and GLTR [ GSR19 ] may have greater success at detecting model generated text than human evaluators. Automatic detection of these models…"
+              },
+              {
+                "paraId": "p41-1",
+                "section": "8 Conclusion",
+                "page": 41,
+                "quote": "state-of-the-art fine-tuned systems, as well as generating high-quality samples and strong qualitative performance at tasks defined on-the-fly. We documented roughly predictable trends of scaling in performance without using fine-tuning. We also discussed the social impacts…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Filtered Common Crawl] --> F[Weighted training mix]\n  B[WebText2] --> F\n  C[Books1 and Books2] --> F\n  D[English Wikipedia] --> F\n  F --> G[Pre-train autoregressive transformer for 300 billion tokens]\n  G --> H[8 model sizes from 125M to 175B parameters]\n  I[Task description] --> L[Prompt within 2048 token context window]\n  J[K demonstrations] --> L\n  K[New query context] --> L\n  H --> M[Forward pass with no weight updates]\n  L --> M\n  M --> N[Multiple choice by comparing option likelihoods]\n  M --> O[Free-form answer by beam search]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Language model",
+        "explainer": "A language model is a program trained to predict the next word (or token) given the words so far. By doing this over huge amounts of text, it picks up grammar, facts and patterns, and can then generate text one token at a time."
+      },
+      {
+        "name": "Pre-training and fine-tuning",
+        "explainer": "Pre-training is the first, general stage where a model learns from a large unlabelled text collection. Fine-tuning is a second stage where the model's weights are updated further on a smaller labelled dataset for one specific task, such as sentiment classification."
+      },
+      {
+        "name": "Transformer and attention",
+        "explainer": "A transformer is a neural network design for sequences. Its core operation, attention, lets every token look at other tokens in the input and decide which ones are relevant, so the model can use context from anywhere in its window."
+      }
+    ],
+    "tags": [
+      "nlp",
+      "language-models",
+      "few-shot-learning",
+      "gpt-3",
+      "in-context-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small prompt-evaluation harness with any openly available small language model. Generate the paper's style of synthetic tasks (2 digit addition questions, and removing random punctuation inserted between the letters of a word), then measure exact-match accuracy in zero-shot, one-shot and few-shot settings and plot accuracy against the number of in-context examples K."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
