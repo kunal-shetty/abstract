@@ -13,30 +13,584 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1412.6572",
   "pageUrl": "https://arxiv.org/abs/1412.6572",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Several machine learning models, including neural networks, consistently misclassify adversarial examples---inputs formed by applying small but intentionally worst-case perturbations to examples from the dataset, such that the perturbed input results in the model outputting an incorrect answer with high confidence. Early attempts at explaining this phenomenon focused on nonlinearity and overfitting. We argue instead that the primary cause of neural networks' vulnerability to adversarial perturbation is their linear nature. This explanation is supported by new quantitative results while giving the first explanation of the most intriguing fact about them: their generalization across architectures and training sets. Moreover, this view yields a simple and fast method of generating adversarial examples. Using this approach to provide examples for adversarial training, we reduce the test set error of a maxout network on the MNIST dataset.",
   "content": {
-    "kind": "abstract",
-    "hook": "A panda plus noise becomes a gibbon",
-    "whyItMatters": "It explained adversarial examples and gave a fast way to create them.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Adversarial examples: blame linearity, not deep nonlinearity",
+    "whyItMatters": "Tiny invisible changes can fool top models with high confidence, so understanding why helps us build sturdier AI.",
+    "heroStat": {
+      "value": "99.9%",
+      "label": "error rate of a shallow softmax classifier on MNIST under the fast gradient sign attack (ε = .25)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Tiny, deliberately worst-case changes to an input can make machine learning models, including neural networks, give wrong answers with high confidence. Earlier explanations blamed extreme nonlinearity and overfitting.",
+        "visual": {
+          "kind": "stat",
+          "value": "89.4%",
+          "label": "of fast gradient sign adversarial examples misclassified by a maxout network on MNIST (ε = .25)"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Pixels have limited precision, so each may change by at most ε. For a linear model, a perturbation aligned with the weights grows the activation by εmn, which scales with the number of dimensions n.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Limit each input change to at most ε",
+            "Set the change to the sign of the weights",
+            "Activation grows by εmn, linear in n",
+            "Many tiny changes add up to one big output change"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The fast gradient sign method gets the gradient of the cost with respect to the input by backpropagation, keeps only its sign, scales it by ε and adds it to the input. Training mixes clean and adversarial costs.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Input x and label y] --> B[Backprop gradient of cost w.r.t. x]\nB --> C[Take the sign]\nC --> D[Scale by epsilon]\nD --> E[Add to x for adversarial input]\nE --> F[Train on clean plus adversarial cost]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On MNIST, adversarial training of a maxout network cut the error on fast gradient sign examples from 89.4% to 17.9%. Test error with dropout also fell from 0.94% to 0.84%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% error on fast gradient sign adversarial examples, lower is better",
+          "data": [
+            {
+              "label": "Maxout, no adversarial training",
+              "value": 89.4,
+              "highlight": false
+            },
+            {
+              "label": "Maxout, adversarial training",
+              "value": 17.9,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims adversarial training regularizes beyond dropout. It also points to a tension between easy-to-train linear models and attack-resistant nonlinear ones, motivating optimization methods that train more locally stable models.",
+        "visual": {
+          "kind": "stat",
+          "value": "0.84%",
+          "label": "MNIST test error of a dropout maxout network with adversarial training, down from 0.94%"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Szegedy et al. (2014b) found that several machine learning models, including state-of-the-art neural networks, misclassify adversarial examples. These are inputs made by applying small but intentionally worst-case changes to normal dataset examples, so that the model gives a wrong answer with high confidence. On datasets such as ImageNet, the changed images were so close to the originals that people could not tell the difference. Often, the same adversarial example fools models with different architectures, or models trained on different subsets of the data.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Several machine learning models, including neural networks, consistently misclassify adversarial examples —inputs formed by applying small but intentionally worst-case perturbations to examples from the dataset, such that the perturbed input results in the model outputting an…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Szegedy et al. (2014b) made an intriguing discovery: several machine learning models, including state-of-the-art neural networks, are vulnerable to adversarial examples . That is, these machine learning models misclassify examples that are only slightly different from…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "2 R ELATED WORK",
+                "page": 1,
+                "quote": "• On some datasets, such as ImageNet (Deng et al., 2009), the adversarial examples were so close to the original examples that the differences were indistinguishable to the human eye."
+              },
+              {
+                "paraId": "p1-7",
+                "section": "2 R ELATED WORK",
+                "page": 1,
+                "quote": "• The same adversarial example is often misclassified by a variety of classifiers with different architectures or trained on different subsets of the training data."
+              }
+            ]
+          },
+          {
+            "text": "Early explanations blamed the extreme nonlinearity of deep networks, perhaps together with too little model averaging and too little regularization (techniques that stop a model from fitting its training data too tightly). This paper argues those speculative explanations are unnecessary: linear behavior in high-dimensional spaces is enough to cause adversarial examples. The authors also note that linear classifiers have the same problem, so it is not a flaw of deep networks alone.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "The cause of these adversarial examples was a mystery, and speculative explanations have suggested it is due to extreme nonlinearity of deep neural networks, perhaps combined with insufficient model averaging and insufficient regularization of the purely supervised learning…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "These results have often been interpreted as being a flaw in deep networks in particular, even though linear classifiers have the same problem. We regard the knowledge of this flaw as an opportunity to fix it. Indeed, Gu & Rigazio (2014) and Chalupka et al. (2014) have…"
+              }
+            ]
+          },
+          {
+            "text": "The authors describe classifiers as a Potemkin village, meaning a fake front. They work well on naturally occurring data but are exposed at points that have low probability in the data distribution. Earlier work showed that training on adversarial examples can regularize a model, but it was not practical because it needed expensive constrained optimization (L-BFGS) in the inner loop. So a cheap way to generate adversarial examples was needed.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "• Training on adversarial examples can regularize the model—however, this was not practical at the time due to the need for expensive constrained optimization in the inner loop."
+              },
+              {
+                "paraId": "p2-2",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "These results suggest that classifiers based on modern machine learning techniques, even those that obtain excellent performance on the test set, are not learning the true underlying concepts that determine the correct output label. Instead, these algorithms have built a…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "Szegedy et al. (2014b) showed that by training on a mixture of adversarial and clean examples, a neural network could be regularized somewhat. Training on adversarial examples is somewhat different from other data augmentation schemes; usually, one augments the data with…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The linear explanation starts from limited precision. Digital images use 8 bits per pixel, so information below 1/255 of the dynamic range is discarded. A sensible classifier should therefore give the same class to x and x + η whenever every element of η is smaller than a small value ε (written as the max norm of η being below ε). For a linear model, the perturbation changes the activation by wᵀη. Choosing η = sign(w) maximizes this under the max norm limit. If w has n dimensions and the average size of a weight is m, the activation grows by εmn. The perturbation size does not grow with n, but the effect on the output grows linearly with n. So in high dimensions many tiny changes add up to one large change.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "3 T HE LINEAR EXPLANATION OF ADVERSARIAL EXAMPLES",
+                "page": 2,
+                "quote": "In many problems, the precision of an individual input feature is limited. For example, digital images often use only 8 bits per pixel so they discard all information below 1 / 255 of the dynamic range. Because the precision of the features is limited, it is not rational for…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "3 T HE LINEAR EXPLANATION OF ADVERSARIAL EXAMPLES",
+                "page": 2,
+                "quote": "The adversarial perturbation causes the activation to grow by w ⊤ η .We can maximize this increase subject to the max norm constraint on η by assigning η = sign ( w ) . If w has n dimensions and the average magnitude of an element of the weight vector is m , then the…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "3 T HE LINEAR EXPLANATION OF ADVERSARIAL EXAMPLES",
+                "page": 2,
+                "quote": "This explanation shows that a simple linear model can have adversarial examples if its input has sufficient dimensionality. Previous explanations for adversarial examples invoked hypothesized properties of neural networks, such as their supposed highly non-linear nature. Our…"
+              }
+            ]
+          },
+          {
+            "text": "Since networks such as LSTMs, ReLU networks and maxout networks are deliberately built to behave in very linear ways so they are easy to optimize, the same trick should hurt them. The authors linearize the training cost J(θ, x, y) around the current parameters and get the fast gradient sign method: η = ε sign(∇x J(θ, x, y)). The required gradient is computed efficiently with backpropagation.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "4 L INEAR PERTURBATION OF NON - LINEAR MODELS",
+                "page": 2,
+                "quote": "The linear view of adversarial examples suggests a fast way of generating them. We hypothesize that neural networks are too linear to resist linear adversarial perturbation. LSTMs (Hochreiter & Schmidhuber, 1997), ReLUs (Jarrett et al., 2009; Glorot et al., 2011), and maxout…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "4 L INEAR PERTURBATION OF NON - LINEAR MODELS",
+                "page": 3,
+                "quote": "Let θ be the parameters of a model, x the input to the model, y the targets associated with x (for machine learning tasks that have targets) and J ( θ , x , y ) be the cost used to train the neural network. We can linearize the cost function around the current value of θ ,…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "4 L INEAR PERTURBATION OF NON - LINEAR MODELS",
+                "page": 3,
+                "quote": "We refer to this as the “fast gradient sign method” of generating adversarial examples. Note that the required gradient can be computed efficiently using backpropagation."
+              }
+            ]
+          },
+          {
+            "text": "For adversarial training, the paper minimizes a mixed cost: J̃(θ, x, y) = αJ(θ, x, y) + (1 − α)J(θ, x + ε sign(∇x J(θ, x, y))). All experiments used α = 0.5. Adversarial examples are regenerated continually, so they always target the current version of the model.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "We found that training with an adversarial objective function based on the fast gradient sign method was an effective regularizer:"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "̃ J ( θ , x , y ) = αJ ( θ , x , y ) + (1 − α ) J ( θ , x + ε sign ( ∇ x J ( θ , x , y )) ."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "In all of our experiments, we used α = 0.5 . Other values may work better; our initial guess of this hyperparameter worked well enough that we did not feel the need to explore more. This approach means that we continually update our supply of adversarial examples, to make…"
+              }
+            ]
+          },
+          {
+            "text": "Logistic regression is the simplest case, where the fast gradient sign method is exact. There the adversarial objective becomes minimizing E ζ(y(ε||w||₁ − wᵀx − b)), where ζ is the softplus function. This looks like L1 weight decay but differs: the penalty is subtracted from the activation, so it can fade away if the model becomes confident enough.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 3,
+                "quote": "Perhaps the simplest possible model we can consider is logistic regression. In this case, the fast gradient sign method is exact. We can use this case to gain some intuition for how adversarial examples are generated in a simple setting. See Fig. 2 for instructive images."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 3,
+                "quote": "where ζ ( z ) = log (1 + exp( z )) is the softplus function. We can derive a simple analytical form for training on the worst-case adversarial perturbation of x rather than x itself, based on gradient sign"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "perturbation. Note that the sign of the gradient is just − sign ( w ) , and that w ⊤ sign ( w ) = || w || 1 . The adversarial version of logistic regression is therefore to minimize"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "E x ,y ∼ p data ζ ( y ( ε || w || 1 − w ⊤ x − b )) ."
+              },
+              {
+                "paraId": "p4-3",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "This is somewhat similar to L 1 regularization. However, there are some important differences. Most significantly, the L 1 penalty is subtracted off the model’s activation during training, rather than added to the training cost. This means that the penalty can eventually…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The equation wᵀx̃ = wᵀx + wᵀη says the output of a linear unit on the attacked input equals its normal output plus an extra term from the perturbation. The result εmn says that pushing every input element by ε in the direction of the weight's sign adds up across all n inputs, so more dimensions mean a bigger shift.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "3 T HE LINEAR EXPLANATION OF ADVERSARIAL EXAMPLES",
+                "page": 2,
+                "quote": "The adversarial perturbation causes the activation to grow by w ⊤ η .We can maximize this increase subject to the max norm constraint on η by assigning η = sign ( w ) . If w has n dimensions and the average magnitude of an element of the weight vector is m , then the…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Published as a conference paper at ICLR 2015 | • Shallow softmax regression models are also vulnerable to adversarial examples. | We start with explaining the existence of adversarial examples for linear models. | Consider the dot product between a weight vector w and an…"
+              }
+            ]
+          },
+          {
+            "text": "The equation η = ε sign(∇x J) says: ask the network which direction in input space increases its error fastest, keep only the sign of each component, and move every pixel by exactly ε in that direction. The adversarial training cost J̃ says: train on a weighted average of the normal loss and the loss on the attacked input. With α = 0.5, both count equally.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "4 L INEAR PERTURBATION OF NON - LINEAR MODELS",
+                "page": 3,
+                "quote": "Let θ be the parameters of a model, x the input to the model, y the targets associated with x (for machine learning tasks that have targets) and J ( θ , x , y ) be the cost used to train the neural network. We can linearize the cost function around the current value of θ ,…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "̃ J ( θ , x , y ) = αJ ( θ , x , y ) + (1 − α ) J ( θ , x + ε sign ( ∇ x J ( θ , x , y )) ."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "In all of our experiments, we used α = 0.5 . Other values may work better; our initial guess of this hyperparameter worked well enough that we did not feel the need to explore more. This approach means that we continually update our supply of adversarial examples, to make…"
+              }
+            ]
+          },
+          {
+            "text": "The logistic regression objective with ε||w||₁ says that the worst-case attack lowers the effective score by ε times the sum of absolute weights. Training against it pushes the model to keep weights small unless its margin is already large.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "perturbation. Note that the sign of the gradient is just − sign ( w ) , and that w ⊤ sign ( w ) = || w || 1 . The adversarial version of logistic regression is therefore to minimize"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "E x ,y ∼ p data ζ ( y ( ε || w || 1 − w ⊤ x − b )) ."
+              },
+              {
+                "paraId": "p4-3",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "This is somewhat similar to L 1 regularization. However, there are some important differences. Most significantly, the L 1 penalty is subtracted off the model’s activation during training, rather than added to the training cost. This means that the penalty can eventually…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "With ε = .25, the fast gradient sign method gave a shallow softmax classifier a 99.9% error rate with average confidence 79.3% on MNIST. A maxout network misclassified 89.4% of the examples with average confidence 97.6%. On CIFAR-10 with ε = .1, a convolutional maxout network had an error rate of 87.15% and assigned an average probability of 96.6% to the wrong labels. Figure 1 shows GoogLeNet on ImageNet with ε of .007, where a panda at 57.7% confidence became a gibbon at 99.3% confidence.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "4 L INEAR PERTURBATION OF NON - LINEAR MODELS",
+                "page": 3,
+                "quote": "x sign ( ∇ x J ( θ , x , y )) x + ε sign ( ∇ x J ( θ , x , y )) “panda” “nematode” “gibbon” 57.7% confidence 8.2% confidence 99.3 % confidence"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "4 L INEAR PERTURBATION OF NON - LINEAR MODELS",
+                "page": 3,
+                "quote": "We find that this method reliably causes a wide variety of models to misclassify their input. See Fig. 1 for a demonstration on ImageNet. We find that using ε = . 25 , we cause a shallow softmax classifier to have an error rate of 99.9% with an average confidence of 79.3% on…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Published as a conference paper at ICLR 2015 | + . 007 × | = | Figure 1: A demonstration of fast adversarial example generation applied to GoogLeNet (Szegedy et al., 2014a) on ImageNet. By adding an imperceptibly small vector whose elements are equal to the sign of the…"
+              }
+            ]
+          },
+          {
+            "text": "Adversarial training with dropout reduced a maxout network's MNIST test error from 0.94% to 0.84%. With a larger model of 1600 units per layer, which overfit slightly to 1.14% without adversarial training, and early stopping on the adversarial validation error, five runs gave four trials at 0.77% and one at 0.83%. The average of 0.782% is the best reported on permutation invariant MNIST, though statistically indistinguishable from 0.79% for fine-tuned DBMs with dropout. The error on fast gradient sign examples fell from 89.4% to 17.9%. Examples from the original model gave 19.6% error on the adversarially trained one, and the reverse gave 40.9%.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "In all of our experiments, we used α = 0.5 . Other values may work better; our initial guess of this hyperparameter worked well enough that we did not feel the need to explore more. This approach means that we continually update our supply of adversarial examples, to make…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "We observed that we were not reaching zero error rate on adversarial examples on the training set. We fixed this problem by making two changes. First, we made the model larger, using 1600 units per layer rather than the 240 used by the original maxout network for this…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "The model also became somewhat resistant to adversarial examples. Recall that without adversarial training, this same kind of model had an error rate of 89.4% on adversarial examples based on the fast gradient sign method. With adversarial training, the error rate fell to…"
+              }
+            ]
+          },
+          {
+            "text": "Control experiments did not reproduce the benefit. L1 weight decay with a coefficient of .0025 was already too large and left over 5% training error, while smaller coefficients gave no regularization benefit. Training with random ±ε noise or uniform noise left errors of 86.2% and 90.4% on adversarial examples.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "5 A DVERSARIAL TRAINING OF LINEAR MODELS VERSUS WEIGHT DECAY",
+                "page": 4,
+                "quote": "If we move beyond logistic regression to multiclass softmax regression, L 1 weight decay becomes even more pessimistic, because it treats each of the softmax’s outputs as independently perturbable, when in fact it is usually not possible to find a single η that aligns with…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 6,
+                "quote": "In fact, in many cases the noise will actualy result in a lower objective function value. We can think of adversarial training as doing hard example mining among the set of noisy inputs, in order to train more efficiently by considering only those noisy points that strongly…"
+              }
+            ]
+          },
+          {
+            "text": "A shallow RBF network had 55.4% error at ε = .25 but only 1.2% average confidence on its mistakes. For cross-model transfer, softmax regression predicted maxout's class 84.6% of the time on shared mistakes, versus 54.3% for the RBF network. A generative MP-DBM had 97.5% error on adversarial examples. An ensemble of twelve maxout networks had 91.1% error, or 87.9% when only one member was attacked.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "7 D IFFERENT KINDS OF MODEL CAPACITY",
+                "page": 7,
+                "quote": "RBF networks are naturally immune to adversarial examples, in the sense that they have low confidence when they are fooled. A shallow RBF network with no hidden layers gets an error rate of 55.4% on MNIST using adversarial examples generated with the fast gradient sign method…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "7 D IFFERENT KINDS OF MODEL CAPACITY",
+                "page": 7,
+                "quote": "To test this hypothesis, we generated adversarial examples on a deep maxout network and classified these examples using a shallow softmax network and a shallow RBF network. On examples that were misclassified by the maxout network, the RBF network predicted the maxout…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "9 A LTERNATIVE HYPOTHESES",
+                "page": 8,
+                "quote": "cess, or cause the model to learn what to distinguish “real” from “fake” data and be confident only on “real” data. The MP-DBM (Goodfellow et al., 2013a) provides a good model to test this hypothesis. Its inference procedure gets good classification accuracy (an 0.88% error…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "9 A LTERNATIVE HYPOTHESES",
+                "page": 8,
+                "quote": "Another hypothesis about why adversarial examples exist is that individual models have strange quirks but averaging over many models can cause adversarial examples to wash out. To test this hypothesis, we trained an ensemble of twelve maxout networks on MNIST. Each network…"
+              }
+            ]
+          },
+          {
+            "text": "On Gaussian rubbish inputs, a maxout network with a softmax layer had a 98.35% error rate at 92.8% average confidence. Softmax regression had 59.8% error, while an RBF network had 0%. Adding ε∇x p(y = i | x) to a Gaussian sample made fooling images with an average per-step success rate of 75.3% on CIFAR-10.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "10 S UMMARY AND DISCUSSION",
+                "page": 10,
+                "quote": "We generated 10,000 samples from N (0 , I 784 ) and fed them into various classifiers on the MNIST dataset. In this context, we consider assigning a probability greater than 0.5 to any class to be an error. A naively trained maxout network with a softmax layer on top had an…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "10 S UMMARY AND DISCUSSION",
+                "page": 11,
+                "quote": "Though Nguyen et al. (2014) focused their attention on deep networks, shallow linear models have the same problem. A softmax regression model has an error rate of 59.8% on the rubbish examples, with an average confidence on mistakes of 70.8%. If we use instead an RBF network,…"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "10 S UMMARY AND DISCUSSION",
+                "page": 11,
+                "quote": "To solve the problem introduced by Nguyen et al. (2014) of generating a fooling image for a particular class, we propose adding ε ∇ x p ( y = i | x ) to a Gaussian sample x as a fast method of generating a fooling image classified as class i . If we repeat this sampling…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The adversarially trained model was still highly confident when wrong, at 81.4% average confidence. The authors note that no model has yet resisted adversarial perturbation while keeping state-of-the-art accuracy on clean inputs. Their linear view does not explain all of the maxout network's mistakes or all the mistakes that transfer across models.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "The model also became somewhat resistant to adversarial examples. Recall that without adversarial training, this same kind of model had an error rate of 89.4% on adversarial examples based on the fast gradient sign method. With adversarial training, the error rate fell to…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "These results have often been interpreted as being a flaw in deep networks in particular, even though linear classifiers have the same problem. We regard the knowledge of this flaw as an opportunity to fix it. Indeed, Gu & Rigazio (2014) and Chalupka et al. (2014) have…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "7 D IFFERENT KINDS OF MODEL CAPACITY",
+                "page": 7,
+                "quote": "To test this hypothesis, we generated adversarial examples on a deep maxout network and classified these examples using a shallow softmax network and a shallow RBF network. On examples that were misclassified by the maxout network, the RBF network predicted the maxout…"
+              }
+            ]
+          },
+          {
+            "text": "Perturbing hidden layers gave inconsistent results, and perturbing the final hidden layer caused underfitting. Rotation-based or differentiable adversaries gave much weaker regularization. RBF networks resist attacks but do not generalize well, and quadratic models strong enough to resist perturbation had high training error with SGD. The fooling-image method may degrade on datasets with more classes, and training against Gaussian rubbish did not reduce test error. They also fixed α = 0.5 without exploring other values.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 5,
+                "quote": "In all of our experiments, we used α = 0.5 . Other values may work better; our initial guess of this hyperparameter worked well enough that we did not feel the need to explore more. This approach means that we continually update our supply of adversarial examples, to make…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 6,
+                "quote": "Because the derivative of the sign function is zero or undefined everywhere, gradient descent on the adversarial objective function based on the fast gradient sign method does not allow the model to anticipate how the adversary will react to changes in the parameters. If we…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "6 A DVERSARIAL TRAINING OF DEEP NETWORKS",
+                "page": 6,
+                "quote": "One natural question is whether it is better to perturb the input or the hidden layers or both. Here the results are inconsistent. Szegedy et al. (2014b) reported that adversarial perturbations yield the best regularization when applied to the hidden layers. That result was…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "7 D IFFERENT KINDS OF MODEL CAPACITY",
+                "page": 7,
+                "quote": "RBF units are unfortunately not invariant to any significant transformations so they cannot generalize very well. We can view linear units and RBF units as different points on a precision-recall tradeoff curve. Linear units achieve high recall by responding to every input in…"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "10 S UMMARY AND DISCUSSION",
+                "page": 11,
+                "quote": "To solve the problem introduced by Nguyen et al. (2014) of generating a fooling image for a particular class, we propose adding ε ∇ x p ( y = i | x ) to a Gaussian sample x as a fast method of generating a fooling image classified as class i . If we repeat this sampling…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper points to fixing the tension between easy-to-train linear models and nonlinear models that resist perturbation, perhaps with more powerful optimization methods that can train more nonlinear models. It mentions early steps by Gu & Rigazio (2014) and Chalupka et al. (2014) toward resistant models, and says other forms of generative training might still confer resistance. It concludes that ease of optimization has come at the cost of models that are easily misled, which motivates procedures that train locally stable models.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Our explanation suggests a fundamental tension between designing models that are easy to train due to their linearity and designing models that use nonlinear effects to resist adversarial perturbation. In the long run, it may be possible to escape this tradeoff by designing…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "These results have often been interpreted as being a flaw in deep networks in particular, even though linear classifiers have the same problem. We regard the knowledge of this flaw as an opportunity to fix it. Indeed, Gu & Rigazio (2014) and Chalupka et al. (2014) have…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "9 A LTERNATIVE HYPOTHESES",
+                "page": 8,
+                "quote": "cess, or cause the model to learn what to distinguish “real” from “fake” data and be confident only on “real” data. The MP-DBM (Goodfellow et al., 2013a) provides a good model to test this hypothesis. Its inference procedure gets good classification accuracy (an 0.88% error…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "10 S UMMARY AND DISCUSSION",
+                "page": 9,
+                "quote": "Gradient-based optimization is the workhorse of modern AI. Using a network that has been designed to be sufficiently linear–whether it is a ReLU or maxout network, an LSTM, or a sigmoid network that has been carefully configured not to saturate too much– we are able to fit…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Training example x with label y] --> B[Compute cost J of theta x y]\nB --> C[Backpropagate to get gradient with respect to x]\nC --> D[Take sign of the gradient]\nD --> E[Scale by epsilon to get eta]\nE --> F[Adversarial input x plus eta]\nA --> G[Clean cost J on x]\nF --> H[Cost J on adversarial input]\nG --> I[Mix costs with alpha 0.5]\nH --> I\nI --> J[Update parameters theta]\nJ --> B",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Gradients and backpropagation",
+        "explainer": "A gradient tells how much the cost changes when each number changes. Backpropagation computes it efficiently, including with respect to the input pixels instead of only the weights."
+      },
+      {
+        "name": "Dot products and norms",
+        "explainer": "A dot product wᵀx multiplies matching entries and sums them. The max norm of a vector is its largest absolute entry, so a max norm limit of ε means each pixel moves by at most ε."
+      },
+      {
+        "name": "Regularization (dropout, L1 weight decay)",
+        "explainer": "Regularization stops a model from fitting training data too tightly. Dropout randomly switches off units while training, and L1 weight decay penalizes the sum of absolute weights."
+      }
+    ],
     "tags": [
-      "machine learning"
+      "adversarial-examples",
+      "neural-networks",
+      "robustness",
+      "regularization",
+      "deep-learning"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Implement the fast gradient sign method in PyTorch on MNIST. Train logistic regression and a small network, plot error versus ε, then add adversarial training with α = 0.5 and compare it with training on random noise."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
