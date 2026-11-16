@@ -24,8 +24,11 @@ if (exErr) {
   process.exit(1);
 }
 const have = new Set(existing.map((r) => r.id));
-const todo = overwrite ? papers : papers.filter((p) => !have.has(p.id));
-console.log(`${papers.length} local papers, ${have.size} already in Supabase, ${todo.length} to write${overwrite ? " (overwrite)" : ""}`);
+// --stories: (re)write only pipeline-generated full stories, replacing the abstract-only rows
+// they upgrade, and leave every other row in the database untouched.
+const storiesOnly = process.argv.includes("--stories");
+const todo = storiesOnly ? papers.filter((p) => p.content.kind === "story") : overwrite ? papers : papers.filter((p) => !have.has(p.id));
+console.log(`${papers.length} local papers, ${have.size} already in Supabase, ${todo.length} to write${storiesOnly ? " (stories only)" : overwrite ? " (overwrite)" : ""}`);
 
 const paperRow = (p) => ({
   id: p.id,
