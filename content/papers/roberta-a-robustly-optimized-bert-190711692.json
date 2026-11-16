@@ -19,30 +19,703 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1907.11692",
   "pageUrl": "https://arxiv.org/abs/1907.11692",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have significant impact on the final results. We present a replication study of BERT pretraining (Devlin et al., 2019) that carefully measures the impact of many key hyperparameters and training data size. We find that BERT was significantly undertrained, and can match or exceed the performance of every model published after it. Our best model achieves state-of-the-art results on GLUE, RACE and SQuAD. These results highlight the importance of previously overlooked design choices, and raise questions about the source of recently reported improvements. We release our models and code.",
   "content": {
-    "kind": "abstract",
-    "hook": "BERT was undertrained. Here is how much better it gets",
-    "whyItMatters": "RoBERTa showed careful training alone beats many newer architectures.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "BERT wasn't weak, just undertrained: how RoBERTa beat its rivals",
+    "whyItMatters": "Shows that training choices like data, batch size and duration can matter as much as new model designs.",
+    "heroStat": {
+      "value": "88.5",
+      "label": "GLUE leaderboard score for RoBERTa, vs 88.4 for XLNet, using BERT's own masked language model objective"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Many pretrained language models claimed gains over BERT. But training is costly and often uses private data of different sizes, so nobody could tell which ideas truly helped.",
+        "visual": {
+          "kind": "stat",
+          "value": "Undertrained",
+          "label": "The paper's finding about the original BERT"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Replicate BERT carefully and tune the training recipe. Train longer with bigger batches over more data, drop next sentence prediction, use longer sequences, and change the masking pattern dynamically.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Train longer, bigger batches, more data",
+            "Remove next sentence prediction",
+            "Train on longer sequences",
+            "Use dynamic masking"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "RoBERTa keeps BERT's architecture and masked language model objective. It generates masks fresh each time, packs full sentences without NSP, uses 8K-sequence batches and a 50K byte-level BPE vocabulary.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Text corpora up to 160GB] --> B[Pack full sentences, no NSP]\nB --> C[Dynamic masking each pass]\nC --> D[BERT LARGE style transformer]\nD --> E[Batches of 8K sequences]\nE --> F[Finetune on GLUE SQuAD RACE]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On MNLI-m dev, RoBERTa beats BERT LARGE. More data and longer training lift it further, past XLNet LARGE. The best model reaches 90.2 after 500K steps over 160GB.",
+        "visual": {
+          "kind": "bars",
+          "unit": "MNLI-m dev accuracy (higher is better)",
+          "data": [
+            {
+              "label": "BERT LARGE",
+              "value": 86.6,
+              "highlight": false
+            },
+            {
+              "label": "RoBERTa 16GB 100K steps",
+              "value": 89,
+              "highlight": false
+            },
+            {
+              "label": "XLNet LARGE",
+              "value": 89.8,
+              "highlight": false
+            },
+            {
+              "label": "RoBERTa 160GB 500K steps",
+              "value": 90.2,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors release their models and code in PyTorch fairseq. They argue masked language model pretraining stays competitive and that data size and training time may matter more than previously thought.",
+        "visual": {
+          "kind": "stat",
+          "value": "160GB",
+          "label": "Text used to pretrain the best RoBERTa model"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Before RoBERTa, methods such as ELMo, GPT, BERT, XLM and XLNet had brought large performance gains. But it was hard to tell which parts of each method really mattered. Training is expensive, which limits how much tuning people can do. It is also often done on private data of different sizes, so comparisons are not fair.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Self-training methods such as ELMo ( Peters et al. , 2018 ), GPT ( Radford et al. , 2018 ), BERT ( Devlin et al. , 2019 ), XLM ( Lample and Conneau , 2019 ), and XLNet ( Yang et al. , 2019 ) have brought significant performance gains, but it can be challenging to determine…"
+              }
+            ]
+          },
+          {
+            "text": "This paper is a replication study of BERT pretraining. The authors rebuild the training and carefully measure how hyperparameters (settings chosen before training, such as batch size) and the amount of training data change the results. Their main finding is that BERT was significantly undertrained. With a better recipe, which they call RoBERTa, it can match or exceed every model published after it.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "We present a replication study of BERT pretraining ( Devlin et al. , 2019 ), which includes a careful evaluation of the effects of hyperparmeter tuning and training set size. We find that BERT was significantly undertrained and propose an improved recipe for training BERT…"
+              }
+            ]
+          },
+          {
+            "text": "A quick reminder of how BERT works. It takes two segments of tokens joined into one sequence with special tokens: [CLS], the first segment, [SEP], the second segment, [EOS]. The combined length of the two segments must stay below T, the maximum sequence length. The model is a transformer with L layers, A self-attention heads and hidden size H. It is pretrained with two objectives, masked language modeling and next sentence prediction, and then finetuned on labelled data for each end task.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "In this section, we give a brief overview of the BERT ( Devlin et al. , 2019 ) pretraining approach and some of the training choices that we will examine experimentally in the following section."
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "BERT takes as input a concatenation of two segments (sequences of tokens), x 1 , . . . , x N and y 1 , . . . , y M . Segments usually consist of more than one natural sentence. The two segments are presented as a single input sequence to BERT with special tokens delimiting…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "BERT uses the now ubiquitous transformer architecture ( Vaswani et al. , 2017 ), which we will not review in detail. We use a transformer architecture with L layers. Each block uses A self-attention heads and hidden dimension H ."
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "2.1 Setup | The model is first pretrained on a large unlabeled text corpus and subsequently finetuned using end-task labeled data. | 2.2 Architecture | 2.3 Training Objectives | During pretraining, BERT uses two objectives: masked language modeling and next sentence…"
+              }
+            ]
+          },
+          {
+            "text": "BERT is optimized with Adam. The learning rate is warmed up over the first 10,000 steps to a peak of 1e-4 and then decays linearly. Dropout is 0.1. Models are pretrained for 1,000,000 updates with batches of 256 sequences of at most 512 tokens. The original data is BookCorpus plus English Wikipedia, which totals 16GB.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "BERT is optimized with Adam ( Kingma and Ba , 2015 ) using the following parameters: β 1 = 0.9 , β 2 = 0.999 , ǫ = 1e-6 and L 2 weight decay of 0.01 . The learning rate is warmed up over the first 10,000 steps to a peak value of 1e-4, and then linearly decayed. BERT trains…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "PUS ( Zhu et al. , 2015 ) plus English W IKIPEDIA , which totals 16GB of uncompressed text. 3"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The authors reimplement BERT in FAIRSEQ and mostly follow the original hyperparameters. The peak learning rate and warmup steps are tuned separately for each setting. They found training very sensitive to the Adam epsilon term, and setting beta2 to 0.98 improved stability with large batches. Unlike the original BERT, they train only with full-length sequences of up to 512 tokens. They do not inject short sequences or use a reduced length early on. Training uses mixed precision on DGX-1 machines, each with 8 Nvidia V100 GPUs of 32GB.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "optimization hyperparameters, given in Section 2 , except for the peak learning rate and number of warmup steps, which are tuned separately for each setting. We additionally found training to be very sensitive to the Adam epsilon term, and in some cases we obtained better…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "We pretrain with sequences of at most T = 512 tokens. Unlike Devlin et al. ( 2019 ), we do not randomly inject short sequences, and we do not train with a reduced sequence length for the first 90% of updates. We train only with full-length sequences."
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "We train with mixed precision floating point arithmetic on DGX-1 machines, each with 8 × 32GB Nvidia V100 GPUs interconnected by Infiniband ( Micikevicius et al. , 2018 )."
+              }
+            ]
+          },
+          {
+            "text": "Four design changes make up RoBERTa. First, dynamic masking. The original BERT masked the data once during preprocessing. The data was duplicated 10 times, so each sequence was seen with the same mask four times over 40 epochs. RoBERTa instead generates a new masking pattern every time a sequence is fed to the model.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "As discussed in Section 2 , BERT relies on randomly masking and predicting tokens. The original BERT implementation performed masking once during data preprocessing, resulting in a single static mask. To avoid using the same mask for each training instance in every epoch,…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "We compare this strategy with dynamic masking where we generate the masking pattern every time we feed a sequence to the model. This becomes crucial when pretraining for more steps or with larger datasets."
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "We present a replication study of BERT pretraining ( Devlin et al. , 2019 ), which includes a careful evaluation of the effects of hyperparmeter tuning and training set size. We find that BERT was significantly undertrained and propose an improved recipe for training BERT…"
+              }
+            ]
+          },
+          {
+            "text": "Second, the input format and the NSP loss. The authors compare four formats. SEGMENT-PAIR with NSP is the original. SENTENCE-PAIR with NSP uses single natural sentences. FULL-SENTENCES packs contiguous sentences up to 512 tokens, may cross document boundaries, and drops NSP. DOC-SENTENCES is the same but never crosses document boundaries. Because DOC-SENTENCES gives variable batch sizes, RoBERTa uses FULL-SENTENCES without NSP.",
+            "sources": [
+              {
+                "paraId": "p4-12",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "• SEGMENT - PAIR + NSP : This follows the original input format used in BERT ( Devlin et al. , 2019 ), with the NSP loss. Each input has a pair of segments, which can each contain multiple natural sentences, but the total combined length must be less than 512 tokens."
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "• SENTENCE - PAIR + NSP : Each input contains a pair of natural sentences , either sampled from a contiguous portion of one document or from separate documents. Since these inputs are significantly shorter than 512 tokens, we increase the batch size so that the total number…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "• FULL - SENTENCES : Each input is packed with full sentences sampled contiguously from one or more documents, such that the total length is at most 512 tokens. Inputs may cross document boundaries. When we reach the end of one document, we begin sampling sentences from the…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "• DOC - SENTENCES : Inputs are constructed similarly to FULL - SENTENCES , except that they may not cross document boundaries. Inputs sampled near the end of a document may be shorter than 512 tokens, so we dynamically increase the batch size in these cases to achieve a…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "Finally we find that restricting sequences to come from a single document ( DOC - SENTENCES ) performs slightly better than packing sequences from multiple documents ( FULL - SENTENCES ). However, because the DOC - SENTENCES format results in variable batch sizes, we use FULL -"
+              }
+            ]
+          },
+          {
+            "text": "Third, large batches. Training with 8K sequences is used in later experiments. Fourth, a byte-level BPE vocabulary of 50K subword units. BPE splits text into subword pieces. Using bytes as the base unit means any input text can be encoded without unknown tokens. This adds roughly 15M parameters to BERT BASE and 20M to BERT LARGE.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "and in later experiments we train with batches of 8K sequences. Notably You et al. ( 2019 ) train BERT with even larger batche sizes, up to 32K sequences. We leave further exploration of the limits of large batch training to future work."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "Byte-Pair Encoding (BPE) ( Sennrich et al. , 2016 ) is a hybrid between characterand word-level representations that allows handling the large vocabularies common in natural language corpora. Instead of full words, BPE relies on subwords units, which are extracted by…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "BPE vocabulary sizes typically range from 10K-100K subword units. However, unicode characters can account for a sizeable portion of this vocabulary when modeling large and diverse corpora, such as the ones considered in this work. Radford et al. ( 2019 ) introduce a clever…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "The original BERT implementation ( Devlin et al. , 2019 ) uses a character-level BPE vocabulary of size 30K, which is learned after preprocessing the input with heuristic tokenization rules. Following Radford et al. ( 2019 ), we instead consider training BERT with a larger…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, the authors study data. They use five English corpora totalling over 160GB. One is the new CC-NEWS, 63 million news articles crawled between September 2016 and February 2019 (76GB after filtering). Others are OpenWebText (38GB) and Stories (31GB).",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "We consider five English-language corpora of varying sizes and domains, totaling over 160GB of uncompressed text. We use the following text corpora:"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "• CC-N EWS , which we collected from the English portion of the CommonCrawl News dataset ( Nagel , 2016 ). The data contains 63 million English news articles crawled between September 2016 and February 2019. (76GB after filtering). 4"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "pus described in Radford et al. ( 2019 ). The text is web content extracted from URLs shared on Reddit with at least three upvotes. (38GB). 5"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "• S TORIES , a dataset introduced in Trinh and Le ( 2018 ) containing a subset of CommonCrawl data filtered to match the story-like style of Winograd schemas. (31GB)."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper has no numbered equations, but several rules act as the core formulas. The masked language model loss is a cross-entropy loss on predicting the masked tokens. In words, it penalizes the model when it gives low probability to the true hidden token. BERT picks 15% of tokens. Of those, 80% become [MASK], 10% stay unchanged and 10% become a random vocabulary token.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Masked Language Model (MLM) A random sample of the tokens in the input sequence is selected and replaced with the special token [ MASK ] . The MLM objective is a cross-entropy loss on predicting the masked tokens. BERT uniformly selects 15% of the input tokens for possible…"
+              }
+            ]
+          },
+          {
+            "text": "The NSP loss is a binary classification loss. It asks whether two segments follow each other in the original text. Positive pairs are consecutive text and negative pairs come from different documents, sampled with equal probability. The length rule M + N < T simply says the two segments together must fit inside the maximum length.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Next Sentence Prediction (NSP) NSP is a binary classification loss for predicting whether two segments follow each other in the original text. Positive examples are created by taking consecutive sentences from the text corpus. Negative examples are created by pairing segments…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "BERT takes as input a concatenation of two segments (sequences of tokens), x 1 , . . . , x N and y 1 , . . . , y M . Segments usually consist of more than one natural sentence. The two segments are presented as a single input sequence to BERT with special tokens delimiting…"
+              }
+            ]
+          },
+          {
+            "text": "A compute-equivalence rule explains the batch experiments. Training for 1M steps with 256 sequences costs the same as 125K steps with 2K sequences, or 31K steps with 8K sequences. For SQuAD 2.0, a classifier decides whether a question is answerable. Its loss is added to the span loss, so both are trained together.",
+            "sources": [
+              {
+                "paraId": "p5-10",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "Devlin et al. ( 2019 ) originally trained BERT BASE for 1M steps with a batch size of 256 sequences. This is equivalent in computational cost, via gradient accumulation, to training for 125K steps with a batch size of 2K sequences, or for 31K steps with a batch size of 8K."
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 Experimental Setup",
+                "page": 4,
+                "quote": "For SQuAD V1.1 we adopt the same span prediction method as BERT ( Devlin et al. , 2019 ). For SQuAD V2.0, we add an additional binary classifier to predict whether the question is answerable, which we train jointly by summing the classification and span loss terms. During…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Evaluation uses GLUE (9 language understanding datasets), SQuAD (extracting an answer span from a paragraph) and RACE (reading comprehension from English exams). In the analysis, BERT BASE-sized models are used. Results are medians over five seeds, which are random starting points.",
+            "sources": [
+              {
+                "paraId": "p3-12",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "GLUE The General Language Understanding Evaluation (GLUE) benchmark ( Wang et al. , 2019b ) is a collection of 9 datasets for evaluating natural language understanding systems. 6 Tasks are framed as either single-sentence classification or sentence-pair classification tasks.…"
+              },
+              {
+                "paraId": "p3-15",
+                "section": "3 Experimental Setup",
+                "page": 3,
+                "quote": "SQuAD The Stanford Question Answering Dataset (SQuAD) provides a paragraph of context and a question. The task is to answer the question by extracting the relevant span from the context. We evaluate on two versions of SQuAD: V1.1 and V2.0 ( Rajpurkar et al. , 2016 , 2018 ).…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Experimental Setup",
+                "page": 4,
+                "quote": "RACE The ReAding Comprehension from Examinations (RACE) ( Lai et al. , 2017 ) task is a large-scale reading comprehension dataset with more than 28,000 passages and nearly 100,000 questions. The dataset is collected from English examinations in China, which are designed for…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "Specifically, we begin by training BERT models with the same configuration as BERT BASE ( L = 12 , H = 768 , A = 12 , 110M params)."
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "Table 1: Comparison between static and dynamic masking for BERT BASE . We report F1 for SQuAD and accuracy for MNLI-m and SST-2. Reported results are medians over 5 random initializations (seeds). Reference results are from Yang et al. ( 2019 )."
+              }
+            ]
+          },
+          {
+            "text": "Masking: on SQuAD 2.0, the reference is 76.3, static masking 78.3 and dynamic masking 78.7. On MNLI-m they score 84.3, 84.3 and 84.0, and on SST-2 92.8, 92.5 and 92.9. Dynamic masking is comparable or slightly better, so it is used.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "V2.0 some questions are not answered in the provided context, making the task more challenging. | 4.1 Static vs. Dynamic Masking | 7 Studying architectural changes, including larger architectures, is an important area for future work. | Masking SQuAD 2.0 MNLI-m SST-2 |…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "Results Table 1 compares the published BERT BASE results from Devlin et al. ( 2019 ) to our reimplementation with either static or dynamic masking. We find that our reimplementation with static masking performs similar to the original BERT model, and dynamic masking is…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "Given these results and the additional efficiency benefits of dynamic masking, we use dynamic masking in the remainder of the experiments."
+              }
+            ]
+          },
+          {
+            "text": "Formats: SENTENCE-PAIR with NSP scores worse than SEGMENT-PAIR. For example, MNLI-m is 82.9 against 84.0 and RACE is 63.0 against 64.2. The authors guess that single sentences stop the model learning long-range dependencies. Without NSP, DOC-SENTENCES scores 84.7 on MNLI-m and 65.6 on RACE, and removing NSP matches or slightly improves results.",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Model SQuAD 1.1/2.0 MNLI-m SST-2 RACE | Our reimplementation (with NSP loss): | SEGMENT - PAIR 90.4/78.7 84.0 92.9 64.2 | SENTENCE - PAIR 88.7/76.2 82.9 92.1 63.0 | Our reimplementation (without NSP loss): | FULL - SENTENCES 90.4/79.1 84.7 92.5 64.8 | DOC - SENTENCES…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "SEGMENT - PAIR input format from Devlin et al. ( 2019 ) to the SENTENCE - PAIR format; both formats retain the NSP loss, but the latter uses single sentences. We find that using individual sentences hurts performance on downstream tasks , which we hypothesize is because the…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4 Training Procedure Analysis",
+                "page": 5,
+                "quote": "We next compare training without the NSP loss and training with blocks of text from a single document ( DOC - SENTENCES ). We find that this setting outperforms the originally published BERT BASE results and that removing the NSP loss matches or slightly improves downstream…"
+              }
+            ]
+          },
+          {
+            "text": "Batches: with 256 sequences, perplexity (how surprised the model is by held-out text, lower is better) is 3.99 and MNLI-m is 84.7. With 2K sequences it is 3.68 and 85.2. With 8K it is 3.77 and 84.6. Large batches improve perplexity and accuracy at the same compute.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "bsz steps lr ppl MNLI-m SST-2 | 256 1M 1e-4 3.99 84.7 92.7 2K 125K 7e-4 3.68 85.2 92.9 8K 31K 1e-3 3.77 84.6 92.8 | 4.4 Text Encoding | obustly o | ptimized BERT | a"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "task performance of BERT BASE as we increase the batch size, controlling for the number of passes through the training data. We observe that training with large batches improves perplexity for the masked language modeling objective, as well as end-task accuracy. Large batches…"
+              }
+            ]
+          },
+          {
+            "text": "Full RoBERTa uses the BERT LARGE architecture. With BookCorpus plus Wikipedia (16GB), 8K batches and 100K steps, MNLI-m is 89.0, against 86.6 for BERT LARGE. Adding data to 160GB gives 89.3. Training to 300K steps gives 90.0, and to 500K steps gives 90.2. Pretraining used 1024 V100 GPUs for approximately one day.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "with B OOKS + W IKI 16GB 8K 100K 93.6/87.3 89.0 95.3 + additional data ( § 3.2 ) 160GB 8K 100K 94.0/87.7 89.3 95.6 + pretrain longer 160GB 8K 300K 94.4/88.7 90.0 96.1 + pretrain even longer 160GB 8K 500K 94.6 / 89.4 90.2 96.4"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Model data bsz steps SQuAD MNLI-m SST-2 (v1.1/2.0) | RoBERTa | BERT LARGE | with B OOKS + W IKI 13GB 256 1M 90.9/81.8 86.6 93.7 XLNet LARGE | Devlin et al. ( 2019 ). We pretrain our model using 1024 V100 GPUs for approximately one day. | we consider RoBERTa trained for 500K…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "Results We present our results in Table 4 . When controlling for training data, we observe that RoBERTa provides a large improvement over the originally reported BERT LARGE results, reaffirming the importance of the design choices we explored in Section 4 ."
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "Next, we combine this data with the three additional datasets described in Section 3.2 . We train RoBERTa over the combined data with the same number of training steps as before (100K). In total, we pretrain over 160GB of text. We observe further improvements in performance…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "Finally, we pretrain RoBERTa for significantly longer, increasing the number of pretraining steps from 100K to 300K, and then further to 500K. We again observe significant gains in downstream task performance, and the 300K and 500K step models outperform XLNet LARGE across…"
+              }
+            ]
+          },
+          {
+            "text": "On GLUE, RoBERTa is state-of-the-art on all 9 development sets for single-task models. On the test leaderboard it scores 88.5 against 88.4 for XLNet and leads on 4 of 9 tasks, without multi-task finetuning. On SQuAD 2.0 dev it improves over XLNet by 0.4 EM and 0.6 F1, using only the provided SQuAD data. On RACE test it gets 83.2, with 86.5 for middle school and 81.3 for high school.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "5 RoBERTa",
+                "page": 8,
+                "quote": "Results We present our results in Table 5 . In the first setting ( single-task, dev ), RoBERTa achieves state-of-the-art results on all 9 of the GLUE task development sets. Crucially, RoBERTa uses the same masked language modeling pretraining objective and architecture as…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "5 RoBERTa",
+                "page": 8,
+                "quote": "In the second setting ( ensembles, test ), we submit RoBERTa to the GLUE leaderboard and achieve state-of-the-art results on 4 out of 9 tasks and the highest average score to date. This is especially exciting because RoBERTa does not depend on multi-task finetuning, unlike…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "5 RoBERTa",
+                "page": 8,
+                "quote": "Ensembles on test (from leaderboard as of July 25, 2019) ALICE 88.2/87.9 95.7 90.7 83.5 95.2 92.6 68.6 91.1 80.8 86.3 MT-DNN 87.9/87.4 96.0 89.9 86.3 96.5 92.7 68.4 91.1 89.0 87.6 XLNet 90.2/89.8 98.6 90.3 86.3 96.8 93.0 67.8 91.6 90.4 88.4 RoBERTa 90.8/90.2 98.9 90.2 88.2…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "5 RoBERTa",
+                "page": 9,
+                "quote": "Results We present our results in Table 6 . On the SQuAD v1.1 development set, RoBERTa matches the state-of-the-art set by XLNet. On the SQuAD v2.0 development set, RoBERTa sets a new state-of-the-art, improving over XLNet by 0.4 points (EM) and 0.6 points (F1)."
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "Model SQuAD 1.1 SQuAD 2.0 EM F1 EM F1 | Single models on test (as of July 25, 2019) XLNet LARGE 86.3 † 89.1 † | RoBERTa 86.8 89.8 XLNet + SG-Net Verifier 87.0 † 89.9 † | XLNet, while we use the same learning rate for all layers. | 5.3 RACE Results | We modify RoBERTa for this…"
+              },
+              {
+                "paraId": "p9-10",
+                "section": "5 RoBERTa",
+                "page": 9,
+                "quote": "Results on the RACE test sets are presented in Table 7 . RoBERTa achieves state-of-the-art results on both middle-school and high-school settings."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors note that their experiments mix up increases in data size and data diversity, so the two effects are not separated. Other methods might also improve with more tuning. The architecture was kept fixed, so larger or changed architectures were not studied.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "9 Our experiments conflate increases in data size and diversity. We leave a more careful analysis of these two dimensions to future work."
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "2 It is possible that these other methods could also improve with more tuning. We leave this exploration to future work."
+              },
+              {
+                "paraId": "p4-3",
+                "section": "4 Training Procedure Analysis",
+                "page": 4,
+                "quote": "This section explores and quantifies which choices are important for successfully pretraining BERT models. We keep the model architecture fixed. 7"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "V2.0 some questions are not answered in the provided context, making the task more challenging. | 4.1 Static vs. Dynamic Masking | 7 Studying architectural changes, including larger architectures, is an important area for future work. | Masking SQuAD 2.0 MNLI-m SST-2 |…"
+              }
+            ]
+          },
+          {
+            "text": "Some choices are flagged as less than ideal. The byte-level BPE did slightly worse on some tasks in early experiments. The QNLI test submission uses a ranking formulation that is not directly comparable to BERT. For WNLI, only positive training examples can be used, which excludes over half of the provided examples. The paper's own claim that the longest model does not appear to overfit is an observation, not a proof of limits.",
+            "sources": [
+              {
+                "paraId": "p6-8",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "Early experiments revealed only slight differences between these encodings, with the Radford et al. ( 2019 ) BPE achieving slightly worse end-task performance on some tasks. Nevertheless, we believe the advantages of a universal encoding scheme outweighs the minor degredation…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "5 RoBERTa",
+                "page": 8,
+                "quote": ": Recent submissions on the GLUE leaderboard adopt a pairwise ranking formulation for the QNLI task, in which candidate answers are mined from the training set and compared to one another, and a single (question, candidate) pair is classified as positive ( Liu et al. , 2019b…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5 RoBERTa",
+                "page": 8,
+                "quote": ": We found the provided NLI-format data to be challenging to work with. Instead we use the reformatted WNLI data from Super- GLUE ( Wang et al. , 2019a ), which indicates the span of the query pronoun and referent. We finetune RoBERTa using the margin ranking loss from…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "Finally, we pretrain RoBERTa for significantly longer, increasing the number of pretraining steps from 100K to 300K, and then further to 500K. We again observe significant gains in downstream task performance, and the 300K and 500K step models outperform XLNet LARGE across…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors leave several directions to future work. These include studying architectural changes and larger architectures, exploring the limits of large-batch training (You et al. went up to 32K sequences), a more detailed comparison of text encodings, and separating the effects of data size and diversity. They also expect that more sophisticated multi-task finetuning could improve the GLUE results.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "V2.0 some questions are not answered in the provided context, making the task more challenging. | 4.1 Static vs. Dynamic Masking | 7 Studying architectural changes, including larger architectures, is an important area for future work. | Masking SQuAD 2.0 MNLI-m SST-2 |…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "and in later experiments we train with batches of 8K sequences. Notably You et al. ( 2019 ) train BERT with even larger batche sizes, up to 32K sequences. We leave further exploration of the limits of large batch training to future work."
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4 Training Procedure Analysis",
+                "page": 6,
+                "quote": "Early experiments revealed only slight differences between these encodings, with the Radford et al. ( 2019 ) BPE achieving slightly worse end-task performance on some tasks. Nevertheless, we believe the advantages of a universal encoding scheme outweighs the minor degredation…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "9 Our experiments conflate increases in data size and diversity. We leave a more careful analysis of these two dimensions to future work."
+              },
+              {
+                "paraId": "p8-7",
+                "section": "5 RoBERTa",
+                "page": 8,
+                "quote": "In the second setting ( ensembles, test ), we submit RoBERTa to the GLUE leaderboard and achieve state-of-the-art results on 4 out of 9 tasks and the highest average score to date. This is especially exciting because RoBERTa does not depend on multi-task finetuning, unlike…"
+              }
+            ]
+          },
+          {
+            "text": "They also suggest that the longest-trained model would likely benefit from additional training. They release models and code at the fairseq repository.",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "5 RoBERTa",
+                "page": 7,
+                "quote": "Finally, we pretrain RoBERTa for significantly longer, increasing the number of pretraining steps from 100K to 300K, and then further to 500K. We again observe significant gains in downstream task performance, and the 300K and 500K step models outperform XLNet LARGE across…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "7 Conclusion",
+                "page": 10,
+                "quote": "We additionally use a novel dataset, CC-N EWS , and release our models and code for pretraining and finetuning at: https://github.com/pytorch/fairseq ."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Five English corpora over 160GB] --> B[Byte level BPE 50K vocabulary]\nB --> C[Pack FULL-SENTENCES up to 512 tokens]\nC --> D[No NSP loss]\nD --> E[Dynamic masking each time]\nE --> F[Transformer BERT LARGE L24 H1024 A16]\nF --> G[Large batches 8K sequences]\nG --> H[Pretrain up to 500K steps]\nH --> I[Finetune on GLUE]\nH --> J[Finetune on SQuAD]\nH --> K[Finetune on RACE]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Masked language modeling",
+        "explainer": "Hide some words in a sentence and train a model to guess them from the surrounding words. The model learns language patterns from plain text without any labels."
+      },
+      {
+        "name": "Pretraining and finetuning",
+        "explainer": "First train a big model on lots of unlabelled text. Then train it briefly on a small labelled dataset for a specific task such as question answering."
+      },
+      {
+        "name": "Batch size and learning rate",
+        "explainer": "The batch size is how many examples the model sees before each weight update. Bigger batches give steadier updates and usually need a higher learning rate."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "nlp",
+      "pretraining",
+      "bert",
+      "transformers",
+      "replication-study"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Pretrain a small BERT-style model on a modest text corpus twice, once with static masking and once with dynamic masking, then finetune both on a small classification task and compare accuracy over several random seeds."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
