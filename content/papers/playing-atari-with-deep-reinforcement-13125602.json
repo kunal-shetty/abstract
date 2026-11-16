@@ -16,30 +16,535 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1312.5602",
   "pageUrl": "https://arxiv.org/abs/1312.5602",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present the first deep learning model to successfully learn control policies directly from high-dimensional sensory input using reinforcement learning. The model is a convolutional neural network, trained with a variant of Q-learning, whose input is raw pixels and whose output is a value function estimating future rewards. We apply our method to seven Atari 2600 games from the Arcade Learning Environment, with no adjustment of the architecture or learning algorithm. We find that it outperforms all previous approaches on six of the games and surpasses a human expert on three of them.",
   "content": {
-    "kind": "abstract",
-    "hook": "An AI that learned Atari games from raw pixels",
-    "whyItMatters": "DQN was the first deep RL breakthrough and led to AlphaGo.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "kind": "story",
+    "hook": "One neural network learns seven Atari games from raw pixels",
+    "whyItMatters": "It shows one neural network can learn to play several Atari games from raw pixels and rewards alone.",
+    "heroStat": {
+      "value": "6 of 7",
+      "label": "Atari games where it outperformed all previous approaches"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Most successful reinforcement learning systems relied on hand-crafted features for vision. Learning straight from pixels is hard: rewards are sparse, noisy and delayed, consecutive states are highly correlated, and the data changes as the agent learns.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Rewards are sparse, noisy and delayed",
+            "Consecutive states are highly correlated",
+            "Data distribution changes as the agent learns"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Train one convolutional neural network with a variant of Q-learning. It takes raw pixels and outputs the estimated future reward for each action. Experience replay, which means learning from randomly sampled past transitions, keeps training stable.",
+        "visual": {
+          "kind": "stat",
+          "value": "84 × 84 × 4",
+          "label": "Input image fed to the network: the last 4 preprocessed frames stacked"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The last 4 frames are made gray-scale, shrunk and cropped. The network scores every action. The agent acts, stores the transition in a replay memory, then trains on a random minibatch of stored transitions.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Last 4 game frames] --> B[Gray-scale and crop to 84 x 84]\n  B --> C[Convolutional Q-network]\n  C --> D[One Q-value per action]\n  D --> E[Epsilon-greedy action]\n  E --> F[Store transition in replay memory]\n  F --> G[Sample random minibatch]\n  G --> H[Gradient step on Q-network]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On Breakout, DQN averaged 168 against 31 for an expert human and 6 for Contingency. It beat the human expert on Breakout, Enduro and Pong, but stayed far behind on Q*bert, Seaquest and Space Invaders.",
+        "visual": {
+          "kind": "bars",
+          "unit": "average total reward on Breakout (higher is better)",
+          "data": [
+            {
+              "label": "Random",
+              "value": 1.2,
+              "highlight": false
+            },
+            {
+              "label": "Sarsa",
+              "value": 5.2,
+              "highlight": false
+            },
+            {
+              "label": "Contingency",
+              "value": 6,
+              "highlight": false
+            },
+            {
+              "label": "Human",
+              "value": 31,
+              "highlight": false
+            },
+            {
+              "label": "DQN",
+              "value": 168,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims state-of-the-art results in six of the seven games tested, with no adjustment of architecture or hyperparameters. It suggests smarter replay sampling, similar to prioritized sweeping, as a possible improvement.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Same architecture and learning algorithm on all seven games",
+            "Learns from raw pixels, rewards and the set of actions only",
+            "Authors suggest replay sampling that emphasizes the most useful transitions"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Reinforcement learning (RL) trains an agent, meaning a program that takes actions, by giving it rewards instead of correct answers. The paper starts from a long-standing difficulty: learning to control an agent directly from high-dimensional sensory input such as vision. Most successful RL systems in such domains relied on hand-crafted features, which are input descriptions designed by people, combined with linear value functions or policies. Deep learning had already shown it could extract high-level features from raw data in computer vision and speech recognition, so the authors ask whether it could help RL too.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Learning to control agents directly from high-dimensional sensory inputs like vision and speech is one of the long-standing challenges of reinforcement learning (RL). Most successful RL applications that operate on these domains have relied on hand-crafted features combined…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Recent advances in deep learning have made it possible to extract high-level features from raw sensory data, leading to breakthroughs in computer vision [11, 22, 16] and speech recognition [6, 7]. These methods utilise a range of neural network architectures, including…"
+              }
+            ]
+          },
+          {
+            "text": "The paper lists why this is hard. Deep learning usually needs large amounts of hand-labelled data, but an RL agent only gets a single reward number that is often sparse, noisy and delayed. The delay between an action and its reward can be thousands of timesteps long. Deep learning also usually assumes training samples are independent, while an RL agent sees sequences of highly correlated states. Finally, the data distribution keeps changing as the agent learns new behaviours.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "However reinforcement learning presents several challenges from a deep learning perspective. Firstly, most successful deep learning applications to date have required large amounts of handlabelled training data. RL algorithms, on the other hand, must be able to learn from a…"
+              }
+            ]
+          },
+          {
+            "text": "The setting is the Atari emulator. At each time-step the agent picks one of the legal game actions, sees an image of the current screen as raw pixel values, and receives a reward equal to the change in game score. It cannot see the emulator's internal state. Because one screen is not enough to understand the situation, the paper treats the whole sequence of past screens and actions as the state.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "We consider tasks in which an agent interacts with an environment E , in this case the Atari emulator, in a sequence of actions, observations and rewards. At each time-step the agent selects an action a t from the set of legal game actions, A = { 1 , . . . , K } . The action…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Since the agent only observes images of the current screen, the task is partially observed and many emulator states are perceptually aliased, i.e. it is impossible to fully understand the current situation from only the current screen x t . We therefore consider sequences of…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier work had shown that combining Q-learning with non-linear function approximators, or with off-policy learning, could make the Q-network diverge. So most RL research had focused on linear function approximators with better convergence guarantees.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3 Related Work",
+                "page": 3,
+                "quote": "Furthermore, it was shown that combining model-free reinforcement learning algorithms such as Q- learning with non-linear function approximators [25], or indeed with off-policy learning [1] could cause the Q-network to diverge. Subsequently, the majority of work in…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The authors train a convolutional neural network, a type of network suited to images, as a Q-network. A Q-value is an estimate of the future reward for taking a given action in a given state. Some earlier approaches fed both the history and the action into the network, which needs a separate forward pass for each action. Here only the state goes in and there is one output per action, so all Q-values come from a single forward pass. Networks trained this way are called Deep Q-Networks (DQN).",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "There are several possible ways of parameterizing Q using a neural network. Since Q maps historyaction pairs to scalar estimates of their Q-value, the history and the action have been used as inputs to the neural network by some previous approaches [20, 12]. The main drawback…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 6,
+                "quote": "We now describe the exact architecture used for all seven Atari games. The input to the neural network consists is an 84 × 84 × 4 image produced by φ . The first hidden layer convolves 16 8 × 8 filters with stride 4 with the input image and applies a rectifier nonlinearity…"
+              }
+            ]
+          },
+          {
+            "text": "Raw Atari frames are 210 × 160 pixel images with a 128 color palette. To reduce the input size, each frame is converted to gray-scale, down-sampled to 110 × 84, and cropped to an 84 × 84 region that roughly captures the playing area. The last 4 preprocessed frames of a history are stacked to form the network input.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "Working directly with raw Atari frames, which are 210 × 160 pixel images with a 128 color palette, can be computationally demanding, so we apply a basic preprocessing step aimed at reducing the input dimensionality. The raw frames are preprocessed by first converting their…"
+              }
+            ]
+          },
+          {
+            "text": "The input is an 84 × 84 × 4 image. The first hidden layer applies 16 filters of size 8 × 8 with stride 4, followed by a rectifier nonlinearity. The second applies 32 filters of size 4 × 4 with stride 2, again with a rectifier. The final hidden layer is fully-connected with 256 rectifier units, and the output layer is a fully-connected linear layer with one output per valid action. The games considered had between 4 and 18 valid actions.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 6,
+                "quote": "We now describe the exact architecture used for all seven Atari games. The input to the neural network consists is an 84 × 84 × 4 image produced by φ . The first hidden layer convolves 16 8 × 8 filters with stride 4 with the input image and applies a rectifier nonlinearity…"
+              }
+            ]
+          },
+          {
+            "text": "The central training technique is experience replay. At every time-step the agent stores its experience, made of the state, the action, the reward and the next state, in a replay memory. Training updates are then applied to minibatches of experiences drawn at random from this memory. In practice only the last N experiences are kept and sampling is uniform.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 4,
+                "quote": "In contrast to TD-Gammon and similar online approaches, we utilize a technique known as experience replay [13] where we store the agent’s experiences at each time-step, e t = ( s t , a t , r t , s t +1 ) in a data-set D = e 1 , ..., e N , pooled over many episodes into a…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "In practice, our algorithm only stores the last N experience tuples in the replay memory, and samples uniformly at random from D when performing updates. This approach is in some respects limited since the memory buffer does not differentiate important transitions and always…"
+              }
+            ]
+          },
+          {
+            "text": "The paper gives three advantages over standard online Q-learning. Each experience can be used in many weight updates, which is more data efficient. Random sampling breaks the strong correlations between consecutive samples and so reduces the variance of the updates. And averaging over many past behaviours avoids feedback loops in which the current parameters decide the next training data, which could leave the parameters stuck in a poor local minimum or make them diverge.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 4,
+                "quote": "This approach has several advantages over standard online Q-learning [23]. First, each step of experience is potentially used in many weight updates, which allows for greater data efficiency."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "Second, learning directly from consecutive samples is inefficient, due to the strong correlations between the samples; randomizing the samples breaks these correlations and therefore reduces the variance of the updates. Third, when learning on-policy the current parameters…"
+              }
+            ]
+          },
+          {
+            "text": "The method is model-free: it learns from samples of the emulator without building an estimate of it. Actions are chosen with an ε-greedy strategy, which follows the greedy (best-looking) action with probability 1 − ε and picks a random action with probability ε, so the agent keeps exploring.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Note that this algorithm is model-free : it solves the reinforcement learning task directly using samples from the emulator E , without explicitly constructing an estimate of E . It is also off-policy : it learns about the greedy strategy a = max a Q ( s, a ; θ ) , while…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Future discounted return: rewards are discounted by a factor γ per time-step. The return at time t is the sum of all rewards from t until the game terminates, with each later reward multiplied by one more factor of γ. The optimal action-value function Q*(s, a) is the maximum expected return achievable by any strategy after seeing sequence s and taking action a.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "The goal of the agent is to interact with the emulator by selecting actions in a way that maximises future rewards. We make the standard assumption that future rewards are discounted by a factor of γ per time-step, and define the future discounted return at time t as R t = P T"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "t ′ = t γ t ′ − t r t ′ , where T is the time-step at which the game terminates. We define the optimal action-value function Q ∗ ( s, a ) as the maximum expected return achievable by following any strategy, after seeing some sequence s and then taking some action a , Q ∗ ( s,…"
+              }
+            ]
+          },
+          {
+            "text": "Bellman equation (Equation 1): if you knew the optimal value of every action at the next step, the best choice would be the action that maximises the reward plus γ times that next-step value. So Q*(s, a) equals the expected value of the reward r plus γ times the best Q* available in the next state.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "The optimal action-value function obeys an important identity known as the Bellman equation . This is based on the following intuition: if the optimal value Q ∗ ( s ′ , a ′ ) of the sequence s ′ at the next time-step was known for all possible actions a ′ , then the optimal…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "maximising the expected value of r + γQ ∗ ( s ′ , a ′ ) , | Q ∗ ( s, a ) = E s ′ ∼E | h | r + γ max | a ′ Q ∗ ( s ′ , a ′ ) | s, a | i | (1) | L i ( θ i ) = E s,a ∼ ρ ( · ) | h | ( y i − Q ( s, a ; θ i )) 2 i | , (2) | h | r + γ max |  | ∇ θ i Q ( s, a ; θ i ) | i | . (3)"
+              }
+            ]
+          },
+          {
+            "text": "Loss function (Equation 2): the network with weights θ is trained to minimise the squared difference between a target y and its own prediction Q(s, a; θ). The target is the reward plus γ times the largest Q-value predicted for the next state using the weights from the previous iteration, which are held fixed. Unlike supervised learning, where targets are fixed before learning begins, these targets depend on the network weights.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "The basic idea behind many reinforcement learning algorithms is to estimate the actionvalue function, by using the Bellman equation as an iterative update, Q i +1 ( s, a ) = E [ r + γ max a ′ Q i ( s ′ , a ′ ) | s, a ] . Such value iteration algorithms converge to the optimal…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "where y i = E s ′ ∼E [ r + γ max a ′ Q ( s ′ , a ′ ; θ i − 1 ) | s, a ] is the target for iteration i and ρ ( s, a ) is a probability distribution over sequences s and actions a that we refer to as the behaviour distribution . The parameters from the previous iteration θ i −…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "maximising the expected value of r + γQ ∗ ( s ′ , a ′ ) , | Q ∗ ( s, a ) = E s ′ ∼E | h | r + γ max | a ′ Q ∗ ( s ′ , a ′ ) | s, a | i | (1) | L i ( θ i ) = E s,a ∼ ρ ( · ) | h | ( y i − Q ( s, a ; θ i )) 2 i | , (2) | h | r + γ max |  | ∇ θ i Q ( s, a ; θ i ) | i | . (3)"
+              }
+            ]
+          },
+          {
+            "text": "Update rule (Equation 3 and Algorithm 1): instead of computing full expectations, the loss is optimised by stochastic gradient descent on samples. In Algorithm 1, the target for a sampled transition is just the reward if the next state is terminal, and otherwise the reward plus γ times the maximum predicted Q-value of the next state. A gradient descent step is then taken on the squared error.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Rather than computing the full expectations in the above gradient, it is often computationally expedient to optimise the loss function by stochastic gradient descent. If the weights are updated after every time-step, and the expectations are replaced by single samples from…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "r j for terminal φ j +1 r j + γ max a ′ Q ( φ j +1 , a ′ ; θ ) for non-terminal φ j +1 Perform a gradient descent step on ( y j − Q ( φ j , a j ; θ )) 2 according to equation 3 end for end for"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Experiments cover seven Atari games: Beam Rider, Breakout, Enduro, Pong, Q*bert, Seaquest and Space Invaders. During training only, all positive rewards were fixed to 1 and all negative rewards to −1. Training used RMSProp with minibatches of size 32, ε annealed linearly from 1 to 0.1 over the first million frames, a total of 10 million frames, and a replay memory of one million most recent frames. The agent acts on every k-th frame, with k = 4 for all games except Space Invaders, where k = 3 keeps the lasers visible.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "So far, we have performed experiments on seven popular ATARI games – Beam Rider, Breakout, Enduro, Pong, Q*bert, Seaquest, Space Invaders. We use the same network architecture, learning algorithm and hyperparameters settings across all seven games, showing that our approach…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "In these experiments, we used the RMSProp algorithm with minibatches of size 32. The behavior policy during training was ε -greedy with ε annealed linearly from 1 to 0.1 over the first million frames, and fixed at 0.1 thereafter. We trained for a total of 10 million frames…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "Following previous approaches to playing Atari games, we also use a simple frame-skipping technique [3]. More precisely, the agent sees and selects actions on every k th frame instead of every frame, and its last action is repeated on skipped frames. Since running the…"
+              }
+            ]
+          },
+          {
+            "text": "To monitor training, the authors found the average total reward per episode very noisy. A more stable signal was the average of the maximum predicted Q over a fixed set of states collected with a random policy before training; this rose much more smoothly. They report no divergence issues in any of their experiments.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "In supervised learning, one can easily track the performance of a model during training by evaluating it on the training and validation sets. In reinforcement learning, however, accurately evaluating the progress of an agent during training can be challenging. Since our…"
+              }
+            ]
+          },
+          {
+            "text": "Table 1 compares DQN with Sarsa and Contingency, two earlier methods that use hand-engineered features, by running an ε-greedy policy with ε = 0.05. DQN has the highest average score among these learning methods on all seven games. On Breakout it scores 168, against 6 for Contingency and 5.2 for Sarsa. Against an expert human, DQN is better on Breakout (168 vs 31), Enduro (470 vs 368) and Pong (20 vs −3), and the authors describe it as close to human performance on Beam Rider (4092 vs 7456).",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "We compare our results with the best performing methods from the RL literature [3, 4]. The method labeled Sarsa used the Sarsa algorithm to learn linear policies on several different feature sets handengineered for the Atari task and we report the score for the best…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "In addition to the learned agents, we also report scores for an expert human game player and a policy that selects actions uniformly at random. The human performance is the median reward achieved after around two hours of playing each game. Note that our reported human scores…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "B. Rider Breakout Enduro Pong Q*bert Seaquest S. Invaders Random 354 1.2 0 − 20.4 157 110 179 Sarsa [3] 996 5.2 129 − 19 614 665 271 Contingency [4] 1743 6 159 − 17 960 723 268 DQN 4092 168 470 20 1952 1705 581 Human 7456 31 368 − 3 18900 28010 3690 HNeat Best [8] 3616 52 106…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "Finally, we show that our method achieves better performance than an expert human player on Breakout, Enduro and Pong and it achieves close to human performance on Beam Rider. The games Q*bert, Seaquest, Space Invaders, on which we are far from human performance, are more…"
+              }
+            ]
+          },
+          {
+            "text": "The table also includes HNeat, an evolutionary policy search method evaluated only on its single highest scoring episode. DQN's average and best-episode results beat it on all games except Space Invaders, where HNeat Best reaches 1720 against a DQN average of 581 and a DQN best of 1075.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "We also include a comparison to the evolutionary policy search approach from [8] in the last three rows of table 1. We report two sets of results for this method. The HNeat Best score reflects the results obtained by using a hand-engineered object detector algorithm that…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "B. Rider Breakout Enduro Pong Q*bert Seaquest S. Invaders Random 354 1.2 0 − 20.4 157 110 179 Sarsa [3] 996 5.2 129 − 19 614 665 271 Contingency [4] 1743 6 159 − 17 960 723 268 DQN 4092 168 470 20 1952 1705 581 Human 7456 31 368 − 3 18900 28010 3690 HNeat Best [8] 3616 52 106…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "types of objects on the Atari screen. The HNeat Pixel score is obtained by using the special 8 color channel representation of the Atari emulator that represents an object label map at each channel. This method relies heavily on finding a deterministic sequence of states that…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "DQN is far from human performance on Q*bert, Seaquest and Space Invaders. On Seaquest, for instance, it averages 1705 while the human score is 28010. The authors say these games are more challenging because they require a strategy that extends over long time scales.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "Finally, we show that our method achieves better performance than an expert human player on Breakout, Enduro and Pong and it achieves close to human performance on Beam Rider. The games Q*bert, Seaquest, Space Invaders, on which we are far from human performance, are more…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "B. Rider Breakout Enduro Pong Q*bert Seaquest S. Invaders Random 354 1.2 0 − 20.4 157 110 179 Sarsa [3] 996 5.2 129 − 19 614 665 271 Contingency [4] 1743 6 159 − 17 960 723 268 DQN 4092 168 470 20 1952 1705 581 Human 7456 31 368 − 3 18900 28010 3690 HNeat Best [8] 3616 52 106…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also notes design limits. The replay memory does not differentiate important transitions: it always overwrites with recent ones, and uniform sampling gives every transition equal importance. Reward clipping makes it easier to use the same learning rate across games, but the agent cannot differentiate between rewards of different magnitude, which could affect its performance.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "In practice, our algorithm only stores the last N experience tuples in the replay memory, and samples uniformly at random from D when performing updates. This approach is in some respects limited since the memory buffer does not differentiate important transitions and always…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "So far, we have performed experiments on seven popular ATARI games – Beam Rider, Breakout, Enduro, Pong, Q*bert, Seaquest, Space Invaders. We use the same network architecture, learning algorithm and hyperparameters settings across all seven games, showing that our approach…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, the method lacks any theoretical convergence guarantees. The stable training is something the authors observed in these experiments, not something they proved.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "In supervised learning, one can easily track the performance of a model during training by evaluating it on the training and validation sets. In reinforcement learning, however, accurately evaluating the progress of an agent during training can be challenging. Since our…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper text provided has no separate future-work section. The clearest suggestion concerns replay: a more sophisticated sampling strategy might emphasize transitions from which the agent can learn the most, similar to an existing idea called prioritized sweeping.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "4 Deep Reinforcement Learning",
+                "page": 5,
+                "quote": "In practice, our algorithm only stores the last N experience tuples in the replay memory, and samples uniformly at random from D when performing updates. This approach is in some respects limited since the memory buffer does not differentiate important transitions and always…"
+              }
+            ]
+          },
+          {
+            "text": "The stated goal is a single neural network agent that can learn to play as many of the games as possible, and the seven games are described as those attempted so far. The conclusion summarises the contribution as a variant of online Q-learning that combines stochastic minibatch updates with experience replay memory.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We apply our approach to a range of Atari 2600 games implemented in The Arcade Learning Environment (ALE) [3]. Atari 2600 is a challenging RL testbed that presents agents with a high dimensional visual input ( 210 × 160 RGB video at 60Hz) and a diverse and interesting set of…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6 Conclusion",
+                "page": 8,
+                "quote": "This paper introduced a new deep learning model for reinforcement learning, and demonstrated its ability to master difficult control policies for Atari 2600 computer games, using only raw pixels as input. We also presented a variant of online Q-learning that combines…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Raw Atari frame 210 x 160 RGB] --> B[Convert to gray-scale and down-sample to 110 x 84]\n  B --> C[Crop 84 x 84 region]\n  C --> D[Stack last 4 frames as 84 x 84 x 4 input]\n  D --> E[Conv layer 16 filters 8 x 8 stride 4 with rectifier]\n  E --> F[Conv layer 32 filters 4 x 4 stride 2 with rectifier]\n  F --> G[Fully connected layer 256 rectifier units]\n  G --> H[Linear output one Q-value per action]\n  H --> I[Epsilon-greedy action choice]\n  I --> J[Emulator returns reward and next frame]\n  J --> K[Store transition in replay memory]\n  K --> L[Sample random minibatch of transitions]\n  L --> M[Gradient descent step on squared error to target]\n  M --> E\n  J --> A",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Reinforcement learning and Q-learning",
+        "explainer": "An agent tries actions in an environment and gets rewards. Q-learning keeps an estimate, called a Q-value, of how much total future reward each action is worth in each situation, and improves these estimates from experience."
+      },
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "A neural network that slides small filters over an image to detect patterns such as edges and shapes. Stacking such layers lets it build useful features from raw pixels without hand-designed rules."
+      },
+      {
+        "name": "Stochastic gradient descent",
+        "explainer": "A way to train a model by repeatedly taking a small random batch of examples, measuring the error, and nudging the weights slightly in the direction that reduces that error."
+      }
+    ],
+    "tags": [
+      "reinforcement-learning",
+      "deep-q-network",
+      "experience-replay",
+      "atari",
+      "convolutional-networks"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement a small Deep Q-Network with a replay memory and an epsilon-greedy policy for a simple game such as a Pong clone or a grid-world you write yourself. Train it once with random minibatches from the replay memory and once using only the most recent transition, then plot average reward per episode and average maximum predicted Q for both runs to see how replay affects stability."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
