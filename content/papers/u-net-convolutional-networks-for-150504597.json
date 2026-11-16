@@ -12,30 +12,576 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1505.04597",
   "pageUrl": "https://arxiv.org/abs/1505.04597",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "There is large consent that successful training of deep networks requires many thousand annotated training samples. In this paper, we present a network and training strategy that relies on the strong use of data augmentation to use the available annotated samples more efficiently. The architecture consists of a contracting path to capture context and a symmetric expanding path that enables precise localization. We show that such a network can be trained end-to-end from very few images and outperforms the prior best method (a sliding-window convolutional network) on the ISBI challenge for segmentation of neuronal structures in electron microscopic stacks. Using the same network trained on transmitted light microscopy images (phase contrast and DIC) we won the ISBI cell tracking challenge 2015 in these categories by a large margin. Moreover, the network is fast. Segmentation of a 512x512 image takes less than a second on a recent GPU. The full implementation (based on Caffe) and the trained networks are available at http://lmb.informatik.uni-freiburg.de/people/ronneber/u-net .",
   "content": {
-    "kind": "abstract",
-    "hook": "The U-shaped network behind medical imaging and Stable Diffusion",
-    "whyItMatters": "U-Net segments images from very little data and is the core of today's image generators.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision"
+    "kind": "story",
+    "hook": "U-Net: segmenting cells pixel by pixel from just 30 training images",
+    "whyItMatters": "Shows how a U-shaped network plus heavy augmentation can segment biomedical images accurately when labelled data is scarce.",
+    "heroStat": {
+      "value": "77.5% vs 46%",
+      "label": "Average IOU on DIC-HeLa: u-net vs second-best algorithm"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Deep networks usually need thousands of labelled images, but biomedical tasks rarely have them. Segmentation also needs a label for every pixel. The earlier sliding-window network was slow and had to trade localization accuracy against context.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Very few annotated biomedical images",
+            "Each pixel needs its own class label",
+            "Sliding window runs once per patch, so it is slow",
+            "Big patches lose localization, small patches lose context"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "A U-shaped network: a contracting path captures context, a symmetric expanding path restores resolution, and copied feature maps carry fine detail across. Heavy elastic-deformation augmentation lets it learn from very few images.",
+        "visual": {
+          "kind": "stat",
+          "value": "23",
+          "label": "Convolutional layers in total, with no fully connected layers"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Two 3x3 convolutions plus max pooling shrink the image and double the channels. Up-convolutions then grow it back, concatenating cropped features from the matching left-side level. A 1x1 convolution gives class scores for each pixel.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Input tile] --> B[Contracting path: 3x3 convs, ReLU, 2x2 max pool]\n  B --> C[Lowest resolution, 1024 channels]\n  C --> D[Expansive path: 2x2 up-conv]\n  B -. copy and crop .-> E[Concatenate features]\n  D --> E\n  E --> F[1x1 conv to classes]\n  F --> G[Segmentation map]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On the DIC-HeLa cell tracking dataset, u-net reached an IOU of 0.7756, well ahead of the second-best 2015 entry at 0.46. It also set a new best warping error of 0.0003529 on the EM challenge.",
+        "visual": {
+          "kind": "bars",
+          "unit": "IOU on DIC-HeLa (higher is better)",
+          "data": [
+            {
+              "label": "IMCB-SG (2014)",
+              "value": 0.2935,
+              "highlight": false
+            },
+            {
+              "label": "KTH-SE (2014)",
+              "value": 0.4607,
+              "highlight": false
+            },
+            {
+              "label": "second-best 2015",
+              "value": 0.46,
+              "highlight": false
+            },
+            {
+              "label": "u-net (2015)",
+              "value": 0.7756,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors released the full Caffe-based code and trained networks. Segmenting a 512x512 image takes under a second on a recent GPU. They say they are sure u-net can be applied easily to many more tasks.",
+        "visual": {
+          "kind": "stat",
+          "value": "10 hours",
+          "label": "Training time on an NVidia Titan GPU (6 GB)"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Deep convolutional networks have beaten earlier methods on many visual recognition tasks, but that success depended on large training sets. For example, Krizhevsky et al. trained an 8-layer network with millions of parameters on ImageNet, which has 1 million training images. Networks like this usually do classification, which means one label for the whole image. Biomedical work usually needs segmentation instead, where every pixel gets its own class label. It also rarely has thousands of labelled training images.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In the last two years, deep convolutional networks have outperformed the state of the art in many visual recognition tasks, e.g. [ 7 , 3 ]. While convolutional networks have already existed for a long time [ 8 ], their success was limited due to the size of the available…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The typical use of convolutional networks is on classification tasks, where the output to an image is a single class label. However, in many visual tasks, especially in biomedical image processing, the desired output should include localization, i.e., a class label is…"
+              }
+            ]
+          },
+          {
+            "text": "Ciresan et al. used a sliding window: to label one pixel, the network looks at a small region around it, called a patch. This lets the network localize, and it turns a few images into many training patches. It won the EM segmentation challenge at ISBI 2012. The paper names two drawbacks. First, it is slow, because the network runs separately for each patch and overlapping patches repeat work. Second, it trades localization against context: larger patches need more max-pooling layers, which reduce localization accuracy, while small patches show the network very little context.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The typical use of convolutional networks is on classification tasks, where the output to an image is a single class label. However, in many visual tasks, especially in biomedical image processing, the desired output should include localization, i.e., a class label is…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "as input. First, this network can localize. Secondly, the training data in terms of patches is much larger than the number of training images. The resulting network won the EM segmentation challenge at ISBI 2012 by a large margin."
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Obviously, the strategy in Ciresan et al. [ 1 ] has two drawbacks. First, it is quite slow because the network must be run separately for each patch, and there is a lot of redundancy due to overlapping patches. Secondly, there is a trade-offbetween localization accuracy and…"
+              }
+            ]
+          },
+          {
+            "text": "U-Net builds on the fully convolutional network. That design takes a normal contracting network and adds layers where pooling is replaced by upsampling, so the output resolution goes back up. High-resolution features from the contracting path are combined with the upsampled output. The authors change this design so it works with very few training images and gives more precise segmentations.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this paper, we build upon a more elegant architecture, the so-called “fully convolutional network” [ 9 ]. We modify and extend this architecture such that it works with very few training images and yields more precise segmentations; see Figure 1 . The main idea in [ 9 ] is…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Fig. 2. Overlap-tile strategy for seamless segmentation of arbitrary large images (here segmentation of neuronal structures in EM stacks). Prediction of the segmentation in the yellow area, requires image data within the blue area as input. Missing input data is extrapolated…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The network is shaped like a U (Figure 1). The contracting path on the left repeats two unpadded 3x3 convolutions, each followed by a ReLU (rectified linear unit, which sets negative values to zero). Then a 2x2 max pooling with stride 2 halves the width and height. Each downsampling step doubles the number of feature channels, from 64 up to 1024. The expansive path on the right upsamples the feature map with a 2x2 'up-convolution' that halves the channels. It then concatenates (joins) the matching feature map from the contracting path and applies two 3x3 convolutions with ReLU. That feature map has to be cropped first, because unpadded convolutions lose border pixels. Keeping many channels while upsampling lets context information reach the high-resolution layers, which is why the two halves are roughly symmetric. A final 1x1 convolution maps each 64-component feature vector to the desired number of classes. In total there are 23 convolutional layers and no fully connected layers.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "2 Network Architecture",
+                "page": 4,
+                "quote": "The network architecture is illustrated in Figure 1 . It consists of a contracting path (left side) and an expansive path (right side). The contracting path follows the typical architecture of a convolutional network. It consists of the repeated application of two 3x3…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "One important modification in our architecture is that in the upsampling part we have also a large number of feature channels, which allow the network to propagate context information to higher resolution layers. As a consequence, the expansive path is more or less symmetric…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "copy and crop | input image | tile | output segmentation map | 64 1 | 1024 | max pool 2x2 | up-conv 2x2 | conv 3x3, ReLU | 572 x 572 | 2842 | 570 x 570 | 568 x 568 | 2822 | 2802 1402 | 1382 | 1362 682 | 642 322 | 282 562 | 1042 | 1022 | 1002 2002 | 1982 | 1962 392 x 392 | 390…"
+              }
+            ]
+          },
+          {
+            "text": "Only the valid part of each convolution is used, so the output contains only pixels whose full context is in the input. In the Figure 1 example, a 572x572 input tile gives a 388x388 output. Large images are handled with an overlap-tile strategy, and missing context at the image border is filled in by mirroring the image. This matters because otherwise GPU memory would limit the resolution. The input tile size must be chosen so that every 2x2 max pooling is applied to a layer with an even x and y size.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "One important modification in our architecture is that in the upsampling part we have also a large number of feature channels, which allow the network to propagate context information to higher resolution layers. As a consequence, the expansive path is more or less symmetric…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2 Network Architecture",
+                "page": 4,
+                "quote": "To allow a seamless tiling of the output segmentation map (see Figure 2 ), it is important to select the input tile size such that all 2x2 max-pooling operations are applied to a layer with an even xand y-size."
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "copy and crop | input image | tile | output segmentation map | 64 1 | 1024 | max pool 2x2 | up-conv 2x2 | conv 3x3, ReLU | 572 x 572 | 2842 | 570 x 570 | 568 x 568 | 2822 | 2802 1402 | 1382 | 1362 682 | 642 322 | 282 562 | 1042 | 1022 | 1002 2002 | 1982 | 1962 392 x 392 | 390…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Fig. 2. Overlap-tile strategy for seamless segmentation of arbitrary large images (here segmentation of neuronal structures in EM stacks). Prediction of the segmentation in the yellow area, requires image data within the blue area as input. Missing input data is extrapolated…"
+              }
+            ]
+          },
+          {
+            "text": "Training uses the stochastic gradient descent implementation in Caffe. The authors prefer large input tiles over a large batch, so each batch is a single image. To make up for this, they use a high momentum of 0.99, so many previously seen samples shape each update. Initial weights are drawn from a Gaussian with a standard deviation equal to the square root of 2/N, where N is the number of incoming nodes of one neuron. For a 3x3 convolution over 64 channels, N = 9 · 64 = 576. This aims to give each feature map roughly unit variance, so that no part of the network blows up or stays unused.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3 Training",
+                "page": 4,
+                "quote": "The input images and their corresponding segmentation maps are used to train the network with the stochastic gradient descent implementation of Caffe [ 6 ]. Due to the unpadded convolutions, the output image is smaller than the input by a constant border width. To minimize…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "In deep networks with many convolutional layers and different paths through the network, a good initialization of the weights is extremely important. Otherwise, parts of the network might give excessive activations, while other parts never contribute. Ideally the initial…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "2 /N , where N denotes the number of incoming nodes of one neuron [ 5 ]. E.g. for a 3x3 convolution and 64 feature channels in the previous layer N = 9 · 64 = 576."
+              }
+            ]
+          },
+          {
+            "text": "Data augmentation means creating new training examples by changing existing ones. Microscope images need shift and rotation invariance, plus robustness to deformations and changes in gray values. The key ingredient is random elastic deformation. Displacement vectors on a coarse 3 by 3 grid are sampled from a Gaussian with a 10-pixel standard deviation, and per-pixel displacements are then computed with bicubic interpolation. Deformation used to be the most common variation in tissue and can be simulated efficiently. Drop-out layers at the end of the contracting path add further implicit augmentation.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "As for our tasks there is very little training data available, we use excessive data augmentation by applying elastic deformations to the available training images. This allows the network to learn invariance to such deformations, without the need to see these transformations…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "Data augmentation is essential to teach the network the desired invariance and robustness properties, when only few training samples are available. In case of"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "3 Training",
+                "page": 6,
+                "quote": "microscopical images we primarily need shift and rotation invariance as well as robustness to deformations and gray value variations. Especially random elastic deformations of the training samples seem to be the key concept to train a segmentation network with very few…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Soft-max. For each pixel x and class k, the network outputs an activation a_k(x). The soft-max p_k(x) = exp(a_k(x)) divided by the sum over all K classes of exp(a_k'(x)) turns these scores into values between 0 and 1 that add up to 1. In plain words, it is a soft version of 'pick the biggest': p_k(x) is close to 1 for the class with the largest activation and close to 0 for the others.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3 Training",
+                "page": 4,
+                "quote": "The energy function is computed by a pixel-wise soft-max over the final feature map combined with the cross entropy loss function. The soft-max is defined as p k ( x ) = exp( a k ( x )) /"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3 Training",
+                "page": 4,
+                "quote": "activation in feature channel k at the pixel position x ∈ Ω with Ω ⊂ Z 2 . K is the number of classes and p k ( x ) is the approximated maximum-function. I.e. p k ( x ) ≈ 1 for the k that has the maximum activation a k ( x ) and p k ( x ) ≈ 0 for all other k . The cross…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "P K | k ′ =1 exp( a k ′ ( x )) |  | where a k ( x ) denotes the | E = | X | x ∈ Ω | w ( x ) log( p l ( x ) ( x )) (1)"
+              }
+            ]
+          },
+          {
+            "text": "Weighted cross entropy (Equation 1). The energy E is a sum over every pixel x of the weight w(x) times log(p_l(x)(x)), where l(x) is the true label of that pixel. Cross entropy penalizes how far the predicted probability of the correct class is from 1. The new part is w(x), a weight map that gives some pixels more importance during training.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3 Training",
+                "page": 4,
+                "quote": "activation in feature channel k at the pixel position x ∈ Ω with Ω ⊂ Z 2 . K is the number of classes and p k ( x ) is the approximated maximum-function. I.e. p k ( x ) ≈ 1 for the k that has the maximum activation a k ( x ) and p k ( x ) ≈ 0 for all other k . The cross…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "P K | k ′ =1 exp( a k ′ ( x )) |  | where a k ( x ) denotes the | E = | X | x ∈ Ω | w ( x ) log( p l ( x ) ( x )) (1)"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "where l : Ω →{ 1 , . . . , K } is the true label of each pixel and w : Ω → R is a weight map that we introduced to give some pixels more importance in the training."
+              }
+            ]
+          },
+          {
+            "text": "Weight map (Equation 2). w(x) = w_c(x) + w_0 · exp(−(d_1(x) + d_2(x))² / (2σ²)). The first term, w_c, balances how often each class appears. In the second term, d_1 is the distance to the border of the nearest cell and d_2 is the distance to the border of the second nearest cell. Where two cells almost touch, both distances are small, so the exponential is near 1 and the pixel gets a large extra weight. Far from such gaps, this term fades away. This pushes the network to learn the thin background lines that separate touching cells. The map is pre-computed for each ground-truth image, using borders found with morphological operations. The authors set w_0 = 10 and σ ≈ 5 pixels.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Another challenge in many cell segmentation tasks is the separation of touching objects of the same class; see Figure 3 . To this end, we propose the use of a weighted loss, where the separating background labels between touching cells obtain a large weight in the loss function."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "We pre-compute the weight map for each ground truth segmentation to compensate the different frequency of pixels from a certain class in the training data set, and to force the network to learn the small separation borders that we introduce between touching cells (See Figure…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "where w c : Ω → R is the weight map to balance the class frequencies, d 1 : Ω → R denotes the distance to the border of the nearest cell and d 2 : Ω → R the distance to the border of the second nearest cell. In our experiments we set w 0 = 10 and σ ≈ 5 pixels."
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "a | b | c | d | Fig. 3. HeLa cells on glass recorded with DIC (differential interference contrast) microscopy. ( a ) raw image. ( b ) overlay with ground truth segmentation. Different colors indicate different instances of the HeLa cells. ( c ) generated segmentation mask…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The first task is the EM segmentation challenge, which started at ISBI 2012 and is still open. The training data is 30 images (512x512 pixels) from serial section transmission electron microscopy of the Drosophila first instar larva ventral nerve cord. Each image comes with a full ground-truth map of cells and membranes. Test labels are kept secret. Teams send a membrane probability map, and the organizers threshold it at 10 levels to compute the warping error, Rand error and pixel error.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "We demonstrate the application of the u-net to three different segmentation tasks. The first task is the segmentation of neuronal structures in electron microscopic recordings. An example of the data set and our obtained segmentation is displayed in Figure 2 . We provide the…"
+              }
+            ]
+          },
+          {
+            "text": "U-Net was averaged over 7 rotated versions of the input and used no pre- or post-processing. It reached a warping error of 0.0003529, the new best score, and a Rand error of 0.0382. The sliding-window network of Ciresan et al. had 0.000420 and 0.0504. In Table 1, DIVE-SCI has a warping error of 0.000355 but a lower Rand error of 0.0305. IDSIA-SCI ranks 10th on warping error (0.000653) but has a Rand error of 0.0189. The paper says the methods that do better on Rand error use highly data-set-specific post-processing on the probability map of Ciresan et al. A footnote adds that the authors of one such method submitted 78 different solutions.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "The u-net (averaged over 7 rotated versions of the input data) achieves without any further preor postprocessing a warping error of 0.0003529 (the new best score, see Table 1 ) and a rand-error of 0.0382."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "This is significantly better than the sliding-window convolutional network result by Ciresan et al. [ 1 ], whose best submission had a warping error of 0.000420 and a rand error of 0.0504. In terms of rand error the only better performing"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "** human values ** 0.000005 0.0021 0.0010 1. u-net 0.000353 0.0382 0.0611 2. DIVE-SCI 0.000355 0.0305 0.0584 3. IDSIA [ 1 ] 0.000420 0.0504 0.0613 4. DIVE 0.000430 0.0545 0.0582 ... 10. IDSIA-SCI 0.000653 0.0189 0.1027"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Table 1. Ranking on the EM segmentation challenge [ 14 ] (march 6th, 2015), sorted by warping error. | Rank Group name Warping Error Rand Error Pixel Error"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "a | b | c | d | Fig. 4. Result on the ISBI cell tracking challenge. ( a ) part of an input image of the “PhC-U373” data set. ( b ) Segmentation result (cyan mask) with manual ground truth (yellow border) ( c ) input image of the “DIC-HeLa” data set. ( d ) Segmentation result…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5 Conclusion",
+                "page": 7,
+                "quote": "1 The authors of this algorithm have submitted 78 different solutions to achieve this result. 2 Data set provided by Dr. Sanjay Kumar. Department of Bioengineering University of California at Berkeley. Berkeley CA (USA) 3 Data set provided by Dr. Gert van Cappellen Erasmus…"
+              }
+            ]
+          },
+          {
+            "text": "The other two datasets come from the ISBI cell tracking challenge. PhC-U373 shows Glioblastoma-astrocytoma U373 cells recorded by phase contrast microscopy and has 35 partially annotated training images. Here U-Net scored an average IOU of 92%, against 83% for the second-best algorithm. IOU (intersection over union) is the overlap between the predicted and true regions divided by their combined area. DIC-HeLa shows HeLa cells recorded by DIC microscopy and has 20 partially annotated training images. Here U-Net reached 77.5%, against 46%. Segmenting a 512x512 image takes less than a second on a recent GPU, and training took 10 hours on an NVidia Titan GPU (6 GB).",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "We also applied the u-net to a cell segmentation task in light microscopic images. This segmenation task is part of the ISBI cell tracking challenge 2014 and 2015 [ 10 , 13 ]. The first data set “PhC-U373” 2 contains Glioblastoma-astrocytoma U373 cells on a polyacrylimide…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "IMCB-SG (2014) 0.2669 0.2935 KTH-SE (2014) 0.7953 0.4607 HOUS-US (2014) 0.5323 - second-best 2015 0.83 0.46 u-net (2015) 0.9203 0.7756"
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Abstract. There is large consent that successful training of deep networks requires many thousand annotated training samples. In this paper, we present a network and training strategy that relies on the strong use of data augmentation to use the available annotated samples…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "mations, it only needs very few annotated images and has a very reasonable training time of only 10 hours on a NVidia Titan GPU (6 GB). We provide the full Caffe[ 6 ]-based implementation and the trained networks 4 . We are sure that the u-net architecture can be applied…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, so these points come from what it reports. On the EM challenge, U-Net leads on warping error but not on Rand error. All entries are still far from the human values in Table 1 (warping error 0.000005, Rand error 0.0021). The EM score also relies on averaging over 7 rotated versions of the input, which means extra computation at test time.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "The u-net (averaged over 7 rotated versions of the input data) achieves without any further preor postprocessing a warping error of 0.0003529 (the new best score, see Table 1 ) and a rand-error of 0.0382."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "This is significantly better than the sliding-window convolutional network result by Ciresan et al. [ 1 ], whose best submission had a warping error of 0.000420 and a rand error of 0.0504. In terms of rand error the only better performing"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "** human values ** 0.000005 0.0021 0.0010 1. u-net 0.000353 0.0382 0.0611 2. DIVE-SCI 0.000355 0.0305 0.0584 3. IDSIA [ 1 ] 0.000420 0.0504 0.0613 4. DIVE 0.000430 0.0545 0.0582 ... 10. IDSIA-SCI 0.000653 0.0189 0.1027"
+              }
+            ]
+          },
+          {
+            "text": "Because the convolutions are unpadded, the output is smaller than the input. Large images therefore need overlap-tiling with mirrored borders and carefully chosen tile sizes. Training with one image per batch needs a high momentum. The border weight map needs ground-truth outlines of each cell and morphological processing. All experiments use 2D microscopy datasets with only 20 to 35 training images each.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2 Network Architecture",
+                "page": 4,
+                "quote": "To allow a seamless tiling of the output segmentation map (see Figure 2 ), it is important to select the input tile size such that all 2x2 max-pooling operations are applied to a layer with an even xand y-size."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 Training",
+                "page": 4,
+                "quote": "The input images and their corresponding segmentation maps are used to train the network with the stochastic gradient descent implementation of Caffe [ 6 ]. Due to the unpadded convolutions, the output image is smaller than the input by a constant border width. To minimize…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "We pre-compute the weight map for each ground truth segmentation to compensate the different frequency of pixels from a certain class in the training data set, and to force the network to learn the small separation borders that we introduce between touching cells (See Figure…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "a | b | c | d | Fig. 3. HeLa cells on glass recorded with DIC (differential interference contrast) microscopy. ( a ) raw image. ( b ) overlay with ground truth segmentation. Different colors indicate different instances of the HeLa cells. ( c ) generated segmentation mask…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "We demonstrate the application of the u-net to three different segmentation tasks. The first task is the segmentation of neuronal structures in electron microscopic recordings. An example of the data set and our obtained segmentation is displayed in Figure 2 . We provide the…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "We also applied the u-net to a cell segmentation task in light microscopic images. This segmenation task is part of the ISBI cell tracking challenge 2014 and 2015 [ 10 , 13 ]. The first data set “PhC-U373” 2 contains Glioblastoma-astrocytoma U373 cells on a polyacrylimide…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors released the full Caffe-based implementation and the trained networks. They write that they are sure u-net can be applied easily to many more tasks. The EM challenge is still open for new entries, so new methods can be compared directly against U-Net's score.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Abstract. There is large consent that successful training of deep networks requires many thousand annotated training samples. In this paper, we present a network and training strategy that relies on the strong use of data augmentation to use the available annotated samples…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "mations, it only needs very few annotated images and has a very reasonable training time of only 10 hours on a NVidia Titan GPU (6 GB). We provide the full Caffe[ 6 ]-based implementation and the trained networks 4 . We are sure that the u-net architecture can be applied…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "We demonstrate the application of the u-net to three different segmentation tasks. The first task is the segmentation of neuronal structures in electron microscopic recordings. An example of the data set and our obtained segmentation is displayed in Figure 2 . We provide the…"
+              }
+            ]
+          },
+          {
+            "text": "The paper does not report separate tests of each ingredient, so a student could measure how much elastic deformation, the border weight map and the copied feature maps each contribute. Another option is to test the overlap-tile strategy on other kinds of large images.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "3 Training",
+                "page": 6,
+                "quote": "microscopical images we primarily need shift and rotation invariance as well as robustness to deformations and gray value variations. Especially random elastic deformations of the training samples seem to be the key concept to train a segmentation network with very few…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3 Training",
+                "page": 5,
+                "quote": "We pre-compute the weight map for each ground truth segmentation to compensate the different frequency of pixels from a certain class in the training data set, and to force the network to learn the small separation borders that we introduce between touching cells (See Figure…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "One important modification in our architecture is that in the upsampling part we have also a large number of feature channels, which allow the network to propagate context information to higher resolution layers. As a consequence, the expansive path is more or less symmetric…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Input tile 572x572] --> B[Two 3x3 convs with ReLU, 64 channels]\n  B --> C[2x2 max pool, stride 2]\n  C --> D[Two 3x3 convs, channels doubled each level]\n  D --> E[Lowest resolution: 1024 channels]\n  E --> F[2x2 up-convolution halves channels]\n  F --> G[Concatenate with cropped contracting feature map]\n  G --> H[Two 3x3 convs with ReLU]\n  H --> I[Repeat up to 64 channels]\n  I --> J[1x1 conv to class scores]\n  J --> K[Output segmentation map 388x388]\n  D -. copy and crop .-> G\n  K --> L[Pixel-wise soft-max with weighted cross entropy]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolution and max pooling",
+        "explainer": "A convolution slides a small filter, such as 3x3, over an image and computes weighted sums, which picks out patterns like edges. Max pooling keeps the largest value in each small window, such as 2x2. This shrinks the image while keeping the strongest signals. Stacking these layers lets a network see larger regions."
+      },
+      {
+        "name": "Image segmentation",
+        "explainer": "Classification gives one label to a whole image, like 'cat'. Segmentation gives a label to every pixel, like 'cell' or 'background'. The output is a map the same shape as the image, so the network must know both what is in the image and exactly where it is."
+      },
+      {
+        "name": "Soft-max and cross entropy loss",
+        "explainer": "Soft-max turns raw scores into probabilities that add up to 1. Cross entropy measures how much probability the model gave to the correct answer. It punishes low probabilities heavily, and training lowers this loss so the right class gets a probability close to 1."
+      }
+    ],
+    "tags": [
+      "image-segmentation",
+      "computer-vision",
+      "medical-imaging",
+      "cnn",
+      "data-augmentation"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small U-Net in PyTorch to segment cell or nuclei images from a public microscopy dataset. Add elastic-deformation augmentation (random displacements on a 3x3 grid, smoothed with bicubic interpolation) and a border weight map for touching cells. Then compare IOU with and without each of these two additions."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
