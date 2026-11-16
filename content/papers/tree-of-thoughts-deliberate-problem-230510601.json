@@ -18,32 +18,621 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2305.10601",
   "pageUrl": "https://arxiv.org/abs/2305.10601",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Language models are increasingly being deployed for general problem solving across a wide range of tasks, but are still confined to token-level, left-to-right decision-making processes during inference. This means they can fall short in tasks that require exploration, strategic lookahead, or where initial decisions play a pivotal role. To surmount these challenges, we introduce a new framework for language model inference, Tree of Thoughts (ToT), which generalizes over the popular Chain of Thought approach to prompting language models, and enables exploration over coherent units of text (thoughts) that serve as intermediate steps toward problem solving. ToT allows LMs to perform deliberate decision making by considering multiple different reasoning paths and self-evaluating choices to decide the next course of action, as well as looking ahead or backtracking when necessary to make global choices. Our experiments show that ToT significantly enhances language models' problem-solving abilities on three novel tasks requiring non-trivial planning or search: Game of 24, Creative Writing, and Mini Crosswords. For instance, in Game of 24, while GPT-4 with chain-of-thought prompting only solved 4% of tasks, our method achieved a success rate of 74%. Code repo with all prompts: https://github.com/princeton-nlp/tree-of-thought-llm.",
   "content": {
-    "kind": "abstract",
-    "hook": "Let a model explore many lines of reasoning, not just one",
-    "whyItMatters": "Tree of Thoughts adds search and backtracking to LLM problem solving.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Tree of Thoughts: GPT-4 goes from 4% to 74% by exploring",
+    "whyItMatters": "Letting a language model explore, judge and backtrack across options solves puzzles that plain left-to-right prompting mostly fails.",
+    "heroStat": {
+      "value": "74%",
+      "label": "Game of 24 success with Tree of Thoughts (b=5), versus 4% for GPT-4 with chain-of-thought"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Language models write one token at a time, left to right. That makes exploring options, looking ahead, or undoing an early choice hard. In Game of 24, GPT-4 with chain-of-thought solved only 4% of tasks.",
+        "visual": {
+          "kind": "stat",
+          "value": "4%",
+          "label": "GPT-4 with chain-of-thought on Game of 24"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Tree of Thoughts treats problem solving as search over a tree. Each node is a partial solution made of thoughts, which are coherent chunks of text. The LM itself proposes thoughts and judges how promising they are.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Break the problem into thought steps",
+            "LM generates several candidate thoughts",
+            "LM evaluates each partial solution",
+            "Search with BFS or DFS, looking ahead or backtracking"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "From each state, the LM proposes or samples next thoughts. The LM then scores or votes on the resulting states. A search algorithm keeps the best ones, prunes bad ones, and backtracks when a path looks hopeless.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Current state] --> B[LM generates thoughts]\n B --> C[LM scores or votes on states]\n C --> D[Search keeps best and prunes rest]\n D --> E[Look ahead or backtrack]\n E --> A\n D --> F[Final answer]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On Game of 24, ToT with breadth 5 reached 74% against 4% for CoT. On Mini Crosswords, ToT got 60% of words right versus 15.6% for CoT. In Creative Writing, GPT-4 scored ToT 7.56 versus CoT 6.93.",
+        "visual": {
+          "kind": "bars",
+          "unit": "success rate in percent, higher is better",
+          "data": [
+            {
+              "label": "IO prompt",
+              "value": 7.3,
+              "highlight": false
+            },
+            {
+              "label": "CoT prompt",
+              "value": 4,
+              "highlight": false
+            },
+            {
+              "label": "CoT-SC (k=100)",
+              "value": 9,
+              "highlight": false
+            },
+            {
+              "label": "ToT (b=1)",
+              "value": 45,
+              "highlight": false
+            },
+            {
+              "label": "ToT (b=5)",
+              "value": 74,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper says ToT needs no extra training, only a pre-trained LM, and its readable reasoning helps interpretability. It costs more than sampling methods. The authors suggest fine-tuning LMs for ToT-style decisions as future work.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "No extra training needed, only a pre-trained LM",
+            "Readable language reasoning aids interpretability",
+            "Higher cost than sampling methods",
+            "Future work: fine-tune LMs for ToT-style decisions"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models such as GPT and PaLM handle mathematical, symbolic, commonsense and knowledge reasoning tasks. Underneath, they still use the original autoregressive mechanism: they generate text one token at a time, from left to right. The authors ask whether this simple mechanism is enough for a general problem solver.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Originally designed to generate text, scaled-up versions of language models (LMs) such as GPT [ 25 , 26 , 1 , 23 ] and PaLM [ 5 ] have been shown to be increasingly capable of performing an ever wider range of tasks requiring mathematical, symbolic, commonsense, and knowledge…"
+              }
+            ]
+          },
+          {
+            "text": "They borrow an idea from human cognition. Dual process research says people use a fast, automatic mode called System 1 and a slow, deliberate mode called System 2. The token-by-token choices of an LM resemble System 1. The authors want to add System 2 style planning that keeps several alternatives for the current choice, evaluates its status, and looks ahead or backtracks (returns to an earlier step) to make more global decisions.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The literature on human cognition provides some clues to answer these questions. Research on “dual process” models suggests that people have two modes in which they engage with decisions – a fast, automatic, unconscious mode (“System 1”) and a slow, deliberate, conscious mode…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "choices instead of just picking one, and (2) evaluates its current status and actively looks ahead or backtracks to make more global decisions."
+              }
+            ]
+          },
+          {
+            "text": "Three existing methods are formalised. Input-output (IO) prompting wraps the problem in instructions or a few examples and asks for the answer directly. Chain-of-thought (CoT) prompting adds a chain of intermediate thoughts, each a coherent piece of text such as an intermediate equation, between question and answer. CoT with self-consistency (CoT-SC) samples k independent chains and returns the most frequent final answer. The paper names two shortcomings: locally, nothing explores different continuations within a thought process, and globally, there is no planning, lookahead or backtracking. The majority vote of CoT-SC also only works when the output space is limited, like multiple-choice questions.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Input-output (IO) prompting is the most common way to turn a problem input x into output y with LM: y ∼ p θ ( y | prompt IO ( x )) , where prompt IO ( x ) wraps input x with task instructions and/or few-shot input-output examples. For simplicity, let us denote p prompt"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Chain-of-thought (CoT) prompting [ 38 ] was proposed to address cases where the mapping of input x to output y is non-trivial (e.g. when x is a math question and y is the final numerical answer). The key idea is to introduce a chain of thoughts z 1 , · · · , z n to bridge x…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "θ ( z 1 ··· n , y | x ) is sampled as a continuous language sequence, and the decomposition of thoughts (e.g. is each z i a phrase, a sentence, or a paragraph) is left ambiguous."
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Self-consistency with CoT (CoT-SC) [ 36 ] is an ensemble approach that samples k i.i.d. chains of thought: [ z ( i )"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "1 ··· n , y ( i ) ] ∼ p CoT θ ( z 1 ··· n , y | x ) ( i = 1 · · · k ) , then returns the most frequent output: arg max y # { i | y ( i ) = y } . CoT-SC improves upon CoT, because there are generally different thought processes for the same problem (e.g. different ways to…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "Research on human problem-solving suggests that people search through a combinatorial problemspace – a tree where the nodes represent partial solutions, and the branches correspond to operators that modify them [ 21 , 22 ]. Which branch to take is determined by heuristics…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Tree of Thoughts (ToT) frames a problem as search over a tree. Each node is a state s = [x, z1...i], meaning the input plus the thoughts so far, which is a partial solution. The idea comes from Newell, Shaw and Simon, who described problem solving as search through a tree. A concrete ToT answers four questions: how to break the process into thought steps, how to generate thoughts from a state, how to evaluate states, and which search algorithm to use.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "To design such a planning process, we return to the origins of artificial intelligence (and cognitive science), drawing inspiration from the planning processes explored by Newell, Shaw, and Simon starting in the 1950s [ 21 , 22 ]. Newell and colleagues characterized problem…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "To address these shortcomings, we introduce Tree of Thoughts (ToT) , a paradigm that allows LMs to explore multiple reasoning paths over thoughts (Figure 1(c)). ToT frames any problem as a search over a tree, where each node is a state s = [ x, z 1 ··· i ] representing a…"
+              }
+            ]
+          },
+          {
+            "text": "Thought decomposition depends on the problem. A thought can be a couple of words (Crosswords), a line of equation (Game of 24) or a whole paragraph of writing plan (Creative Writing). It should be small enough for the LM to produce diverse, promising samples, yet big enough for the LM to evaluate. One token is usually too small to evaluate, and a whole book too big to stay coherent.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "1. Thought decomposition. While CoT samples thoughts coherently without explicit decomposition, ToT leverages problem properties to design and decompose intermediate thought steps. As Table 1 shows, depending on different problems, a thought could be a couple of words…"
+              }
+            ]
+          },
+          {
+            "text": "The thought generator makes k candidates for the next step in two ways. Sampling i.i.d. thoughts from a CoT prompt works better when the thought space is rich, such as a paragraph. Proposing thoughts one after another with a propose prompt works better when the space is constrained, such as a word or a line, because proposing in the same context avoids duplicates.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "2. Thought generator G ( p θ , s, k ) . Given a tree state s = [ x, z 1 ··· i ] , we consider two strategies to generate k candidates for the next thought step:"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "θ ( z i +1 | x, z 1 ··· i ) ( j = 1 · · · k ) . This works better when the thought space is rich (e.g. each thought is a paragraph), and i.i.d. samples lead to diversity; (b) Propose thoughts sequentially using a “propose prompt” (Game of 24, Figure 2; Crosswords,"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "i +1 | s ) . This works better when the thought space is more constrained (e.g. each thought is just a word or a line), so proposing different thoughts in the same context avoids duplication. 3. State evaluator V ( p θ , S ) . Given a frontier of different states, the state…"
+              }
+            ]
+          },
+          {
+            "text": "The state evaluator judges the progress of states and guides which to keep exploring. Heuristics are usually programmed (DeepBlue) or learned (AlphaGo). ToT instead asks the LM to reason about states. It can value each state independently, giving a number such as 1-10 or a label such as sure, likely or impossible. Or it can vote across states, comparing them and picking the most promising. Valuations only need to be approximately helpful, and the LM can be prompted several times to make them more robust at higher cost.",
+            "sources": [
+              {
+                "paraId": "p3-13",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "i +1 | s ) . This works better when the thought space is more constrained (e.g. each thought is just a word or a line), so proposing different thoughts in the same context avoids duplication. 3. State evaluator V ( p θ , S ) . Given a frontier of different states, the state…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "learned (e.g. AlphaGo [ 29 ]). We propose a third alternative, by using the LM to deliberately reason about states. When applicable, such a deliberate heuristic can be more flexible than programmed rules, and more sample-efficient than learned models. Similar to the thought…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "θ ( v | s ) ∀ s ∈ S , where a value prompt reasons about the state s to generate a scalar value v (e.g. 1-10) or a classification (e.g. sure/likely/impossible) that could be heuristically turned into a value. The basis of such evaluative reasoning can vary across problems and…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "θ ( s ∗ | S ) is voted out based on deliberately comparing different states in S in a vote prompt. When problem success is harder to directly value (e.g. passage coherency), it is natural to to instead compare different partial solutions and vote for the most promising one.…"
+              }
+            ]
+          },
+          {
+            "text": "Two simple search algorithms are used. Breadth-first search (BFS) keeps the b most promising states at each step. It suits Game of 24 and Creative Writing, where depth is T ≤ 3 and b ≤ 5. Depth-first search (DFS) explores the most promising state until the output is reached, or until the evaluator judges the problem unsolvable from that state. It then prunes that subtree and backtracks to the parent. The authors note that IO, CoT, CoT-SC and self-refinement are special cases of ToT, and that ToT is modular and needs no extra training.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "4. Search algorithm. Finally, within the ToT framework, one can plug and play different search algorithms depending on the tree structure. We explore two relatively simple search algorithms and leave more advanced ones (e.g. A* [11], MCTS [2]) for future work:"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "per step. This is used for Game of 24 and Creative Writing where the tree depth is limit ( T ≤ 3 ), and initial thought steps can be evaluated and pruned to a small set ( b ≤ 5 ). (b) Depth-first search (DFS) (Algorithm 2) explores the most promising state first, until the"
+              },
+              {
+                "paraId": "p4-12",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "final output is reached ( t > T ), or the state evaluator deems it impossible to solve the problem from the current s ( V ( p θ , { s } )( s ) ≤ v th for a value threshold v th ). In the latter case, the subtree from s is pruned to trade exploration for exploitation. In both…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The probability pθ(x) of a text is the product, over its tokens, of the probability of each token given the tokens before it. This is the left-to-right mechanism the paper wants to go beyond. IO prompting, y ~ pθ(y | prompt(x)), means the answer y is sampled after the input x is wrapped in instructions or examples.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "We first formalize some existing methods that use large language models for problem-solving, which our approach is inspired by and later compared with. We use p θ to denote a pre-trained LM with parameters θ , and lowercase letters x, y, z, s, · · · to denote a language…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "i =1 p θ ( x [ i ] | x [1 ...i ]) . We use uppercase letters S, · · · to denote a collection of language sequences."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "Input-output (IO) prompting is the most common way to turn a problem input x into output y with LM: y ∼ p θ ( y | prompt IO ( x )) , where prompt IO ( x ) wraps input x with task instructions and/or few-shot input-output examples. For simplicity, let us denote p prompt"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 Background",
+                "page": 2,
+                "quote": "θ ( output | input ) = p θ ( output | prompt ( input )) , so that IO prompting can be formulated as y ∼ p IO"
+              }
+            ]
+          },
+          {
+            "text": "In CoT, each thought z_i is sampled given the input and the earlier thoughts, and then the answer y is sampled given the input and all thoughts. In practice they come out as one continuous sequence, so where one thought ends is left ambiguous. CoT-SC samples k chains, counts how often each final answer appears, and returns the answer with the highest count, which is the majority answer.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Chain-of-thought (CoT) prompting [ 38 ] was proposed to address cases where the mapping of input x to output y is non-trivial (e.g. when x is a math question and y is the final numerical answer). The key idea is to introduce a chain of thoughts z 1 , · · · , z n to bridge x…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "θ ( z i | x, z 1 ··· i − 1 ) is sampled sequentially, then the output y ∼ p CoT"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "θ ( y | x, z 1 ··· n ) . In practice, [ z 1 ··· n , y ] ∼ p CoT"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "θ ( z 1 ··· n , y | x ) is sampled as a continuous language sequence, and the decomposition of thoughts (e.g. is each z i a phrase, a sentence, or a paragraph) is left ambiguous."
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "Self-consistency with CoT (CoT-SC) [ 36 ] is an ensemble approach that samples k i.i.d. chains of thought: [ z ( i )"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 Background",
+                "page": 3,
+                "quote": "1 ··· n , y ( i ) ] ∼ p CoT θ ( z 1 ··· n , y | x ) ( i = 1 · · · k ) , then returns the most frequent output: arg max y # { i | y ( i ) = y } . CoT-SC improves upon CoT, because there are generally different thought processes for the same problem (e.g. different ways to…"
+              }
+            ]
+          },
+          {
+            "text": "In ToT, the generator G(pθ, s, k) returns k candidate next thoughts from state s. The evaluator V(pθ, S) gives each state in the frontier S a score. In the vote version, V(pθ, S)(s) = 1[s = s*] is 1 only for the state s* the LM voted best, and 0 for the others. BFS keeps the b states with the highest values. DFS prunes a state whose value is at or below a threshold v_th.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 3,
+                "quote": "2. Thought generator G ( p θ , s, k ) . Given a tree state s = [ x, z 1 ··· i ] , we consider two strategies to generate k candidates for the next thought step:"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "θ ( v | s ) ∀ s ∈ S , where a value prompt reasons about the state s to generate a scalar value v (e.g. 1-10) or a classification (e.g. sure/likely/impossible) that could be heuristically turned into a value. The basis of such evaluative reasoning can vary across problems and…"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "per step. This is used for Game of 24 and Creative Writing where the tree depth is limit ( T ≤ 3 ), and initial thought steps can be evaluated and pruned to a small set ( b ≤ 5 ). (b) Depth-first search (DFS) (Algorithm 2) explores the most promising state first, until the"
+              },
+              {
+                "paraId": "p4-12",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "final output is reached ( t > T ), or the state evaluator deems it impossible to solve the problem from the current s ( V ( p θ , { s } )( s ) ≤ v th for a value threshold v th ). In the latter case, the subtree from s is pruned to trade exploration for exploitation. In both…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "All experiments use Chat Completion GPT-4 with sampling temperature 0.7. In Game of 24, the goal is to reach 24 from four numbers using + - * /. The test set is 100 relatively hard games (indices 901-1,000) from 4nums.com. ToT uses 3 equation steps, a propose prompt, BFS with b = 5, and rates each thought as sure, maybe or impossible, sampling values 3 times. IO, CoT and CoT-SC reach 7.3%, 4.0% and 9.0%. ToT reaches 45% with b = 1 and 74% with b = 5. Best of 100 CoT samples reaches 49%, still below ToT with b > 1. About 60% of CoT samples had already failed after the first step.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "deliberate search in trees of thoughts (ToT) produces better results, and more importantly, interesting and promising new ways to use language models to solve problems requiring search or planning. Unless otherwise stated, we perform experiments using a Chat Completion mode…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "Game of 24 is a mathematical reasoning challenge, where the goal is to use 4 numbers and basic arithmetic operations (+-*/) to obtain 24. For example, given input “4 9 10 13”, a solution output could be “(10 - 4) * (13 - 9) = 24”."
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "Task Setup. We scrape data from 4nums.com, which has 1,362 games that are sorted from easy to hard by human solving time, and use a subset of relatively hard games indexed 901-1,000 for testing. For each task, we consider the output as success if it is a valid equation that…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "ToT Setup. To frame Game of 24 into ToT, it is natural to decompose the thoughts into 3 steps, each an intermediate equation. As shown in Figure 2(a), at each tree node, we exact the remaining numbers and prompt the LM to propose some possible next steps. The same “propose…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4 Experiments",
+                "page": 5,
+                "quote": "that can be verdicted within few lookahead trials, and eliminate impossible partial solutions based on “too big/small” commonsense, and keep the rest “maybe”. We sample values 3 times for each thought."
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Results. As shown in Table 2, IO, CoT, and CoT-SC prompting methods perform badly on the task, achieving only 7.3%, 4.0%, and 9.0% success rates. In contrast, ToT with a breadth of b = 1 already achieves a success rate of 45% , while b = 5 achieves 74% . We also consider an…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Error analysis. Figure 3(b) breaks down at which step CoT and ToT samples fail the task, i.e. the thought (in CoT) or all b thoughts (in ToT) are invalid or impossible to reach 24. Notably, around 60% of CoT samples already failed the task after generating the first step, or…"
+              }
+            ]
+          },
+          {
+            "text": "In Creative Writing, the input is 4 random sentences and the output is a 4-paragraph passage ending in them. Coherency is judged by GPT-4 scores from 1 to 10 and by blind human comparison. ToT generates 5 plans, votes for the best, then does the same for passages. GPT-4 scores are 7.56 for ToT, 6.93 for CoT and 6.19 for IO. Humans preferred ToT over CoT in 41 of 100 pairs and CoT over ToT in 21, with 38 judged similar. Iterative refinement raises IO to 7.67 and ToT to 7.91.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Next, we invent a creative writing task where the input is 4 random sentences and the output should be a coherent passage with 4 paragraphs that end in the 4 input sentences respectively. Such a task is open-ended and exploratory, and challenges creative thinking as well as…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Task setup. We sample random sentences from randomwordgenerator.com to form 100 inputs, and there is no groundtruth passage for each input constraint. As we find that GPT-4 can follow the input constraints most of the time, we focus on evaluating passage coherency in two…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "ToT setup. We build a ToT with depth 2 (and only 1 intermediate thought step) — the LM first generates k = 5 plans and votes for the best one (Figure 4), then similarly generate k = 5 passages based on the best plan then vote for the best one. Here the breadth limit b = 1 ,…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Results. Figure 5(a) shows average GPT-4 scores across 100 tasks, where ToT (7.56) is deemed to generate more coherent passages than IO (6.19) and CoT (6.93) on average. While such an automatic metric might be noisy, Figure 5(b) confirms the finding by showing that humans…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "it improves IO coherency score from 6.19 to 7.67, and ToT coherency score from 7.56 to 7.91. We believe it could be thought of as a third approach to thought generation in the ToT framework, where new thoughts can arise from refining old thoughts instead of i.i.d. or…"
+              }
+            ]
+          },
+          {
+            "text": "Mini Crosswords uses 5×5 games from GooBix, with 20 test games. ToT uses DFS, proposes words with confidence levels, and prunes when any remaining clue looks impossible to fill. IO scores 38.7 letter, 14 word and 0 game success. CoT scores 40.6, 15.6 and 1. ToT scores 78, 60 and 20, solving 4 of 20 games. Using the oracle best state gives 82.4, 67.5 and 35. Removing pruning gives 65.4, 41.5 and 5. Removing backtracking gives 54.6, 20 and 5.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "Task setup. We scrape data from GooBix, which contains 156 games of 5 × 5 mini crosswords. As we observe adjacent games contain similar clues, we use 20 games with indices 1 , 6 , · · · , 91 , 96 for testing, and games 136 , 141 , 146 , 151 , 156 for prompting. For each task,…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4 Experiments",
+                "page": 7,
+                "quote": "ToT setup. We leverage a depth-first search (Algorithm 2) that keeps exploring the most promising subsequent word clue until the state is no longer promising, then backtrack to the parent state to explore alternative thoughts. To make search tractable, subsequent thoughts are…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "these across proposals to obtain a sorted list of next thoughts to explore (Figure 6(a)). For state evaluations, we similarly translate each state into letter constraints for remaining clues, then evaluate for each clue if it is possible to fill given the constraints. If any…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "Results. As shown in Table 3, IO and CoT prompting methods perform poorly with a word-level success rate less than 16% , while ToT significantly improves all metrics, achieving a word-level success rate of 60% and solving 4 out of 20 games. Such an improvement is not…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "Oracle and ablation studies. When outputting from the oracle best DFS state (instead of the heuristically determined best state) per task, ToT performance is even higher and actually solves 7/20 games (Table 3, “+best state”), indicating our simple output heuristics can be…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say deliberate search might not be necessary for many tasks GPT-4 already does well, and this work explores only three relatively simple tasks. ToT needs more resources, such as GPT-4 API cost, than sampling methods. Its modular design lets users customise the performance and cost tradeoff.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "Limitations and future directions. Deliberate search such as ToT might not be necessary for many existing tasks that GPT-4 already excels at (see Appendix B.1), and as an initial step this work only explores three relatively simple tasks that challenges GPT-4 (see Appendix…"
+              }
+            ]
+          },
+          {
+            "text": "The evaluators are imperfect. In crosswords, the evaluator sometimes pruned words even when the game was solved, possibly because GPT-4 did not recognise rare or obsolete words. The output heuristic can also be improved. The GPT-4 coherency score in Creative Writing might be noisy. The work uses an off-the-shelf LM without fine-tuning. The authors also warn that future uses with external environments or humans could facilitate harmful uses of LMs.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "4 Experiments",
+                "page": 6,
+                "quote": "Results. Figure 5(a) shows average GPT-4 scores across 100 tasks, where ToT (7.56) is deemed to generate more coherent passages than IO (6.19) and CoT (6.93) on average. While such an automatic metric might be noisy, Figure 5(b) confirms the finding by showing that humans…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "Oracle and ablation studies. When outputting from the oracle best DFS state (instead of the heuristically determined best state) per task, ToT performance is even higher and actually solves 7/20 games (Table 3, “+best state”), indicating our simple output heuristics can be…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "Limitations and future directions. Deliberate search such as ToT might not be necessary for many existing tasks that GPT-4 already excels at (see Appendix B.1), and as an initial step this work only explores three relatively simple tasks that challenges GPT-4 (see Appendix…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "6 Discussion",
+                "page": 10,
+                "quote": "ToT is a framework that empowers LMs to more autonomously and intelligently make decisions and solve problems. While current tasks are limited to reasoning and search problems, future applications involving interaction with external environments or humans could bring…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper leaves more advanced search algorithms such as A* and MCTS for future work. It also names better heuristics for DFS pruning as critical for crosswords. Other directions are fine-tuning LMs with ToT-style high-level decision making, such as deliberating over the next paragraph instead of the next token, and using external retrieval or web interaction when knowledge is uncertain. The authors also expect more complex real-world tasks, such as coding, data analysis and robotics, to present new opportunities.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "3 Tree of Thoughts: Deliberate Problem Solving with LM",
+                "page": 4,
+                "quote": "4. Search algorithm. Finally, within the ToT framework, one can plug and play different search algorithms depending on the tree structure. We explore two relatively simple search algorithms and leave more advanced ones (e.g. A* [11], MCTS [2]) for future work:"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4 Experiments",
+                "page": 8,
+                "quote": "Oracle and ablation studies. When outputting from the oracle best DFS state (instead of the heuristically determined best state) per task, ToT performance is even higher and actually solves 7/20 games (Table 3, “+best state”), indicating our simple output heuristics can be…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5 Related Work",
+                "page": 8,
+                "quote": "2 For example, “agend” is an obsolete form of “agendum”, but GPT-4 deems it a typo for “agenda”. External retrieval or web interaction could augment LM for problem solving under knowledge uncertainty."
+              },
+              {
+                "paraId": "p9-5",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "Limitations and future directions. Deliberate search such as ToT might not be necessary for many existing tasks that GPT-4 already excels at (see Appendix B.1), and as an initial step this work only explores three relatively simple tasks that challenges GPT-4 (see Appendix…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Problem input x] --> B[Decompose into thought steps]\nB --> C[Thought generator samples or proposes k thoughts]\nC --> D[Candidate states]\nD --> E[State evaluator values or votes]\nE --> F{Search algorithm}\nF -->|BFS| G[Keep b best states per step]\nF -->|DFS| H[Explore most promising state deepest]\nG --> I{Steps left}\nI -->|yes| C\nI -->|no| K[Final output]\nH --> J{Value above threshold}\nJ -->|no| L[Prune and backtrack to parent]\nL --> C\nJ -->|yes and last step| K",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Autoregressive language models",
+        "explainer": "A language model predicts the next token given all earlier tokens and repeats this to write text. It never goes back to change a token it already wrote."
+      },
+      {
+        "name": "Chain-of-thought prompting",
+        "explainer": "You ask the model to write intermediate reasoning steps before the final answer. This often helps on maths and logic questions."
+      },
+      {
+        "name": "BFS and DFS tree search",
+        "explainer": "BFS explores a tree level by level, keeping several options alive. DFS follows one path deep and backs up to try another when it gets stuck."
+      }
+    ],
     "tags": [
-      "nlp",
-      "ai",
-      "machine learning"
+      "llm-reasoning",
+      "prompting",
+      "tree-search",
+      "gpt-4",
+      "planning"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a small Game of 24 solver that calls an LLM API. It should propose next equations, rate each as sure, maybe or impossible, and run BFS keeping the best 5 states. Compare its success rate on 50 puzzles against plain chain-of-thought prompting."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
