@@ -67,30 +67,686 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2107.03374",
   "pageUrl": "https://arxiv.org/abs/2107.03374",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We introduce Codex, a GPT language model fine-tuned on publicly available code from GitHub, and study its Python code-writing capabilities. A distinct production version of Codex powers GitHub Copilot. On HumanEval, a new evaluation set we release to measure functional correctness for synthesizing programs from docstrings, our model solves 28.8% of the problems, while GPT-3 solves 0% and GPT-J solves 11.4%. Furthermore, we find that repeated sampling from the model is a surprisingly effective strategy for producing working solutions to difficult prompts. Using this method, we solve 70.2% of our problems with 100 samples per problem. Careful investigation of our model reveals its limitations, including difficulty with docstrings describing long chains of operations and with binding operations to variables. Finally, we discuss the potential broader impacts of deploying powerful code generation technologies, covering safety, security, and economics.",
   "content": {
-    "kind": "abstract",
-    "hook": "The model behind GitHub Copilot",
-    "whyItMatters": "Codex showed language models can write working programs from descriptions.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "kind": "story",
+    "hook": "Try 100 times: how Codex solves 70.2% of coding problems",
+    "whyItMatters": "It shows how to judge AI-written code by whether it runs correctly, and why sampling many answers helps.",
+    "heroStat": {
+      "value": "77.5%",
+      "label": "of HumanEval problems solved by Codex-S with 100 samples per problem, picking the one that passes the unit tests"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Judging generated code by text match, like BLEU, misses the many different programs that do the same job. Researchers needed a way to check that code actually works, using unit tests, for docstring-to-function tasks.",
+        "visual": {
+          "kind": "stat",
+          "value": "164",
+          "label": "hand-written HumanEval problems, each with unit tests"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Fine-tune a GPT model on public GitHub Python code to get Codex, then generate many samples per problem. A problem counts as solved if any sample passes the unit tests.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Start from a GPT model",
+            "Fine-tune on GitHub Python code",
+            "Sample many solutions per docstring",
+            "Check each with unit tests"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each prompt is a function signature plus docstring. Codex samples n solutions, a sandbox runs the unit tests, and pass@k is estimated from the count of correct ones. Without tests, rank samples by mean log-probability.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Docstring prompt] --> B[Codex samples n solutions]\nB --> C[Run unit tests in sandbox]\nC --> D[Count correct samples c]\nD --> E[Estimate pass at k]\nB --> F[Rank by mean log-probability]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With one sample, Codex-12B solves 28.8% of HumanEval and Codex-S 37.7%, against 11.4% for GPT-J and 0% for GPT-3. With 100 samples, Codex-S solves 77.5% when a passing sample is picked.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% of problems solved with one sample (pass@1), higher is better",
+          "data": [
+            {
+              "label": "GPT-3",
+              "value": 0,
+              "highlight": false
+            },
+            {
+              "label": "GPT-J",
+              "value": 11.4,
+              "highlight": false
+            },
+            {
+              "label": "Codex-12B",
+              "value": 28.8,
+              "highlight": false
+            },
+            {
+              "label": "Codex-S",
+              "value": 37.7,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper says a production version of Codex powers GitHub Copilot. It also warns about over-reliance, insecure code, misalignment and bias, and says human oversight is required for safe use.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "A production Codex powers GitHub Copilot",
+            "Risk: over-reliance on wrong-looking-right code",
+            "Risk: insecure code and biased output",
+            "Human review needed before trusting output"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Models that predict the next token in a sequence have worked well in text, images, audio and biology. Researchers have also started using them for program synthesis, which means automatically writing programs. The authors noticed that GPT-3 could write simple Python programs from docstrings (short descriptions placed inside a function) even though it was never trained for code. Since there is a lot of public code available, they hypothesised that a specialised GPT model, which they call Codex, could do well on many coding tasks. The paper describes several early Codex models. Their descendants power GitHub Copilot and the Codex models in the OpenAI API.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Scalable sequence prediction models ( Graves , 2014 ; Vaswani et al. , 2017 ; Child et al. , 2019 ) have become a general-purpose method for generation and representation learning in many domains, including natural language processing ( Mikolov et al. , 2013 ; Sutskever et…"
+              },
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Similarly, our early investigation of GPT-3 ( Brown et al. , 2020 ) revealed that it could generate simple programs from Python docstrings. While rudimentary, this capability was exciting because GPT-3 was not explicitly trained for code generation. Given the considerable…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We introduce Codex, a GPT language model finetuned on publicly available code from GitHub, and study its Python code-writing capabilities. A distinct production version of Codex powers GitHub Copilot. On HumanEval , a new evaluation set we release to measure functional…"
+              }
+            ]
+          },
+          {
+            "text": "A key question is how to judge generated code. Most earlier work compared samples against a reference solution, either exactly or loosely, as BLEU score does. The authors argue this is weak, because many different programs can do the same job, and match-based metrics cannot account for that. Instead they use functional correctness: a sample is correct if it passes a set of unit tests. They point out that human developers judge code the same way, since new code is usually merged only after it passes unit tests.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "2. Evaluation Framework",
+                "page": 2,
+                "quote": "Generative models for code are predominantly benchmarked by matching samples against a reference solution, where the match can be exact or fuzzy (as in BLEU score). However, recent work has surfaced deficiencies in match-based metrics for code. For instance, Ren et al. ( 2020…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2. Evaluation Framework",
+                "page": 2,
+                "quote": "More fundamentally, match-based metrics are unable to account for the large and complex space of programs functionally equivalent to a reference solution. As a consequence, recent works in unsupervised code translation ( Lachaux et al. , 2020 ) and pseudocode-to-code…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2. Evaluation Framework",
+                "page": 2,
+                "quote": "Perhaps the most convincing reason to evaluate functional correctness is that it is used by human developers to judge code. A framework known as test-driven development dictates that software requirements be converted into test cases before any implementation begins, and…"
+              }
+            ]
+          },
+          {
+            "text": "The task studied is writing standalone Python functions from docstrings. To test it, they built 164 original programming problems with unit tests. The problems check language comprehension, algorithms and simple mathematics, and some resemble simple software interview questions. The data and an evaluation framework are released publicly.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "In this work, we focus on the task of generating standalone Python functions from docstrings, and evaluate the correctness of code samples automatically through unit tests. This is in contrast to natural language generation, where samples are typically evaluated by heuristics…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Training data was collected in May 2020 from 54 million public GitHub repositories, giving 179 GB of unique Python files under 1 MB. The authors filtered out files that were likely auto-generated, had very long lines, or had a small share of alphanumeric characters. The final dataset was 159 GB.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "Our training dataset was collected in May 2020 from 54 million public software repositories hosted on GitHub, containing 179 GB of unique Python files under 1 MB. We filtered out files which were likely auto-generated, had average line length greater than 100, had maximum…"
+              }
+            ]
+          },
+          {
+            "text": "Codex is a GPT model of up to 12B parameters fine-tuned on this code. Starting from GPT-3 did not improve final performance, possibly because the fine-tuning dataset is so large, but those models converge faster, so the authors used this approach throughout. Training used 100 billion tokens with the Adam optimizer, a 175-step linear warmup and cosine learning rate decay. They also added tokens for runs of whitespace, which lets code be represented with about 30% fewer tokens. For evaluation, each problem becomes a prompt with a header, signature and docstring. Sampling stops at sequences such as a new class or def, and nucleus sampling with top p of 0.95 is used.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "We fine-tune GPT models containing up to 12B parameters on code to produce Codex. In contrast with GPT, Codex displays non-trivial performance on the HumanEval dataset. In fact, Codex is able to solve the majority of the problems in HumanEval if we generate and evaluate 100…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "Since Codex is evaluated on natural language prompts, we hypothesized that it would be beneficial to fine-tune from the GPT-3 ( Brown et al. , 2020 ) model family, which already contains strong natural language representations. Surprisingly, we did not observe improvements…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "We train Codex using the same learning rate as the corresponding GPT model, with a 175 step linear warmup and cosine learning rate decay. We train for a total of 100 billion tokens, using the Adam optimizer with β 1 = 0.9 , β 2 = 0.95 , ε = 10 − 8 , and a weight decay…"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "In order to maximally leverage text representations from GPT, we base our code lexer on the GPT-3 text tokenizer. Since the distribution of words in GitHub code differs from that of natural text, this tokenizer is not very effective for representing code. The largest source…"
+              },
+              {
+                "paraId": "p4-12",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "To compute pass@ k , we assemble each HumanEval problem into a prompt consisting of a header, a signature, and a docstring, which is illustrated in Figure 2 . We sample tokens from Codex until we encounter one of the following stop sequences: ‘ \\ nclass ’, ‘ \\ ndef ’, ‘ \\ n#…"
+              },
+              {
+                "paraId": "p4-13",
+                "section": "3. Code Fine-Tuning",
+                "page": 4,
+                "quote": "tional functions or statements otherwise. We use nucleus sampling ( Holtzman et al. , 2020 ) with top p = 0.95 for all sampling evaluation in this work."
+              }
+            ]
+          },
+          {
+            "text": "Because generated and GitHub code can be unsafe, all programs run in a sandbox built on the gVisor container runtime, with eBPF-based firewall rules blocking network connections apart from those needed for experiment control.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2. Evaluation Framework",
+                "page": 4,
+                "quote": "Since publicly available programs have unknown intent and generated programs are often incorrect, executing these programs poses a security risk. Indeed, GitHub is known to contain malicious programs that alter or change their environments ( Rokon et al. , 2020 )."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2. Evaluation Framework",
+                "page": 4,
+                "quote": "Therefore, we developed a sandbox environment to safely run untrusted programs against unit tests. Our goals were to prevent these programs from modifying, gaining persistence on, accessing sensitive resources on, or exfiltrating data from a host or network. Since OpenAI’s…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2. Evaluation Framework",
+                "page": 4,
+                "quote": "We selected the gVisor container runtime ( Lacasse , 2018 ) as the main host protection component. Since container runtimes like Docker can share host resources with containers, a malicious container could potentially compromise a host. gVisor protects the host by emulating…"
+              }
+            ]
+          },
+          {
+            "text": "The authors suspected that GitHub files such as configuration files and classes mismatch the docstring-to-function task. So they built extra training problems from correctly implemented standalone functions: about 10,000 from programming contest and interview websites, and traced inputs and outputs of functions called during continuous integration tests, of which about 40,000 were collected. They kept only problems where at least one of 100 Codex-12B samples passed, which removes ambiguous, too-hard, stateful or non-deterministic tasks. Fine-tuning on these gives Codex-S. They also trained Codex-D to write the docstring given the code, mainly so generated code can be described for safety reasons.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 7,
+                "quote": "In addition to standalone functions, Python code found on GitHub contains class implementations, configuration files, scripts, and even files used to store data. This code is seemingly unrelated to synthesizing functions from docstrings, and we hypothesize that the…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 7,
+                "quote": "In order to adapt Codex to the distribution of the task of interest, we construct a set of training problems from correctly implemented standalone functions, and use them for additional supervised fine-tuning. We describe two approaches for collecting these examples: from…"
+              },
+              {
+                "paraId": "p7-11",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 7,
+                "quote": "We collected problem statements, function signatures, and solutions from several popular programming contest and interview preparation websites. We then assembled these into programming tasks similar to HumanEval, using the problem description as the docstring. Since complete…"
+              },
+              {
+                "paraId": "p7-12",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 7,
+                "quote": "Next, we curated programming problems from open source projects. Taking advantage of sys.setprofile , we were able to trace and collect inputs and outputs for all functions called during integration tests. This data could then be used to create unit tests for the functions."
+              },
+              {
+                "paraId": "p8-4",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 8,
+                "quote": "While there are millions of potential functions to curate problems from, we only collected about 40,000 because not all functions accept inputs and return outputs. Even when they do, most objects captured at runtime cannot be pickled and restored outside the sandbox unless…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 8,
+                "quote": "To address these issues, we use Codex-12B to generate 100 samples per curated problem. If no samples pass the unit tests, we consider the task to be either ambiguous or too difficult, and filter it out. We reran this verification several times to remove stateful or…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 8,
+                "quote": "We fine-tune Codex on these training problems to produce a set of “supervised fine-tuned” models, which we call Codex- S. To produce examples from training problems, we assemble the problems into the format shown in Figure 2 . If there are prompts of varying length in a…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5. Docstring Generation",
+                "page": 9,
+                "quote": "Generating code from docstrings is possible with Codex because code typically follows after a docstring, but it is not easy to induce Codex to generate docstrings from code. Nevertheless, we are motivated to produce a docstring writing model for safety reasons, as such a…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "5. Docstring Generation",
+                "page": 9,
+                "quote": "Specifically, for each training problem, we assemble a training example by concatenating the function signature, the reference solution, and then the docstring. Just as we train Codex-S by minimizing negative log-likelihood of the reference solution, we train the docstring…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "pass@k is the chance that at least one of k samples for a problem passes its unit tests, averaged over all problems. Computing it by generating exactly k samples has high variance. So the authors generate n samples (they use n = 200 and k at most 100), count the c correct ones, and compute 1 minus the ratio of two counts: the ways to pick k samples that are all wrong, divided by the ways to pick any k samples. In words, it is one minus the probability that a random group of k samples contains no correct one. This is an unbiased estimator. The paper also gives a numerically stable numpy script, because the direct formula produces very large numbers. A tempting shortcut, 1 minus (1 minus p-hat) to the power k, where p-hat is the measured pass@1, is biased.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2. Evaluation Framework",
+                "page": 3,
+                "quote": "passes the unit tests, and the total fraction of problems solved is reported. However, computing pass@ k in this way can have high variance. Instead, to evaluate pass@ k , we generate n ≥ k samples per task (in this paper, we use n = 200 and k ≤ 100 ), count the number of…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2. Evaluation Framework",
+                "page": 3,
+                "quote": "Calculating this estimator directly results in very large numbers and numerical instability. In Figure 3 , we include a numerically stable numpy implementation that simplifies the expression and evaluates the product term-by-term. One may be tempted to estimate pass@ k with 1…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2. Evaluation Framework",
+                "page": 3,
+                "quote": "\"\"\" :param n: total number of samples :param c: number of correct samples :param k: k in pass@$k$ \"\"\" if n - c < k: return 1.0 return 1.0 - np.prod(1.0 - k /"
+              }
+            ]
+          },
+          {
+            "text": "Test loss after code fine-tuning follows a power law in model size, with the form N divided by 5.92 times 10 to the power 7, all raised to the power minus 0.13, where N is the number of non-embedding parameters. In words, loss falls smoothly and predictably as models get bigger, as with GPT-3.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3. Code Fine-Tuning",
+                "page": 5,
+                "quote": "split of our Python GitHub code corpus. The smooth power law scaling of performance with model size observed in GPT-3 appears to hold even after code fine-tuning."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3. Code Fine-Tuning",
+                "page": 5,
+                "quote": "model test loss follows a power law in model size ( Kaplan et al. , 2020 ), test loss after code fine-tuning follows a similar power law with functional form ( N 5.92 × 10 7 ) − 0.13 where N is the number of non-embedding parameters in the model."
+              }
+            ]
+          },
+          {
+            "text": "For picking one sample, the mean token log-probability is the average of the model's log-probabilities for each token in a sample. A higher value means the model was more confident. The back-translation score uses Codex-D to compute the probability of the ground-truth docstring given a generated sample.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "3. Code Fine-Tuning",
+                "page": 5,
+                "quote": "Inspired by similar work in language modeling, we find that choosing the sample with the highest mean token log probability outperforms evaluating a random sample, while choosing the sample based on sum log probability can perform slightly worse than picking randomly. Figure…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "5. Docstring Generation",
+                "page": 9,
+                "quote": "Finally, with a docstring model, we have yet another way to choose a single sample from a set of k samples. Instead of picking the sample with the best mean log probability as investigated in the previous two sections, we can choose the sample that maximizes the…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "5. Docstring Generation",
+                "page": 10,
+                "quote": "jective P ( ground truth docstring | generated sample ) where P is evaluated using Codex-D. Unfortunately, in Figure 7 , we show that ranking samples via back-translation underperforms mean log-probability ranking, though it outperforms random ranking. This heuristic also…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "With a single sample, Codex-12B solves 28.8% of HumanEval problems and a 300M parameter Codex solves 13.2%. GPT-J, with 6B parameters, gets 11.4%, and all GPT models get near 0%. Codex-S solves 37.7% with one sample. With 100 samples per problem, Codex-S solves at least one problem correctly for 77.5% of problems. The abstract reports 70.2% for 100 samples, and Table 1 lists 72.31% pass@100 for Codex-12B; the paper text does not reconcile these figures. When one sample must be chosen without tests, the highest mean log-probability sample passes for 44.5% of problems.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We introduce Codex, a GPT language model finetuned on publicly available code from GitHub, and study its Python code-writing capabilities. A distinct production version of Codex powers GitHub Copilot. On HumanEval , a new evaluation set we release to measure functional…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "function of model size. When a single sample is generated for each problem, GPT-12B solves no problems, but Codex (fine-tuned on code) solves 28.8% of the problems, and Codex-S (further fine-tuned on correctly implemented standalone functions) solves 37.7% of the problems.…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "To solve a problem in our test set, we generate multiple samples from the models, and check if any of them pass the unit tests. With just a single sample, a 12B parameter Codex solves 28.8% of these problems, and a 300M parameter Codex solves 13.2% of these problems. In…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Real-world programming tasks often involve iterations of approaches and bug fixes, which is approximated by generating many samples from our models and selecting one that passes all unit tests. Within 100 samples, Codex-S is able to"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "generate at least one correct function for 77.5% of the problems. This result suggests that accurate code samples can be selected via heuristic ranking instead of fully evaluating each sample, the latter of which may not be possible or practical in deployment. Indeed, we find…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "3. Code Fine-Tuning",
+                "page": 7,
+                "quote": "C ODEX -12M 2.00% 3.62% 8.58% C ODEX -25M 3.21% 7.1% 12.89% C ODEX -42M 5.06% 8.8% 15.55% C ODEX -85M 8.22% 12.81% 22.4% C ODEX -300M 13.17% 20.37% 36.27% C ODEX -679M 16.22% 25.7% 40.95% C ODEX -2.5B 21.36% 35.42% 59.5% C ODEX -12B 28.81% 46.81% 72.31%"
+              }
+            ]
+          },
+          {
+            "text": "Temperature controls randomness. Higher temperatures work best for larger k because the samples are more diverse. For a 679M parameter model the best temperature is 0.2 for pass@1 and 0.8 for pass@100. Ranking by mean log-probability beats random choice, while ranking by sum log-probability can be slightly worse than random. BLEU scores for correct and incorrect samples overlap heavily, so BLEU gains may not mean better correctness.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "3. Code Fine-Tuning",
+                "page": 5,
+                "quote": "When evaluating pass@ k , it is important to optimize sampling temperature for the particular value of k . In Figure 5 , we plot pass@ k against the number of samples k and the sampling temperature. We find that higher temperatures are optimal for larger k , because the…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3. Code Fine-Tuning",
+                "page": 5,
+                "quote": "In particular, for a 679M parameter model, the optimal temperature for pass@1 is T ∗ = 0.2 and the optimal temperature for pass@100 is T ∗ = 0.8 . With these temperatures, we find that pass@1 and pass@100 scale smoothly as a function of model size (Figure 6 )."
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3. Code Fine-Tuning",
+                "page": 5,
+                "quote": "Inspired by similar work in language modeling, we find that choosing the sample with the highest mean token log probability outperforms evaluating a random sample, while choosing the sample based on sum log probability can perform slightly worse than picking randomly. Figure…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "3. Code Fine-Tuning",
+                "page": 6,
+                "quote": "Finally, we compute BLEU scores for all Codex-12B HumanEval samples (at temperature 0.8) against their reference solutions. For each problem, when we plot the distributions of BLEU scores for correct and incorrect solutions, we notice significant overlap (Figure 8 ). Since an…"
+              }
+            ]
+          },
+          {
+            "text": "Compared with other systems, GPT-Neo-2.7B is roughly equal to Codex-85M, and GPT-J-6B is roughly equal to Codex-300M. Tabnine's largest free model gets 2.6% pass@1 and 7.6% pass@100, roughly equal to Codex-12M. On the APPS dataset, Codex-12B with one example added to the docstring performs comparably to a GPT-Neo model fine-tuned on APPS. Generating up to 1000 samples helps, though harder problems often time out.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "3. Code Fine-Tuning",
+                "page": 6,
+                "quote": "We confirm these findings using the HumanEval dataset, showing that GPT-Neo achieves 6.4% pass@1 and 21.3% pass@100, while GPT models of comparable sizes achieve near 0% on both metrics. We see a remarkable progression in capabilities, with GPT-Neo-2.7B roughly equivalent to…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3. Code Fine-Tuning",
+                "page": 6,
+                "quote": "Finally, we benchmark Codex against the largest free model from Tabnine, a leading code autocomplete system, which achieves 2.6% pass@1 (at T = 0.4 ) and 7.6% pass@100 (at T = 0.8 ). This is roughly equivalent to Codex-12M, one of the smallest models in our suite."
+              },
+              {
+                "paraId": "p7-7",
+                "section": "3. Code Fine-Tuning",
+                "page": 7,
+                "quote": "To compensate for the fact the Codex is not fine-tuned on APPS, we append a single input/output example from the task description to the docstring as a formatting hint. We denote this setting as “1-shot” in Table 2 , and find that Codex- 12B evaluated 1-shot achieves…"
+              }
+            ]
+          },
+          {
+            "text": "Codex-S beats Codex by an average of 6.5 percentage points on pass@1 and 15.1 on pass@100 across model sizes. Mean log-probability ranking gives Codex-S-12B an average benefit of 11.6 percentage points over random ranking. For docstrings, 10 samples per problem from Codex-D-12B were graded by hand. Codex-D-12B scores 20.3% pass@1 and 46.5% pass@10, versus 32.2% and 59.5% for Codex-S-12B.",
+            "sources": [
+              {
+                "paraId": "p8-11",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 8,
+                "quote": "Next, we compare Codex-S against Codex on pass@1 and pass@100. Codex-S outperforms the corresponding Codex by an average margin of 6.5 percentage points on pass@1 and by a larger average margin of 15.1 percentage points on pass@100 across model size."
+              },
+              {
+                "paraId": "p8-12",
+                "section": "4. Supervised Fine-Tuning",
+                "page": 8,
+                "quote": "We also plot the performance of different sample selection heuristics for Codex-S-12B against the same heuristics for Codex-12B. When ranking between 1 and 100 samples by mean log probability, the average benefit over random ranking is 11.6 percentage points, which is over 2…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "5. Docstring Generation",
+                "page": 9,
+                "quote": "When we benchmark our code generation models, we measure pass@ k on the HumanEval dataset, where correctness is defined by passing a set of unit tests. However, there is no similar way to evaluate docstring samples automatically. Therefore, we grade sample docstrings by hand,…"
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Evaluating Large Language Models Trained on Code | M ODEL PASS @1 PASS @10 | C ODEX -S-12B 32.2% 59.5% C ODEX -D-12B 20.3% 46.5% | Figure 11. Pass rates of Codex-12B samples against the number of | def do_work(x, y, z, w):"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Codex is not sample efficient: it trains on hundreds of millions of lines of code, far more than any developer sees, yet a strong student finishing an introductory computer science course is expected to solve a larger fraction of problems than Codex-12B. It can also produce syntactically incorrect code or use undefined variables and functions, and it struggles with long or system-level specifications.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "First, Codex is not sample efficient to train. Our training dataset comprises a significant fraction of publicly available Python code on GitHub, totaling hundreds of millions of lines of code. Even seasoned developers do not encounter anywhere near this amount of code over…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "Next, we explore prompts on which Codex is likely to fail or display counter-intuitive behavior. While evaluating code generation is well-studied ( Xu et al. , 2021 ; Helmuth & Spector , 2015 ; Pantridge et al. , 2017 ), many existing metrics measure performance in tightly…"
+              }
+            ]
+          },
+          {
+            "text": "In a synthetic test built from 13 basic string operations, performance fell exponentially as more operations were chained in a docstring, with the pass rate dropping by roughly a factor of 2-3 per added component. Codex also mixes up which operation applies to which variable, as in the example where it fails to decrement w and does not return the product of all numbers. The authors note a human programmer would not behave this way.",
+            "sources": [
+              {
+                "paraId": "p10-6",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "To concretely illustrate model performance degradation as docstring length increases, we create a dataset of synthetic problems assembled from 13 basic building blocks, each of which modifies an input string in a deterministic way. Example building blocks are “convert the…"
+              },
+              {
+                "paraId": "p10-7",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "list is described in Appendix C ). We find that as the number of chained building blocks in the docstring increases, model performance decreases exponentially. This behavior is uncharacteristic of a human programmer, who should be able to correctly implement a program for a…"
+              },
+              {
+                "paraId": "p10-8",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "chained components in the synthetically generated docstring. With each additional component, pass rate drops by roughly a factor of 2-3."
+              },
+              {
+                "paraId": "p10-9",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "Further, just as text-conditional generative models in other modalities ( Ramesh et al. , 2021 ) have difficulty with binding attributes to objects, Codex can make mistakes binding operations to variables, especially when the number of operations and variables in the…"
+              },
+              {
+                "paraId": "p10-10",
+                "section": "6. Limitations",
+                "page": 10,
+                "quote": "\"\"\" Add 3 to y, then subtract 4 from both x and w. Return the product of the four numbers. \"\"\" t = y + 3 u = x - 4 v = z * w return v"
+              }
+            ]
+          },
+          {
+            "text": "The broader impact analysis lists several hazards. Over-reliance can lead users, especially novices, to trust code that looks right but is wrong. Misalignment means the model may suggest worse code than it can produce, for example when the prompt contains subtle bugs. Other concerns are biased or harmful output, insecure code, possible misuse, economic effects, and energy use. The authors state that human oversight is required.",
+            "sources": [
+              {
+                "paraId": "p11-4",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 11,
+                "quote": "One of the key risks associated with using code generation models in practice is over-reliance on generated outputs. Due to the limitations described above as well as alignment issues described below, Codex may suggest solutions that superficially appear correct but do not…"
+              },
+              {
+                "paraId": "p11-9",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 11,
+                "quote": "As with other large language models trained on a next-token prediction objective, Codex will generate code that is as similar as possible to its training distribution. One consequence of this is that such models may do things that are unhelpful for the user, despite having…"
+              },
+              {
+                "paraId": "p11-10",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 11,
+                "quote": "This is an alignment failure - the model is not aligned with the user’s intentions. Informally, a system is misaligned if there’s some task X that we want it to do, and it is “capable” of doing X but “chooses” not to. In contrast, if a system fails to do X because it does not…"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 12,
+                "quote": "Mirroring what has been found in the case of other language models trained on Internet data ( Bender et al. , 2021 ; Blodgett et al. , 2020 ; Abid et al. , 2021 ; Brown et al. , 2020 ), we found that Codex can be prompted in ways that generate racist, denigratory, and…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 12,
+                "quote": "Code generation and associated capabilities have several possible economic and labor market impacts. While Codex at its current capability level may somewhat reduce the cost of producing software by increasing programmer productivity, the size of this effect may be limited by…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 13,
+                "quote": "Codex, like other large generative models, has an energy footprint from both training and inference ( Schwartz et al. , 2019 ; Bender et al. , 2021 ; Patterson et al. , 2021 ). The original training of GPT-3-12B consumed hundreds of petaflop/sdays of compute, while…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper says the production Codex models that descend from these research models power GitHub Copilot. For future work, it calls for more study of over-reliance across user experience levels and interface designs, and for continued study of mitigations as models become more capable. It also calls for further research on economic and labour effects.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We introduce Codex, a GPT language model finetuned on publicly available code from GitHub, and study its Python code-writing capabilities. A distinct production version of Codex powers GitHub Copilot. On HumanEval , a new evaluation set we release to measure functional…"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 11,
+                "quote": "We note several immediate ways to improve safety in the subsection on risk mitigation below, though over-reliance in particular is one that we believe merits further inquiry in industry and academia. While it is conceptually straight-"
+              },
+              {
+                "paraId": "p11-8",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 11,
+                "quote": "forward to provide documentation to users reminding them about model limitations, empirical investigation is necessary in order to identify how to reliably ensure vigilance in practice across a range of user experience levels, UI designs, and tasks. One challenge researchers…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 12,
+                "quote": "Code generation and associated capabilities have several possible economic and labor market impacts. While Codex at its current capability level may somewhat reduce the cost of producing software by increasing programmer productivity, the size of this effect may be limited by…"
+              },
+              {
+                "paraId": "p12-6",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 12,
+                "quote": "Codex could also be misused to aid cybercrime. Although this is worthy of concern, based on our testing, we believe that at their current level of capability, Codex models do not materially lower the barrier to entry for malware development. 4 We expect that more powerful…"
+              }
+            ]
+          },
+          {
+            "text": "Suggested mitigations include careful documentation and interface design, code review requirements, content filtering, and, for API access, user review, use case restrictions, monitoring and rate limiting. The conclusion says model performance improves when training on a distribution closer to the test set and when producing multiple samples. It also says there is significant room for improvement.",
+            "sources": [
+              {
+                "paraId": "p13-11",
+                "section": "7. Broader Impacts and Hazard Analysis",
+                "page": 13,
+                "quote": "Careful documentation and user interface design, code review requirements, and/or content controls (e.g., filtering of outputs) may help to reduce harms associated with overreliance as well as offensive content or insecure code generation. In the context of a model made…"
+              },
+              {
+                "paraId": "p14-7",
+                "section": "9. Conclusion",
+                "page": 14,
+                "quote": "We investigated whether it was possible to train large language models to produce functionally correct code bodies from natural language docstrings. By fine-tuning GPT on code from GitHub, we found that our models displayed strong performance on a dataset of human-written…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "9. Conclusion",
+                "page": 15,
+                "quote": "task of producing docstrings from code bodies, and that the performance profiles of these models were similar. Finally, we expanded on the broader impacts of code generating models, and discussed model limitations, finding significant room for improvement."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[GPT model up to 12B] --> B[Fine-tune on 159 GB filtered GitHub Python]\nB --> C[Codex]\nC --> D[Fine-tune on standalone functions from contests and CI]\nD --> E[Codex-S]\nC --> F[Train to write docstring after code]\nF --> G[Codex-D]\nE --> H[Sample n solutions per HumanEval prompt]\nH --> I[Run in gVisor sandbox with unit tests]\nI --> J[Estimate pass at k]\nH --> K[Rank by mean log-probability]\nG --> L[Rank by back-translation score]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Language models and GPT",
+        "explainer": "A language model predicts the next token (word piece) given the previous ones. GPT is a large transformer trained this way, and it can be prompted to continue text, including code."
+      },
+      {
+        "name": "Fine-tuning",
+        "explainer": "Fine-tuning means taking an already trained model and training it further on a narrower dataset, here Python code, so it becomes better at that specific kind of data."
+      },
+      {
+        "name": "Unit tests",
+        "explainer": "A unit test calls a function with chosen inputs and checks that the output matches what is expected. Passing all tests is used as a practical sign that code is functionally correct."
+      }
+    ],
+    "tags": [
+      "code-generation",
+      "language-models",
+      "evaluation",
+      "program-synthesis",
+      "codex"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a mini HumanEval runner: write 20 small Python problems with unit tests, sample several solutions per problem from any open code model, run them in a locked-down container with a timeout, and plot pass@1 and pass@10 using the paper's unbiased estimator."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
