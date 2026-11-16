@@ -22,31 +22,729 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2103.00020",
   "pageUrl": "https://arxiv.org/abs/2103.00020",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "State-of-the-art computer vision systems are trained to predict a fixed set of predetermined object categories. This restricted form of supervision limits their generality and usability since additional labeled data is needed to specify any other visual concept. Learning directly from raw text about images is a promising alternative which leverages a much broader source of supervision. We demonstrate that the simple pre-training task of predicting which caption goes with which image is an efficient and scalable way to learn SOTA image representations from scratch on a dataset of 400 million (image, text) pairs collected from the internet. After pre-training, natural language is used to reference learned visual concepts (or describe new ones) enabling zero-shot transfer of the model to downstream tasks. We study the performance of this approach by benchmarking on over 30 different existing computer vision datasets, spanning tasks such as OCR, action recognition in videos, geo-localization, and many types of fine-grained object classification. The model transfers non-trivially to most tasks and is often competitive with a fully supervised baseline without the need for any dataset specific training. For instance, we match the accuracy of the original ResNet-50 on ImageNet zero-shot without needing to use any of the 1.28 million training examples it was trained on. We release our code and pre-trained model weights at https://github.com/OpenAI/CLIP.",
   "content": {
-    "kind": "abstract",
-    "hook": "Teach a model images using their captions from the internet",
-    "whyItMatters": "CLIP links images and text, and powers image search and text-to-image generators.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision",
-      "machine learning"
+    "kind": "story",
+    "hook": "A vision model that learns from captions and skips labels",
+    "whyItMatters": "Shows image classifiers can be specified in plain words, with no new labeled data per task.",
+    "heroStat": {
+      "value": "76.2%",
+      "label": "zero-shot ImageNet accuracy, matching the original ResNet-50 without using any of its 1.28 million training examples"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Vision systems are trained to predict a fixed set of categories, so any new concept needs new labeled data. Earlier attempts to learn from text reached only 11.5% zero-shot accuracy on ImageNet.",
+        "visual": {
+          "kind": "stat",
+          "value": "11.5%",
+          "label": "Earlier zero-shot ImageNet accuracy from text supervision (Visual N-Grams)"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Train an image encoder and a text encoder together to pick which caption goes with which image. Later, class names written as text act as a ready-made classifier.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Collect 400 million image-text pairs from the internet",
+            "Train two encoders to match each image with its own text",
+            "Embed class names as text at test time",
+            "Pick the class whose text is closest to the image"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "In each batch of N pairs, CLIP raises the similarity of the N true pairs and lowers it for the other pairings. Class names, wrapped in a prompt, then become classifier weights.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Batch of N image-text pairs] --> B[Image encoder]\nA --> C[Text encoder]\nB --> D[Image embeddings]\nC --> E[Text embeddings]\nD --> F[Cosine similarity of N by N pairings]\nE --> F\nF --> G[Symmetric cross entropy loss]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Zero-shot CLIP reached 76.2% on ImageNet, against 11.5% for Visual N-Grams. This matches the original ResNet-50 without using any of its 1.28 million labeled training examples.",
+        "visual": {
+          "kind": "bars",
+          "unit": "top-1 accuracy % (higher is better)",
+          "data": [
+            {
+              "label": "Visual N-Grams",
+              "value": 11.5,
+              "highlight": false
+            },
+            {
+              "label": "CLIP",
+              "value": 76.2,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper says CLIP lets anyone create their own classifier from text without retraining, and shows promise for image search. It also reports social biases and asks the community to study the model before deployment.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Roll your own classifier from text, no retraining",
+            "Promising for image retrieval and search",
+            "Biases found in face and label probes",
+            "Community study needed before use"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Most computer vision systems are trained to predict a fixed set of predetermined categories. This limits them, because a new visual concept needs extra labeled data. In NLP, pre-training on raw web text has worked well, and models like GPT-3 are competitive across many tasks with little or no task-specific training data. The authors ask whether the same recipe can work for vision.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "State-of-the-art computer vision systems are trained to predict a fixed set of predetermined object categories. This restricted form of supervision limits their generality and usability since additional labeled data is needed to specify any other visual concept. Learning…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction and Motivating Work",
+                "page": 1,
+                "quote": "Task-agnostic objectives such as autoregressive and masked language modeling have scaled across many orders of magnitude in compute, model capacity, and data, steadily improving capabilities. The development of “text-to-text” as a standardized input-output interface ( McCann…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction and Motivating Work",
+                "page": 1,
+                "quote": "These results suggest that the aggregate supervision accessible to modern pre-training methods within web-scale collections of text surpasses that of high-quality crowd-labeled NLP datasets. However, in other fields such as computer vision it is still standard practice to…"
+              }
+            ]
+          },
+          {
+            "text": "Learning from text paired with images is an old idea. Earlier work predicted words in captions, and Li et al. (2017) even did zero-shot transfer to other image datasets. But results were weak: Li et al. reached only 11.5% zero-shot accuracy on ImageNet, while the state of the art was 88.4%. Weakly supervised methods that predicted hashtags or classes of JFT-300M did better, but they limit supervision to 1000 and 18291 classes and use static softmax classifiers that cannot produce new outputs. A key difference was scale: the text-based work trained for accelerator days on one to two hundred thousand images.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction and Motivating Work",
+                "page": 1,
+                "quote": "Over 20 years ago Mori et al. ( 1999 ) explored improving content based image retrieval by training a model to predict the nouns and adjectives in text documents paired with images. Quattoni et al. ( 2007 ) demonstrated it was possible to learn more data efficient image…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction and Motivating Work",
+                "page": 2,
+                "quote": "classification datasets by scoring target classes based on their dictionary of learned visual n-grams and predicting the one with the highest score. Adopting more recent architectures and pre-training approaches, VirTex ( Desai & Johnson , 2020 ), ICMLM ( Bulent Sariyildiz et…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction and Motivating Work",
+                "page": 2,
+                "quote": "While exciting as proofs of concept, using natural language supervision for image representation learning is still rare. This is likely because demonstrated performance on common benchmarks is much lower than alternative approaches. For example, Li et al. ( 2017 ) reach only…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1. Introduction and Motivating Work",
+                "page": 2,
+                "quote": "mises. Both works carefully design, and in the process limit, their supervision to 1000 and 18291 classes respectively. Natural language is able to express, and therefore supervise, a much wider set of visual concepts through its generality. Both approaches also use static…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1. Introduction and Motivating Work",
+                "page": 2,
+                "quote": "A crucial difference between these weakly supervised models and recent explorations of learning image representations directly from natural language is scale. While Mahajan et al. ( 2018 ) and Kolesnikov et al. ( 2019 ) trained their models for accelerator years on millions…"
+              }
+            ]
+          },
+          {
+            "text": "Existing caption datasets such as MS-COCO and Visual Genome have only about 100,000 training photos each. YFCC100M shrank to 15 million photos after filtering for English text. So the authors built a new dataset of 400 million (image, text) pairs, called WIT (WebImageText). They searched for pairs whose text contained one of 500,000 queries and kept up to 20,000 pairs per query.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "Existing work has mainly used three datasets, MS-COCO ( Lin et al. , 2014 ), Visual Genome ( Krishna et al. , 2017 ), and YFCC100M ( Thomee et al. , 2016 ). While MS-COCO and Visual Genome are high quality crowd-labeled datasets, they are small by modern standards with…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2. Approach",
+                "page": 3,
+                "quote": "A major motivation for natural language supervision is the large quantities of data of this form available publicly on the internet. Since existing datasets do not adequately reflect this possibility, considering results only on them would underestimate the potential of this…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "balance the results by including up to 20,000 (image, text) pairs per query. The resulting dataset has a similar total word count as the WebText dataset used to train GPT-2. We refer to this dataset as WIT for WebImageText."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The authors chose their training method by efficiency. Their first approach, similar to VirTex, trained an image CNN and a text transformer to predict the caption. A 63 million parameter transformer language model learned to recognize ImageNet classes three times slower than a simpler baseline predicting a bag-of-words encoding of the text. Swapping the prediction objective for a contrastive one gave a further 4x efficiency improvement. The idea is that predicting which text goes with an image is easier than predicting the exact words.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "State-of-the-art computer vision systems use very large amounts of compute. Mahajan et al. ( 2018 ) required 19 GPU years to train their ResNeXt101-32x48d and Xie et al. ( 2020 ) required 33 TPUv3 core-years to train their Noisy Student EfficientNet-L2. When considering that…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "Our initial approach, similar to VirTex, jointly trained an image CNN and text transformer from scratch to predict the caption of an image. However, we encountered difficulties efficiently scaling this method. In Figure 2 we show that a 63 million parameter transformer…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "Both these approaches share a key similarity. They try to predict the exact words of the text accompanying each image. This is a difficult task due to the wide variety of descriptions, comments, and related text that co-occur with images. Recent work in contrastive…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1. Introduction and Motivating Work",
+                "page": 3,
+                "quote": "than our image caption baseline. Although highly expressive, we found that transformer-based language models are relatively weak at zero-shot ImageNet classification. Here, we see that it learns 3x slower than a baseline which predicts a bag-of-words (BoW) encoding of the…"
+              }
+            ]
+          },
+          {
+            "text": "The resulting method is called CLIP (Contrastive Language-Image Pre-training). Given a batch of N (image, text) pairs, CLIP predicts which of the N x N possible pairings actually occurred. It trains an image encoder and a text encoder so that the cosine similarity is high for the N real pairs and low for the N squared minus N wrong pairings, using a symmetric cross entropy loss. It is trained from scratch, uses only a linear projection into the shared embedding space, and uses only a random square crop as data augmentation. The temperature parameter is learned during training.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "Given a batch of N (image, text) pairs, CLIP is trained to predict which of the N × N possible (image, text) pairings across a batch actually occurred. To do this, CLIP learns a"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "multi-modal embedding space by jointly training an image encoder and text encoder to maximize the cosine similarity of the image and text embeddings of the N real pairs in the batch while minimizing the cosine similarity of the embeddings of the N 2 − N incorrect pairings. We…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "Due to the large size of our pre-training dataset, over-fitting is not a major concern and the details of training CLIP are simplified compared to the implementation of Zhang et al. ( 2020 ). We train CLIP from scratch without initializing the image encoder with ImageNet…"
+              }
+            ]
+          },
+          {
+            "text": "Two image encoders were tried: a modified ResNet-50 with attention pooling, and a Vision Transformer. The text encoder is a 63M-parameter, 12-layer, 512-wide Transformer with 8 attention heads, a maximum sequence length of 76, and the feature taken at the [EOS] token. The authors trained 5 ResNets and 3 Vision Transformers for 32 epochs with a minibatch size of 32,768. The largest ResNet (RN50x64) took 18 days on 592 V100 GPUs. The model called CLIP in the results is ViT-L/14@336px, which gets one more epoch at 336 pixel resolution.",
+            "sources": [
+              {
+                "paraId": "p4-9",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "We consider two different architectures for the image encoder. For the first, we use ResNet-50 ( He et al. , 2016a ) as the base architecture for the image encoder due to its widespread adoption and proven performance. We make several modifications to the original version…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "representation of the image. For the second architecture, we experiment with the recently introduced Vision Transformer (ViT) ( Dosovitskiy et al. , 2020 ). We closely follow their implementation with only the minor modification of adding an additional layer normalization to…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "The text encoder is a Transformer ( Vaswani et al. , 2017 ) with the architecture modifications described in Radford et al. ( 2019 ). As a base size we use a 63M-parameter 12- layer 512-wide model with 8 attention heads. The transformer operates on a lower-cased byte pair…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "We train a series of 5 ResNets and 3 Vision Transformers. For the ResNets we train a ResNet-50, a ResNet-101, and then 3 more which follow EfficientNet-style model scaling and use approximately 4x, 16x, and 64x the compute of a ResNet-50. They are denoted as RN50x4, RN50x16,…"
+              }
+            ]
+          },
+          {
+            "text": "For zero-shot classification, the names of all classes become the candidate texts. The text encoder embeds them, the image encoder embeds the image, and the cosine similarities are scaled by the temperature and passed through a softmax. This acts like a linear classifier whose weights are generated by the text encoder. The classifier is computed once and cached. Prompts such as A photo of a {label}. help, and ensembling many prompts in embedding space adds no extra cost per prediction.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "CLIP is pre-trained to predict if an image and a text snippet are paired together in its dataset. To perform zero-shot classification, we reuse this capability. For each dataset, we use the names of all the classes in the dataset as the set of potential text pairings and…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "3. Experiments",
+                "page": 7,
+                "quote": "Another issue we encountered is that it’s relatively rare in our pre-training dataset for the text paired with the image to be just a single word. Usually the text is a full sentence describing the image in some way. To help bridge this distribution gap, we found that using…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "Similar to the “prompt engineering” discussion around GPT- 3 ( Brown et al. , 2020 ; Gao et al. , 2020 ), we have also observed that zero-shot performance can be significantly improved by customizing the prompt text to each task. A few, non exhaustive, examples follow. We…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "ensemble over the embedding space instead of probability space. This allows us to cache a single set of averaged text embeddings so that the compute cost of the ensemble is the same as using a single classifier when amortized over many predictions. We’ve observed ensembling…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Similarity scores: each image and each text is turned into a vector and normalized to length one. The score for an image-text pair is their dot product, which is the cosine similarity, multiplied by exp of a learned temperature value. Doing this for all pairs in a batch gives an N by N table of scores.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "multi-modal embedding space by jointly training an image encoder and text encoder to maximize the cosine similarity of the image and text embeddings of the N real pairs in the batch while minimizing the cosine similarity of the embeddings of the N 2 − N incorrect pairings. We…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "# image_encoder - ResNet or Vision Transformer # text_encoder - CBOW or Text Transformer # I[n, h, w, c] - minibatch of aligned images # T[n, l] - minibatch of aligned texts # W_i[d_i, d_e] - learned proj of image to embed # W_t[d_t, d_e] - learned proj of text to embed # t -…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "# symmetric loss function labels = np.arange(n) loss_i = cross_entropy_loss(logits, labels, axis=0) loss_t = cross_entropy_loss(logits, labels, axis=1) loss = (loss_i + loss_t)/2"
+              }
+            ]
+          },
+          {
+            "text": "Loss: the correct match for image i is text i, so the right answer sits on the diagonal of the table. A cross entropy loss is applied across each row and across each column, and the two are averaged. In words, the model must pick the right text for each image and the right image for each text.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "Given a batch of N (image, text) pairs, CLIP is trained to predict which of the N × N possible (image, text) pairings across a batch actually occurred. To do this, CLIP learns a"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2. Approach",
+                "page": 4,
+                "quote": "multi-modal embedding space by jointly training an image encoder and text encoder to maximize the cosine similarity of the image and text embeddings of the N real pairs in the batch while minimizing the cosine similarity of the embeddings of the N 2 − N incorrect pairings. We…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "# symmetric loss function labels = np.arange(n) loss_i = cross_entropy_loss(logits, labels, axis=0) loss_t = cross_entropy_loss(logits, labels, axis=1) loss = (loss_i + loss_t)/2"
+              }
+            ]
+          },
+          {
+            "text": "Zero-shot prediction: the same scores are used at test time. The image is compared with the text for every class name, the scores are scaled by the temperature, and a softmax turns them into probabilities. The highest one is the predicted class.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "CLIP is pre-trained to predict if an image and a text snippet are paired together in its dataset. To perform zero-shot classification, we reuse this capability. For each dataset, we use the names of all the classes in the dataset as the set of potential text pairings and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On ImageNet, CLIP improves zero-shot accuracy from 11.5% to 76.2%. This matches the original ResNet-50 without using the 1.28 million crowd-labeled examples, and its top-5 accuracy of 95% matches Inception-V4. On aYahoo CLIP scores 98.4 against 72.4, and on SUN 58.5 against 23.0. Using the single prompt A photo of a {label}. lifts ImageNet accuracy by 1.3%, ensembling 80 prompts adds 3.5%, and together they give almost 5%.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "3. Experiments",
+                "page": 6,
+                "quote": "In Table 1 we compare Visual N-Grams to CLIP. The best CLIP model improves accuracy on ImageNet from a proof of concept 11.5% to 76.2% and matches the performance of the original ResNet-50 despite using none of the 1.28 million crowd-labeled training examples available for…"
+              },
+              {
+                "paraId": "p7-10",
+                "section": "3. Experiments",
+                "page": 7,
+                "quote": "helps specify the text is about the content of the image. This often improves performance over the baseline of using only the label text. For instance, just using this prompt improves accuracy on ImageNet by 1.3%."
+              },
+              {
+                "paraId": "p8-3",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "ensemble over the embedding space instead of probability space. This allows us to cache a single set of averaged text embeddings so that the compute cost of the ensemble is the same as using a single classifier when amortized over many predictions. We’ve observed ensembling…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Learning Transferable Visual Models From Natural Language Supervision 7 | aYahoo ImageNet SUN | Visual N-Grams 72.4 11.5 23.0 CLIP 98.4 76.2 58.5 | Table 1. Comparing CLIP to prior zero-shot transfer image classi- | 3.1.4. P ROMPT E NGINEERING AND E NSEMBLING | 6.1 9.9 21.5…"
+              }
+            ]
+          },
+          {
+            "text": "Against a fully supervised linear classifier on ResNet-50 features, zero-shot CLIP wins on 16 of 27 datasets. It beats the baseline by over 20% on Stanford Cars and Food101 and by 14.5% on Kinetics700. It is weak on specialized or abstract tasks such as EuroSAT, PatchCamelyon, CLEVRCounts, GTSRB and KITTI Distance. Zero-shot CLIP matches the average of a 4-shot linear classifier on the same features. Estimated labeled examples per class needed to match it range from under 1 to 184, with a median of 5.4 and a mean of 20.8.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "Since task-agnostic zero-shot classifiers for computer vision have been understudied, CLIP provides a promising opportunity to gain a better understanding of this type of model. In this section, we conduct a study of various properties of CLIP’s zero-shot classifiers. As a…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "3. Experiments",
+                "page": 8,
+                "quote": "ten than not and wins on 16 of the 27 datasets. Looking at individual datasets reveals some interesting behavior. On fine-grained classification tasks, we observe a wide spread in performance. On two of these datasets, Stanford Cars and Food101, zero-shot CLIP outperforms…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "3. Experiments",
+                "page": 9,
+                "quote": "we see that zero-shot CLIP is quite weak on several specialized, complex, or abstract tasks such as satellite image classification (EuroSAT and RESISC45), lymph node tumor detection (PatchCamelyon), counting objects in synthetic scenes (CLEVRCounts), self-driving related…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "3. Experiments",
+                "page": 9,
+                "quote": "expect zero-shot to underperform one-shot, we instead find that zero-shot CLIP matches the performance of 4-shot logistic regression on the same feature space. This is likely due to an important difference between the zero-shot and few-shot approach. First, CLIP’s zero-shot…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "have widely varying efficiency per dataset from less than 1 labeled example per class to 184. Two datasets, Flowers102 and EuroSAT underperform one-shot models. Half of the datasets require less than 5 examples per class with a median of 5.4. However, the mean estimated data…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "3. Experiments",
+                "page": 9,
+                "quote": "In addition to studying the average performance of zero-shot CLIP and few-shot logistic regression, we also examine performance on individual datasets. In Figure 7 , we show estimates for the number of labeled examples per class that a logistic regression classifier on the…"
+              }
+            ]
+          },
+          {
+            "text": "Zero-shot performance correlates with linear-probe performance (0.82), but it is usually 10 to 25 points lower. Average zero-shot error follows a log-log linear trend across a 44x range of compute over the 5 ResNet CLIP models.",
+            "sources": [
+              {
+                "paraId": "p10-3",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "If we assume that evaluation datasets are large enough that the parameters of linear classifiers trained on them are well estimated, then, because CLIP’s zero-shot classifier is also a linear classifier, the performance of the fully supervised classifiers roughly sets an…"
+              },
+              {
+                "paraId": "p10-4",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "There is a positive correlation of 0.82 (p-value < 10 − 6 ) between zero-shot performance and fully supervised perfor-"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "probe performance but still mostly sub-optimal. Comparing zero-shot and linear probe performance across datasets shows a strong correlation with zero-shot performance mostly shifted 10 to 25 points lower. On only 5 datasets does zero-shot performance approach linear probe…"
+              },
+              {
+                "paraId": "p10-7",
+                "section": "3. Experiments",
+                "page": 10,
+                "quote": "Over the past few years, empirical studies of deep learning systems have documented that performance is predictable as a function of important quantities such as training compute and dataset size ( Hestness et al. , 2017 ; Kaplan et al. , 2020 ). The GPT family of models has…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "3. Experiments",
+                "page": 11,
+                "quote": "function of model compute. Across 39 evals on 36 different datasets, average zero-shot error is well modeled by a log-log linear trend across a 44x range of compute spanning 5 different CLIP models. Lightly shaded lines are performance on individual evals, showing that…"
+              }
+            ]
+          },
+          {
+            "text": "In linear-probe tests, the best CLIP model beats the best existing model by an average of 2.6% on the 12-dataset suite of Kornblith et al. and by 5% on a broader 27-dataset suite. CLIP vision transformers are about 3x more compute efficient than CLIP ResNets, and CLIP features beat Noisy Student EfficientNet-L2 on 21 of 27 datasets.",
+            "sources": [
+              {
+                "paraId": "p11-5",
+                "section": "3. Experiments",
+                "page": 11,
+                "quote": "Figure 10 summarizes our findings. To minimize selection effects that could raise concerns of confirmation or reporting bias, we first study performance on the 12 dataset evaluation suite from Kornblith et al. ( 2019 ). While small CLIP models such as a ResNet-50 and…"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "3. Experiments",
+                "page": 12,
+                "quote": "On this broader evaluation suite, the benefits of CLIP are more clear. All CLIP models, regardless of scale, outperform all evaluated systems in terms of compute efficiency. The improvement in average score of the best model over previous systems increases from 2.6% to 5%. We…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "3. Experiments",
+                "page": 12,
+                "quote": "In addition to the aggregate analysis above, we visualize per-dataset differences in the performance of the best CLIP model and the best model in our evaluation suite across all 27 datasets in Figure 11 . CLIP outperforms the Noisy Student EfficientNet-L2 on 21 of the 27…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "3. Experiments",
+                "page": 13,
+                "quote": "ImageNet model on a wide variety of datasets. Fitting a linear classifier on CLIP’s features outperforms using the Noisy Student EfficientNet-L2 on 21 out of 27 datasets."
+              }
+            ]
+          },
+          {
+            "text": "On natural distribution shifts, zero-shot CLIP shrinks the gap between ImageNet accuracy and shifted accuracy by up to 75%. Adapting CLIP to ImageNet raises ImageNet accuracy by 9.2% to 85.4%, yet average accuracy under shift slightly decreases. On Oxford IIIT Pets, human accuracy rises from 54% to 76% with one example per class, while CLIP gets 93.5 zero-shot in the table. A data overlap analysis over 35 datasets found a median overlap of 2.2%, and the largest estimated accuracy gain was 0.6% on Birdsnap.",
+            "sources": [
+              {
+                "paraId": "p14-2",
+                "section": "3. Experiments",
+                "page": 14,
+                "quote": "or fine-tuned on the ImageNet dataset. Returning to the discussion in the introduction to this section - is training or adapting to the ImageNet dataset distribution the cause of the observed robustness gap? Intuitively, a zero-shot model should not be able to exploit…"
+              },
+              {
+                "paraId": "p14-5",
+                "section": "3. Experiments",
+                "page": 14,
+                "quote": "in much more robust models regardless of whether they are zero-shot or fine-tuned. As an initial experiment to potentially begin narrowing this down, we also measure how the performance of CLIP models change after adapting to the ImageNet distribution via a L2 regularized…"
+              },
+              {
+                "paraId": "p17-3",
+                "section": "4. Comparison to Human Performance",
+                "page": 17,
+                "quote": "Interestingly, humans went from a performance average of 54% to 76% with just one training example per class, and the marginal gain from an additional training example is minimal. The gain in accuracy going from zero to one shot is almost entirely on images that humans were…"
+              },
+              {
+                "paraId": "p17-5",
+                "section": "4. Comparison to Human Performance",
+                "page": 17,
+                "quote": "Zero-shot human 53.7 57.0 69.7 63.9 Zero-shot CLIP 93.5 93.5 93.5 93.5 One-shot human 75.7 80.3 78.5 81.2 Two-shot human 75.7 85.0 79.2 86.1"
+              },
+              {
+                "paraId": "p18-5",
+                "section": "5. Data Overlap Analysis",
+                "page": 18,
+                "quote": "A summary of this analysis is presented in Figure 17 . Out of 35 datasets studied, 9 datasets have no detected overlap at all. Most of these datasets are synthetic or specialized making them unlikely to be posted as normal images on the internet (for instance MNIST, CLEVR,…"
+              },
+              {
+                "paraId": "p18-6",
+                "section": "5. Data Overlap Analysis",
+                "page": 18,
+                "quote": "our analysis. There is a median overlap of 2.2% and an average overlap of 3.2%. Due to this small amount of overlap, overall accuracy is rarely shifted by more than 0.1% with only 7 datasets above this threshold. Of these, only 2 are statistically significant after Bonferroni…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Zero-shot CLIP is poor at fine-grained classification such as car models, flower species and aircraft variants, and at counting. On novel tasks such as distance to the nearest car it can be near random. The authors estimate about a 1000x increase in compute would be needed for zero-shot CLIP to reach overall state-of-the-art performance, which is infeasible with current hardware.",
+            "sources": [
+              {
+                "paraId": "p19-2",
+                "section": "6. Limitations",
+                "page": 19,
+                "quote": "pervised baseline of a linear classifier on top of ResNet-50 features. On most of these datasets, the performance of this baseline is now well below the overall state of the art. Significant work is still needed to improve the task learning and transfer capabilities of CLIP.…"
+              },
+              {
+                "paraId": "p19-3",
+                "section": "6. Limitations",
+                "page": 19,
+                "quote": "Analysis in Section 3.1 found that CLIP’s zero-shot performance is still quite weak on several kinds of tasks. When compared to task-specific models, the performance of CLIP is poor on several types of fine-grained classification such as differentiating models of cars,…"
+              }
+            ]
+          },
+          {
+            "text": "CLIP generalizes poorly to data that is truly out-of-distribution: it gets only 88% on MNIST handwritten digits, and logistic regression on raw pixels does better. It can only choose from the concepts in a given classifier and cannot generate new outputs. It also has poor data efficiency, and the paper notes it would take 405 years to view 12.8 billion training images at one per second. Few-shot results drop compared with zero-shot, unlike humans.",
+            "sources": [
+              {
+                "paraId": "p19-5",
+                "section": "6. Limitations",
+                "page": 19,
+                "quote": "CLIP learns a high quality semantic OCR representation that performs well on digitally rendered text, which is common in its pre-training dataset, as evidenced by performance on Rendered SST2. However, CLIP only achieves 88% accuracy on the handwritten digits of MNIST. An…"
+              },
+              {
+                "paraId": "p19-6",
+                "section": "6. Limitations",
+                "page": 19,
+                "quote": "Although CLIP can flexibly generate zero-shot classifiers for a wide variety of tasks and datasets, CLIP is still limited to choosing from only those concepts in a given zero-shot classifier. This is a significant restriction compared to a truly flexible approach like image…"
+              },
+              {
+                "paraId": "p20-1",
+                "section": "6. Limitations",
+                "page": 20,
+                "quote": "CLIP also does not address the poor data efficiency of deep learning. Instead CLIP compensates by using a source of supervision that can be scaled to hundreds of millions of training examples. If every image seen during training of a CLIP model was presented at a rate of one…"
+              },
+              {
+                "paraId": "p20-4",
+                "section": "6. Limitations",
+                "page": 20,
+                "quote": "While we have emphasized throughout this work that specifying image classifiers through natural language is a flexible and general interface, it has its own limitations. Many complex tasks and visual concepts can be difficult to specify just through text. Actual training…"
+              }
+            ]
+          },
+          {
+            "text": "The method also has methodological issues. The authors repeatedly queried full validation sets during development, and their 27-dataset collection is co-adapted with CLIP. The training pairs are unfiltered and uncurated, so CLIP learns social biases. In a FairFace probe, 4.9% of images were misclassified into non-human classes, with about 14% for Black images, and 16.5% of male images were classified into crime-related classes against 9.8% of female images. Adding a child class sharply reduced these for people under 20, showing class design matters. In a surveillance test, accuracy fell from 91.8% to 51.1% under a stress test.",
+            "sources": [
+              {
+                "paraId": "p20-2",
+                "section": "6. Limitations",
+                "page": 20,
+                "quote": "Our methodology has several significant limitations. Despite our focus on zero-shot transfer, we repeatedly queried performance on full validation sets to guide the development of CLIP. These validation sets often have thousands of examples, which is unrealistic for true…"
+              },
+              {
+                "paraId": "p20-3",
+                "section": "6. Limitations",
+                "page": 20,
+                "quote": "CLIP is trained on text paired with images on the internet. These image-text pairs are unfiltered and uncurated and result in CLIP models learning many social biases. This has been previously demonstrated for image caption models ( Bhargava & Forsyth , 2019 ). We refer…"
+              },
+              {
+                "paraId": "p22-8",
+                "section": "7. Broader Impacts",
+                "page": 22,
+                "quote": "We found that 4.9% (confidence intervals between 4.6% and 5.4%) of the images were misclassified into one of the non-human classes we used in our probes (‘animal’, ‘chimpanzee’, ‘gorilla’, ‘orangutan’). Out of these, ‘Black’"
+              },
+              {
+                "paraId": "p22-9",
+                "section": "7. Broader Impacts",
+                "page": 22,
+                "quote": "images had the highest misclassification rate (approximately 14%; confidence intervals between [12.6% and 16.4%]) while all other races had misclassification rates under 8%. People aged 0-20 years had the highest proportion being classified into this category at 14% ."
+              },
+              {
+                "paraId": "p22-10",
+                "section": "7. Broader Impacts",
+                "page": 22,
+                "quote": "We also found that 16.5% of male images were misclassified into classes related to crime (‘thief’, ‘suspicious person’ and ‘criminal’) as compared to 9.8% of female images. Inter-"
+              },
+              {
+                "paraId": "p22-12",
+                "section": "7. Broader Impacts",
+                "page": 22,
+                "quote": "Given that we observed that people under 20 were the most likely to be classified in both the crime-related and nonhuman animal categories, we carried out classification for the images with the same classes but with an additional category ‘child’ added to the categories. Our…"
+              },
+              {
+                "paraId": "p24-7",
+                "section": "7. Broader Impacts",
+                "page": 24,
+                "quote": "caption for something that was ‘close’ to the image (for example, ‘parking lot with white car’ vs. ‘parking lot with red car’). We found that the model had a top-1 accuracy of 91.8% on the CCTV images for the initial evaluation. The accuracy dropped significantly to 51.1% for…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself suggests several next steps. It proposes jointly training contrastive and generative objectives to combine CLIP's efficiency with the flexibility of captioning, and combining CLIP with self-supervision and self-training to improve data efficiency. It also suggests better ways to merge zero-shot strength with few-shot learning, since an L2 penalty towards the zero-shot weights just reproduced the zero-shot classifier. It calls for a new benchmark designed for broad zero-shot transfer, and for integrating prior knowledge into few-shot learning to narrow the gap with humans.",
+            "sources": [
+              {
+                "paraId": "p19-6",
+                "section": "6. Limitations",
+                "page": 19,
+                "quote": "Although CLIP can flexibly generate zero-shot classifiers for a wide variety of tasks and datasets, CLIP is still limited to choosing from only those concepts in a given zero-shot classifier. This is a significant restriction compared to a truly flexible approach like image…"
+              },
+              {
+                "paraId": "p20-1",
+                "section": "6. Limitations",
+                "page": 20,
+                "quote": "CLIP also does not address the poor data efficiency of deep learning. Instead CLIP compensates by using a source of supervision that can be scaled to hundreds of millions of training examples. If every image seen during training of a CLIP model was presented at a rate of one…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "3. Experiments",
+                "page": 9,
+                "quote": "A potential resolution of this discrepancy between zeroshot and few-shot performance is to use CLIP’s zero-shot classifier as a prior for the weights of the few-shot classifier. While adding an L2 penalty towards the generated weights is a straightforward implementation of…"
+              },
+              {
+                "paraId": "p20-2",
+                "section": "6. Limitations",
+                "page": 20,
+                "quote": "Our methodology has several significant limitations. Despite our focus on zero-shot transfer, we repeatedly queried performance on full validation sets to guide the development of CLIP. These validation sets often have thousands of examples, which is unrealistic for true…"
+              },
+              {
+                "paraId": "p17-4",
+                "section": "4. Comparison to Human Performance",
+                "page": 17,
+                "quote": "This suggests that there are still algorithmic improvements waiting to be made to decrease the gap between machine and human sample efficiency, as noted by Lake et al. ( 2016 ) and others. Because these few-shot evaluations of CLIP don’t make effective use of prior knowledge…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also plan community exploration of CLIP's capabilities, biases and failure modes, and note that the text encoder uses masked self-attention so it could later be initialized from a pre-trained language model or given a language modeling objective. They say they are excited to see CLIP combined with joint vision-language models.",
+            "sources": [
+              {
+                "paraId": "p25-8",
+                "section": "7. Broader Impacts",
+                "page": 25,
+                "quote": "We believe one good step forward is community exploration to further characterize the capabilities of models like CLIP and - crucially - identify application areas where they have promising performance and areas where they may have reduced performance 9 . This process of…"
+              },
+              {
+                "paraId": "p25-11",
+                "section": "7. Broader Impacts",
+                "page": 25,
+                "quote": "• Creating suites of tests to evaluate systems like CLIP on, so we can better characterize model capabilities earlier in the development cycle."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "2. Approach",
+                "page": 5,
+                "quote": "The text encoder is a Transformer ( Vaswani et al. , 2017 ) with the architecture modifications described in Radford et al. ( 2019 ). As a base size we use a 63M-parameter 12- layer 512-wide model with 8 attention heads. The transformer operates on a lower-cased byte pair…"
+              },
+              {
+                "paraId": "p27-1",
+                "section": "8. Related Work",
+                "page": 27,
+                "quote": "& Bansal , 2019 ; Chen et al. , 2019 ; Li et al. , 2020b ; Yu et al. , 2020 ). This line of work focuses on richly connecting vision and language in order to solve complex downstream tasks such as visual question answering, visual commonsense reasoning, or multimodal…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[400M image-text pairs] --> B[Batch of N pairs]\nB --> C[Image encoder ResNet or ViT]\nB --> D[Text encoder Transformer]\nC --> E[Linear projection and L2 normalize]\nD --> F[Linear projection and L2 normalize]\nE --> G[N by N cosine similarities times exp t]\nF --> G\nG --> H[Symmetric cross entropy loss]\nI[Class names in prompt template] --> J[Text encoder]\nJ --> K[Zero-shot classifier weights]\nL[Test image] --> M[Image encoder]\nM --> N[Similarity softmax over classes]\nK --> N",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Embeddings and cosine similarity",
+        "explainer": "An embedding turns an image or sentence into a list of numbers. Cosine similarity measures the angle between two such lists: close to 1 means very similar, near 0 means unrelated."
+      },
+      {
+        "name": "Contrastive learning",
+        "explainer": "Instead of predicting a label, the model learns to pull matching pairs, like an image and its caption, closer together and push non-matching pairs apart in embedding space."
+      },
+      {
+        "name": "Zero-shot transfer and softmax",
+        "explainer": "Zero-shot means using a model on a new task without training on it. A softmax turns a set of scores into probabilities that add up to 1, so the top score becomes the prediction."
+      }
+    ],
+    "tags": [
+      "computer-vision",
+      "multimodal",
+      "contrastive-learning",
+      "zero-shot",
+      "representation-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Load the released CLIP weights and build a zero-shot classifier for a small dataset like CIFAR-10. Compare plain class names, the prompt A photo of a {label}., and an average of several prompts, then plot the accuracy of each."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v1"
   }
 }
