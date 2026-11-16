@@ -14,31 +14,560 @@
     "cs.NE"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1503.02531",
   "pageUrl": "https://arxiv.org/abs/1503.02531",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "A very simple way to improve the performance of almost any machine learning algorithm is to train many different models on the same data and then to average their predictions. Unfortunately, making predictions using a whole ensemble of models is cumbersome and may be too computationally expensive to allow deployment to a large number of users, especially if the individual models are large neural nets. Caruana and his collaborators have shown that it is possible to compress the knowledge in an ensemble into a single model which is much easier to deploy and we develop this approach further using a different compression technique. We achieve some surprising results on MNIST and we show that we can significantly improve the acoustic model of a heavily used commercial system by distilling the knowledge in an ensemble of models into a single model. We also introduce a new type of ensemble composed of one or more full models and many specialist models which learn to distinguish fine-grained classes that the full models confuse. Unlike a mixture of experts, these specialist models can be trained rapidly and in parallel.",
   "content": {
-    "kind": "abstract",
-    "hook": "A big model can teach a small one what it knows",
-    "whyItMatters": "Knowledge distillation is how large models are shrunk to run on phones and cheap servers.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning",
-      "neural networks"
+    "kind": "story",
+    "hook": "Shrinking 10 neural nets into 1 without losing much accuracy",
+    "whyItMatters": "Big ensembles are accurate but too costly to deploy; distillation packs most of their knowledge into one model.",
+    "heroStat": {
+      "value": "3%",
+      "label": "of the speech training data was enough, with soft targets, to reach 57.0% test frame accuracy (58.9% with all the data)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Averaging the predictions of many models, called an ensemble, improves accuracy. But running a whole ensemble for many users is cumbersome and can be too computationally expensive, especially when each model is a large neural net.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Train many models on the same data",
+            "Average their predictions for better accuracy",
+            "Too expensive to run for a large number of users"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Train a small model on the big model's full class probabilities, called soft targets. Even tiny probabilities for wrong answers carry knowledge: a BMW is far more likely to be mistaken for a garbage truck than a carrot.",
+        "visual": {
+          "kind": "stat",
+          "value": "20",
+          "label": "softmax temperature used to soften the large net's outputs in the MNIST experiment"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The softmax gets a temperature T. A higher T gives softer probabilities. The small model trains at the same high T to match soft targets, plus a lower-weighted loss on true labels. After training it uses T of 1.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Train big model or ensemble] --> B[Soften outputs with high temperature T]\n  B --> C[Soft targets]\n  C --> D[Train small model at same T]\n  E[True labels at T equal to 1] --> D\n  D --> F[Use small model at T equal to 1]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On speech recognition, one distilled model reached 60.8% test frame accuracy, close to the 10-model ensemble at 61.1% and above the 58.9% baseline. Its Word Error Rate matched the ensemble at 10.7%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% test frame accuracy (higher is better)",
+          "data": [
+            {
+              "label": "Baseline",
+              "value": 58.9,
+              "highlight": false
+            },
+            {
+              "label": "10xEnsemble",
+              "value": 61.1,
+              "highlight": false
+            },
+            {
+              "label": "Distilled Single model",
+              "value": 60.8,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors conclude that nearly all of an ensemble's improvement can be distilled into one net of the same size that is far easier to deploy. Distilling specialist models back into one large net is not yet shown.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Shown: distillation works for ensembles and large regularized models",
+            "Shown: specialist models improve a very big net on JFT",
+            "Being explored: soft targets to stop specialists overfitting",
+            "Not yet shown: distilling specialists back into one net"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "A simple way to make almost any machine learning system more accurate is to train many different models on the same data and average their predictions. Such a group is called an ensemble. But running a whole ensemble is cumbersome and may be too computationally expensive to serve a large number of users, especially when each model is a large neural net. Training and deployment have very different needs: training can use a huge amount of computation and need not run in real time, while deployment has strict limits on latency (response delay) and computing resources.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "A very simple way to improve the performance of almost any machine learning algorithm is to train many different models on the same data and then to average their predictions [3]. Unfortunately, making predictions using a whole ensemble of models is cumbersome and may be too…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Many insects have a larval form that is optimized for extracting energy and nutrients from the environment and a completely different adult form that is optimized for the very different requirements of traveling and reproduction. In large-scale machine learning, we typically…"
+              }
+            ]
+          },
+          {
+            "text": "The paper views a model's knowledge not as its learned parameter values but as a learned mapping from input vectors to output vectors. A trained classifier assigns a probability to every class, including the wrong ones, and the relative sizes of these small probabilities show how the model generalizes, that is, how it handles new data. For example, an image of a BMW has only a very small chance of being mistaken for a garbage truck, but that mistake is still many times more probable than mistaking it for a carrot.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "A conceptual block that may have prevented more investigation of this very promising approach is that we tend to identify the knowledge in a trained model with the learned parameter values and this makes it hard to see how we can change the form of the model but keep the same…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "mapping from input vectors to output vectors. For cumbersome models that learn to discriminate between a large number of classes, the normal training objective is to maximize the average log probability of the correct answer, but a side-effect of the learning is that the…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "It is generally accepted that the objective function used for training should reflect the true objective of the user as closely as possible. Despite this, models are usually trained to optimize performance on the training data when the real objective is to generalize well to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The large model, called the cumbersome model, can be an ensemble or one very large net trained with a strong regularizer such as dropout. Its class probabilities are used as “soft targets” for training the small model, unlike hard targets, which are just the correct labels. When soft targets have high entropy (probability spread across several classes), they provide much more information per training case than hard targets, so the small model can often be trained on much less data and with a much higher learning rate.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Many insects have a larval form that is optimized for extracting energy and nutrients from the environment and a completely different adult form that is optimized for the very different requirements of traveling and reproduction. In large-scale machine learning, we typically…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "An obvious way to transfer the generalization ability of the cumbersome model to a small model is to use the class probabilities produced by the cumbersome model as “soft targets” for training the small model. For this transfer stage, we could use the same training set or a…"
+              }
+            ]
+          },
+          {
+            "text": "There is a catch. On an easy task like MNIST (handwritten digits), the cumbersome model is almost always very confident, so the useful information lies in ratios of very small probabilities, which have very little influence on the cross-entropy cost function (the loss that compares predictions with targets). Caruana and his collaborators got around this by matching logits, the raw scores fed into the final softmax layer. This paper's more general solution, called distillation, raises the temperature of the final softmax until the cumbersome model produces suitably soft targets. The small model trains at the same high temperature, but after training it uses a temperature of 1.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "For tasks like MNIST in which the cumbersome model almost always produces the correct answer with very high confidence, much of the information about the learned function resides in the ratios of very small probabilities in the soft targets. For example, one version of a 2…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Distillation",
+                "page": 3,
+                "quote": "In the simplest form of distillation, knowledge is transferred to the distilled model by training it on a transfer set and using a soft target distribution for each case in the transfer set that is produced by using the cumbersome model with a high temperature in its softmax.…"
+              }
+            ]
+          },
+          {
+            "text": "When correct labels are known, the authors found it better to use a weighted average of two objective functions: cross entropy with the soft targets at the high temperature, and cross entropy with the correct labels at a temperature of 1, computed from the same logits. A considerably lower weight on the second objective generally gave the best results.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 Distillation",
+                "page": 3,
+                "quote": "When the correct labels are known for all or some of the transfer set, this method can be significantly improved by also training the distilled model to produce the correct labels. One way to do this is to use the correct labels to modify the soft targets, but we found that a…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "The transfer set that is used to train the small model could consist entirely of unlabeled data [1] or we could use the original training set. We have found that using the original training set works well, especially if we add a small term to the objective function that…"
+              }
+            ]
+          },
+          {
+            "text": "For very large datasets, the paper adds a new kind of ensemble: one generalist model trained on all the data plus many specialist models. Each specialist is trained on data highly enriched in a very confusable subset of classes (like different types of mushroom) and combines all other classes into a single “dustbin” class. Each specialist is initialized with the generalist's weights and trained with half its examples from its special subset and half sampled at random from the rest. The subsets come from applying an on-line version of the K-means clustering algorithm to the covariance matrix of the generalist's predictions, so classes often predicted together share a specialist.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "5.2 Specialist Models",
+                "page": 6,
+                "quote": "When the number of classes is very large, it makes sense for the cumbersome model to be an ensemble that contains one generalist model trained on all the data and many “specialist” models, each of which is trained on data that is highly enriched in examples from a very…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5.2 Specialist Models",
+                "page": 6,
+                "quote": "To reduce overfitting and share the work of learning lower level feature detectors, each specialist model is initialized with the weights of the generalist model. These weights are then slightly modified by training the specialist with half its examples coming from its…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5.3 Assigning classes to specialists",
+                "page": 6,
+                "quote": "In order to derive groupings of object categories for the specialists, we decided to focus on categories that our full network often confuses. Even though we could have computed the confusion matrix and used it as a way to find such clusters, we opted for a simpler approach…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5.3 Assigning classes to specialists",
+                "page": 6,
+                "quote": "In particular, we apply a clustering algorithm to the covariance matrix of the predictions of our generalist model, so that a set of classes S m that are often predicted together will be used as targets for one of our specialist models, m . We applied an on-line version of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 is the softmax with temperature. Each class i has a logit z_i. Its probability q_i is exp(z_i / T) divided by the sum of exp(z_j / T) over all classes j. T is the temperature, normally set to 1. A higher T produces a softer probability distribution over classes.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "q i = exp ( z i /T ) | P | j exp ( z j /T ) (1)"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Distillation",
+                "page": 2,
+                "quote": "Neural networks typically produce class probabilities by using a “softmax” output layer that converts the logit, z i , computed for each class into a probability, q i , by comparing z i with the other logits."
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 Distillation",
+                "page": 3,
+                "quote": "where T is a temperature that is normally set to 1 . Using a higher value for T produces a softer probability distribution over classes."
+              }
+            ]
+          },
+          {
+            "text": "Equations 2 to 4 show that matching logits is a special case of distillation. The gradient of the soft-target cross entropy with respect to a logit of the small model is (q_i − p_i) / T, where p_i is the soft target. If the temperature is high compared with the size of the logits, and the logits are zero-meaned for each case, this is approximately (z_i − v_i) / (N T²), where v_i is the cumbersome model's logit. So in the high temperature limit, distillation is equivalent to minimizing 1/2 (z_i − v_i)², the squared difference between the two models' logits.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "∂C | ∂z i | = 1 | T ( q i − p i ) = 1 | T |  | e z i /T | P | j e z j /T − e v i /T | P | j e v j /T | ! | (2) | If the temperature is high compared with the magnitude of the logits, we can approximate: | ∂C | ∂z i | ≈ 1 | T |  | 1 + z i /T | N + P | j z j /T − 1 + v i /T | N…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2.1 Matching logits is a special case of distillation",
+                "page": 3,
+                "quote": "Each case in the transfer set contributes a cross-entropy gradient, dC/dz i , with respect to each logit, z i of the distilled model. If the cumbersome model has logits v i which produce soft target probabilities p i and the transfer training is done at a temperature of T ,…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2.1 Matching logits is a special case of distillation",
+                "page": 3,
+                "quote": "So in the high temperature limit, distillation is equivalent to minimizing 1 / 2( z i − v i ) 2 , provided the logits are zero-meaned separately for each transfer case. At lower temperatures, distillation pays much less attention to matching logits that are much more negative…"
+              }
+            ]
+          },
+          {
+            "text": "Because gradients from soft targets scale as 1/T², they are multiplied by T² when hard and soft targets are used together. This keeps their relative contributions roughly unchanged when the temperature is changed.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 Distillation",
+                "page": 3,
+                "quote": "When the correct labels are known for all or some of the transfer set, this method can be significantly improved by also training the distilled model to produce the correct labels. One way to do this is to use the correct labels to modify the soft targets, but we found that a…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 5 combines the generalist and specialists at test time. The generalist's most probable class is found (the paper used n = 1), and specialists whose subset contains it become the active set. The final distribution q minimizes KL(p_g, q) plus the sum of KL(p_m, q) over active specialists, where KL divergence measures how different two probability distributions are, and p_g and p_m are the generalist's and a specialist's distributions. There is no general closed form solution, so q is found by gradient descent on its logits.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "JFT 1: Tea party; Easter; Bridal shower; Baby shower; Easter Bunny; ... | JFT 2: Bridge; Cable-stayed bridge; Suspension bridge; Viaduct; Chimney; ... | JFT 3: Toyota Corolla E100; Opel Signum; Opel Astra; Mazda Familia; ... | Table 2: Example classes from clusters computed…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5.4 Performing inference with ensembles of specialists",
+                "page": 6,
+                "quote": "Step 1: For each test case, we find the n most probable classes according to the generalist model. Call this set of classes k . In our experiments, we used n = 1 ."
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5.4 Performing inference with ensembles of specialists",
+                "page": 6,
+                "quote": "Step 2: We then take all the specialist models, m , whose special subset of confusable classes, S m , has a non-empty intersection with k and call this the active set of specialists A k (note that this set may be empty). We then find the full probability distribution q over…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "5.4 Performing inference with ensembles of specialists",
+                "page": 6,
+                "quote": "where KL denotes the KL divergence, and p m p g denote the probability distribution of a specialist model or the generalist full model. The distribution p m is a distribution over all the specialist classes of m plus a single dustbin class, so when computing its KL divergence…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5.4 Performing inference with ensembles of specialists",
+                "page": 7,
+                "quote": "Eq. 5 does not have a general closed form solution, though when all the models produce a single probability for each class the solution is either the arithmetic or geometric mean, depending on whether we use KL ( p , q ) or KL ( q , p ) ). We parameterize q = softmax ( z )…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On MNIST, a large net with two hidden layers of 1200 rectified linear hidden units, trained on all 60,000 training cases with dropout and jittered input images, made 67 test errors. A smaller net with two hidden layers of 800 units and no regularization made 146 errors. When the smaller net also matched the large net's soft targets at a temperature of 20, it made 74 test errors.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "3 Preliminary experiments on MNIST",
+                "page": 3,
+                "quote": "To see how well distillation works, we trained a single large neural net with two hidden layers of 1200 rectified linear hidden units on all 60,000 training cases. The net was strongly regularized using dropout and weight-constraints as described in [5]. Dropout can be viewed…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 Preliminary experiments on MNIST",
+                "page": 4,
+                "quote": "jittered by up to two pixels in any direction. This net achieved 67 test errors whereas a smaller net with two hidden layers of 800 rectified linear hidden units and no regularization achieved 146 errors. But if the smaller net was regularized solely by adding the additional…"
+              }
+            ]
+          },
+          {
+            "text": "With 300 or more units per hidden layer in the distilled net, all temperatures above 8 gave fairly similar results; with only 30 units per layer, temperatures in the range 2.5 to 4 worked significantly better. When all examples of the digit 3 were omitted from the transfer set, the distilled model made 206 test errors, 133 of them on the 1010 threes in the test set. After increasing the bias for class 3 by 3.5, it made 109 errors, 14 on 3s, so it got 98.6% of the test 3s correct despite never having seen a 3 during training.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3 Preliminary experiments on MNIST",
+                "page": 4,
+                "quote": "When the distilled net had 300 or more units in each of its two hidden layers, all temperatures above 8 gave fairly similar results. But when this was radically reduced to 30 units per layer, temperatures in the range 2.5 to 4 worked significantly better than higher or lower…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 Preliminary experiments on MNIST",
+                "page": 4,
+                "quote": "We then tried omitting all examples of the digit 3 from the transfer set. So from the perspective of the distilled model, 3 is a mythical digit that it has never seen. Despite this, the distilled model only makes 206 test errors of which 133 are on the 1010 threes in the test…"
+              }
+            ]
+          },
+          {
+            "text": "For speech recognition, the baseline acoustic model had about 85M parameters. It reached 58.9% frame accuracy and a Word Error Rate (WER, a measure of transcription mistakes where lower is better) of 10.9%. An ensemble of 10 such models with different random initial parameters reached 61.1% and 10.7%. A single distilled model reached 60.8% and 10.7%. More than 80% of the ensemble's improvement in frame classification accuracy was transferred.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "4 Experiments on speech recognition",
+                "page": 4,
+                "quote": "We use an architecture with 8 hidden layers each containing 2560 rectified linear units and a final softmax layer with 14,000 labels (HMM targets h t ). The input is 26 frames of 40 Mel-scaled filterbank coefficients with a 10ms advance per frame and we predict the HMM state…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4.1 Results",
+                "page": 5,
+                "quote": "We trained 10 separate models to predict P ( h t | s t ; θ ) , using exactly the same architecture and training procedure as the baseline. The models are randomly initialized with different initial parameter values and we find that this creates sufficient diversity in the…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4.1 Results",
+                "page": 5,
+                "quote": "Table 1 shows that, indeed, our distillation approach is able to extract more useful information from the training set than simply using the hard labels to train a single model. More than 80% of the improvement in frame classification accuracy achieved by using an ensemble of…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "System | Test Frame Accuracy | WER | Baseline | 58.9% | 10.9% | 10xEnsemble | 61.1% | 10.7% | Distilled Single model | 60.8% | 10.7%"
+              }
+            ]
+          },
+          {
+            "text": "Soft targets also act as regularizers. With only 3% of the speech data (about 20M examples), the baseline trained with hard targets overfit severely: 67.3% train frame accuracy but 44.5% on test. The same model trained with soft targets reached 57.0% test frame accuracy without early stopping, against 58.9% with the full training set.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "6 Soft Targets as Regularizers",
+                "page": 7,
+                "quote": "One of our main claims about using soft targets instead of hard targets is that a lot of helpful information can be carried in soft targets that could not possibly be encoded with a single hard target. In this section we demonstrate that this is a very large effect by using…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "System & training set | Train Frame Accuracy | Test Frame Accuracy | Baseline (100% of training set) | 63.4% | 58.9% | Baseline (3% of training set) | 67.3% | 44.5% | Soft Targets (3% of training set) | 65.4% | 57.0%"
+              }
+            ]
+          },
+          {
+            "text": "JFT is an internal Google dataset with 100 million labeled images and 15,000 labels. The authors trained 61 specialist models, each with 300 classes plus the dustbin class; these trained in a few days instead of many weeks and completely independently. Test accuracy rose from 25.0% to 26.1%, a 4.4% relative improvement, and conditional test accuracy rose from 43.1% to 45.9%. Improvements were generally larger for classes covered by more specialists.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "5.1 The JFT dataset",
+                "page": 5,
+                "quote": "JFT is an internal Google dataset that has 100 million labeled images with 15,000 labels. When we did this work, Google’s baseline model for JFT was a deep convolutional neural network [7] that had been trained for about six months using asynchronous stochastic gradient…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5.5 Results",
+                "page": 7,
+                "quote": "Starting from the trained baseline full network, the specialists train extremely fast (a few days instead of many weeks for JFT). Also, all the specialists are trained completely independently. Table 3 shows the absolute test accuracy for the baseline system and the baseline…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5.5 Results",
+                "page": 7,
+                "quote": "For our JFT specialist experiments, we trained 61 specialist models, each with 300 classes (plus the dustbin class). Because the sets of classes for the specialists are not disjoint, we often had multiple specialists covering a particular image class. Table 4 shows the number…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "System | Conditional Test Accuracy | Test Accuracy | Baseline | 43.1% | 25.0% | + 61 Specialist models | 45.9% | 26.1% | Table 3: Classification accuracy (top 1) on the JFT development set. | # of specialists covering | # of test examples | delta in top1 correct | relative…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say they have not yet shown that the knowledge in the specialists can be distilled back into the single large net. Training specialists with soft targets from the generalist to prevent overfitting is described as an approach they are currently exploring, not a finished result.",
+            "sources": [
+              {
+                "paraId": "p8-7",
+                "section": "8 Discussion",
+                "page": 8,
+                "quote": "For really big neural networks, it can be infeasible even to train a full ensemble, but we have shown that the performance of a single really big net that has been trained for a very long time can be significantly improved by learning a large number of specialist nets, each…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "6.1 Using soft targets to prevent specialists from overfitting",
+                "page": 8,
+                "quote": "Our experiment using 3% of the speech data strongly suggests that if a specialist is initialized with the weights of the generalist, we can make it retain nearly all of its knowledge about the non-special classes by training it with soft targets for the non-special classes in…"
+              }
+            ]
+          },
+          {
+            "text": "Some results carry caveats. In the MNIST test without 3s, the bias increase of 3.5 was chosen to optimize overall performance on the test set. In speech, the ensemble gave a smaller improvement on WER than on frame accuracy, which the authors attribute to a mismatch in the objective function. Combining specialists with Equation 5 requires an optimization to be carried out for each image.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 Preliminary experiments on MNIST",
+                "page": 4,
+                "quote": "We then tried omitting all examples of the digit 3 from the transfer set. So from the perspective of the distilled model, 3 is a mythical digit that it has never seen. Despite this, the distilled model only makes 206 test errors of which 133 are on the 1010 threes in the test…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4.1 Results",
+                "page": 5,
+                "quote": "Table 1 shows that, indeed, our distillation approach is able to extract more useful information from the training set than simply using the hard labels to train a single model. More than 80% of the improvement in frame classification accuracy achieved by using an ensemble of…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5.4 Performing inference with ensembles of specialists",
+                "page": 7,
+                "quote": "Eq. 5 does not have a general closed form solution, though when all the models produce a single probability for each class the solution is either the arithmetic or geometric mean, depending on whether we use KL ( p , q ) or KL ( q , p ) ). We parameterize q = softmax ( z )…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper names its own next steps: distilling the specialists back into one large net, and giving specialists a full softmax over all classes with soft targets from the generalist for the non-special classes.",
+            "sources": [
+              {
+                "paraId": "p8-7",
+                "section": "8 Discussion",
+                "page": 8,
+                "quote": "For really big neural networks, it can be infeasible even to train a full ensemble, but we have shown that the performance of a single really big net that has been trained for a very long time can be significantly improved by learning a large number of specialist nets, each…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6.1 Using soft targets to prevent specialists from overfitting",
+                "page": 8,
+                "quote": "The specialists that we used in our experiments on the JFT dataset collapsed all of their non-specialist classes into a single dustbin class. If we allow specialists to have a full softmax over all classes, there may be a much better way to prevent them overfitting than using…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "6.1 Using soft targets to prevent specialists from overfitting",
+                "page": 8,
+                "quote": "Our experiment using 3% of the speech data strongly suggests that if a specialist is initialized with the weights of the generalist, we can make it retain nearly all of its knowledge about the non-special classes by training it with soft targets for the non-special classes in…"
+              }
+            ]
+          },
+          {
+            "text": "It also compares itself with related work. Another study of small acoustic models did distillation at a temperature of 1 with a large unlabeled dataset, and its best distilled model closed only 28% of the gap between the error rates of the large and small models. Mixtures of experts use a gating network to assign examples to experts, which makes training hard to parallelize, whereas specialists can be trained entirely independently once their class subsets are defined.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "4.1 Results",
+                "page": 5,
+                "quote": "We have recently become aware of related work on learning a small acoustic model by matching the class probabilities of an already trained larger model [8]. However, they do the distillation at a temperature of 1 using a large unlabeled dataset and their best distilled model…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "7 Relationship to Mixtures of Experts",
+                "page": 8,
+                "quote": "The use of specialists that are trained on subsets of the data has some resemblance to mixtures of experts [6] which use a gating network to compute the probability of assigning each example to each expert. At the same time as the experts are learning to deal with the…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "7 Relationship to Mixtures of Experts",
+                "page": 8,
+                "quote": "It is much easier to parallelize the training of multiple specialists. We first train a generalist model and then use the confusion matrix to define the subsets that the specialists are trained on. Once these subsets have been defined the specialists can be trained entirely…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Train cumbersome model, an ensemble or one large net] --> B[Run it on the transfer set]\n  E[Transfer set inputs] --> B\n  B --> C[Softmax at high temperature T]\n  C --> D[Soft targets]\n  E --> F[Small distilled model]\n  F --> G[Soft loss at same high T, times T squared]\n  D --> G\n  F --> H[Hard loss with true labels at T equal to 1]\n  G --> I[Weighted average, lower weight on hard loss]\n  H --> I\n  I --> J[Update small model weights]\n  J --> K[Deploy small model at T equal to 1]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Softmax and logits",
+        "explainer": "A classifier's last layer produces one raw score per class, called a logit. Softmax turns these scores into probabilities that add up to 1, with bigger logits getting bigger probabilities."
+      },
+      {
+        "name": "Cross-entropy loss",
+        "explainer": "Cross entropy measures how far the model's predicted probabilities are from the target probabilities. Training adjusts the weights to make this number smaller, so predictions move closer to the targets."
+      },
+      {
+        "name": "Ensembles and overfitting",
+        "explainer": "An ensemble is several models whose predictions are averaged, which usually gives better accuracy than one model. Overfitting is when a model memorises training data and does poorly on new data; regularizers like dropout reduce it."
+      }
+    ],
+    "tags": [
+      "knowledge-distillation",
+      "model-compression",
+      "neural-networks",
+      "ensembles",
+      "speech-recognition"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Using PyTorch and MNIST, train a large two-hidden-layer network, then train a much smaller network three ways: on hard labels only, on the large network's temperature-softened outputs, and on a weighted mix of both. Sweep a few temperatures and plot the test errors. As an extra, remove one digit from the transfer set and check how well the small net still recognises it."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
