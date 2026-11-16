@@ -121,13 +121,13 @@ export const PaperCard = forwardRef<PaperCardHandle, Props>(function PaperCard(
     }, 280);
   };
 
-  const panelCls = "flex h-full w-full shrink-0 snap-start flex-col px-6 pb-28 pr-20 pt-24";
+  const panelCls = "flex h-full w-full shrink-0 snap-start flex-col px-6 pb-28 pr-20 pt-[calc(6rem+env(safe-area-inset-top))]";
   const kicker = "ink flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em]";
 
   return (
     <div className="topic-glow relative h-full w-full select-none overflow-hidden" style={{ "--topic": t.color } as React.CSSProperties}>
       {/* progress segments */}
-      <div className="absolute inset-x-0 top-14 z-20 flex justify-center gap-1 px-16">
+      <div className="absolute inset-x-0 top-[calc(4rem+env(safe-area-inset-top))] z-20 flex justify-center gap-1 px-16">
         {Array.from({ length: PANELS }).map((_, i) => (
           <div key={i} className={`h-1 flex-1 rounded-full transition ${i <= panel ? "bg-fg/90" : "bg-fg/20"}`} />
         ))}
