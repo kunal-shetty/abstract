@@ -13,30 +13,588 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1703.10593",
   "pageUrl": "https://arxiv.org/abs/1703.10593",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Image-to-image translation is a class of vision and graphics problems where the goal is to learn the mapping between an input image and an output image using a training set of aligned image pairs. However, for many tasks, paired training data will not be available. We present an approach for learning to translate an image from a source domain $X$ to a target domain $Y$ in the absence of paired examples. Our goal is to learn a mapping $G: X \\rightarrow Y$ such that the distribution of images from $G(X)$ is indistinguishable from the distribution $Y$ using an adversarial loss. Because this mapping is highly under-constrained, we couple it with an inverse mapping $F: Y \\rightarrow X$ and introduce a cycle consistency loss to push $F(G(X)) \\approx X$ (and vice versa). Qualitative results are presented on several tasks where paired training data does not exist, including collection style transfer, object transfiguration, season transfer, photo enhancement, etc. Quantitative comparisons against several prior methods demonstrate the superiority of our approach.",
   "content": {
-    "kind": "abstract",
-    "hook": "Turn horses into zebras without paired examples",
-    "whyItMatters": "CycleGAN learns translations between image styles from unpaired photos.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Turning horses into zebras without a single paired photo",
+    "whyItMatters": "Matched training pairs are costly or impossible to collect, so learning from two unmatched image collections opens many more tasks.",
+    "heroStat": {
+      "value": "26.8%",
+      "label": "of map to aerial photo trials where CycleGAN fooled human judges; every baseline stayed at 2.6% or below"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Translating images usually needs paired examples, which are difficult and expensive to get. For tasks like zebra to horse, the desired output is not even well-defined. We often have only two unmatched image collections, X and Y.",
+        "visual": {
+          "kind": "stat",
+          "value": "No pairs",
+          "label": "Only two unmatched image sets, X and Y"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Learn G from X to Y and F from Y to X together. Adversarial losses make outputs look like the target domain. A cycle consistency loss makes F of G of x close to x.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Learn G: X to Y and F: Y to X together",
+            "Adversarial loss: outputs look like the target domain",
+            "Cycle loss: translate there and back, get x again"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "G turns x into a fake y, and a discriminator checks it against real y. F translates the fake back to X. The L1 distance between the result and x is the cycle loss. The same runs from Y.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Image x from X] --> B[G makes fake y]\nB --> C[D Y checks real or fake]\nB --> D[F maps back to X]\nD --> E[L1 cycle loss against x]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "In a human real-versus-fake test on maps to aerial photos, CycleGAN was judged real in 26.8% of trials. Baselines almost never fooled participants. CycleGAN also beat baselines on Cityscapes scores but stayed below paired pix2pix.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% of trials judged real, map to photo (higher is better)",
+          "data": [
+            {
+              "label": "CoGAN",
+              "value": 0.6,
+              "highlight": false
+            },
+            {
+              "label": "BiGAN/ALI",
+              "value": 2.1,
+              "highlight": false
+            },
+            {
+              "label": "SimGAN",
+              "value": 0.7,
+              "highlight": false
+            },
+            {
+              "label": "Feature loss + GAN",
+              "value": 1.2,
+              "highlight": false
+            },
+            {
+              "label": "CycleGAN",
+              "value": 26.8,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims its formulation is a general-purpose solution for many vision and graphics tasks, using plentiful unpaired data. It names geometric changes and weak or semi-supervised data as future work.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Claim: general-purpose for many vision and graphics tasks",
+            "Planned: handle geometric and extreme changes",
+            "Planned: add weak or semi-supervised data"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Image-to-image translation means converting an image from one representation of a scene to another, for example grayscale to color, image to semantic labels, or edge map to photograph. Many systems learn this from paired examples, where each input x_i has a matching output y_i. But paired data can be difficult and expensive to get. Only a couple of datasets exist for semantic segmentation, and they are relatively small. For artistic stylization the output needs an artist, and for zebra and horse the desired output is not even well-defined.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "This problem can be more broadly described as imageto-image translation [ 22 ], converting an image from one representation of a given scene, x , to another, y , e.g., grayscale to color, image to semantic labels, edge-map to photograph. Years of research in computer vision,…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "i =1 are available (Figure 2 , left), e.g., [ 11 , 19 , 22 , 23 , 28 , 33 , 45 , 56 , 58 , 62 ]. However, obtaining paired training data can be difficult and expensive. For example, only a couple of datasets exist for tasks like semantic segmentation (e.g., [ 4 ]), and they…"
+              }
+            ]
+          },
+          {
+            "text": "This paper uses unpaired data instead: one set of images in domain X and a different set in domain Y, with no information on which x matches which y. People do something similar. We know the set of Monet paintings and the set of landscape photos, and can imagine how a scene would look in the other style. The authors assume the domains share some underlying relationship and use supervision at the level of sets. A mapping G : X to Y is trained so an adversary, called a discriminator, cannot tell G(x) from real images in Y. However, infinitely many mappings give the same output distribution, and in practice the adversarial objective alone often suffers mode collapse, where all inputs map to the same output.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "We can imagine all this despite never having seen a side by side example of a Monet painting next to a photo of the scene he painted. Instead, we have knowledge of the set of Monet paintings and of the set of landscape photographs. We can reason about the stylistic…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "i =1 , where the correspondence between x i and y i exists [ 22 ]. We instead consider unpaired training data (right), consisting of a source set { x i } N"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "j =1 ( y j ∈ Y ), with no information provided as to which x i matches which y j ."
+              },
+              {
+                "paraId": "p2-7",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "We therefore seek an algorithm that can learn to translate between domains without paired input-output examples (Figure 2 , right). We assume there is some underlying relationship between the domains – for example, that they are two different renderings of the same underlying…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "a mapping G : X → Y such that the output ˆ y = G ( x ) , x ∈ X , is indistinguishable from images y ∈ Y by an adversary trained to classify ˆ y apart from y . In theory, this objective can induce an output distribution over ˆ y that matches the empirical distribution p data (…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The model has two mappings, G : X to Y and F : Y to X, and two discriminators. D_Y tries to separate real images y from translated images G(x). D_X tries to separate real images x from F(y). The objective combines adversarial losses with cycle consistency losses that stop G and F from contradicting each other.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3. Formulation",
+                "page": 4,
+                "quote": "j =1 where y j ∈ Y 1 . We denote the data distribution as x ∼ p data ( x ) and y ∼ p data ( y ) . As illustrated in Figure 3 (a), our model includes two mappings G : X → Y and F : Y → X . In addition, we introduce two adversarial discriminators D X and D Y , where D X aims to…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "X Y | G | F | D Y D X | G | F ˆ Y | X Y | ( | X Y | ( | G | F | ˆ X | ( a ) ( b ) ( c ) | cycle-consistency | loss | cycle-consistency | loss | D Y D X | ˆ y ˆ x x y | Figure 3: (a) Our model contains two mapping functions G : X → Y and F : Y → X , and associated adversarial…"
+              }
+            ]
+          },
+          {
+            "text": "Cycle consistency is like translating a sentence from English to French and back, and expecting the original sentence. Forward cycle: x to G(x) to F(G(x)) should be close to x. Backward cycle: y to F(y) to G(F(y)) should be close to y. This is needed because a large network could map inputs to any random permutation of target images and still match the target distribution, so adversarial losses alone cannot guarantee a meaningful pairing.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "These issues call for adding more structure to our objective. Therefore, we exploit the property that translation should be “cycle consistent”, in the sense that if we translate, e.g., a sentence from English to French, and then translate it back from French to English, we…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.2. Cycle Consistency Loss",
+                "page": 4,
+                "quote": "Adversarial training can, in theory, learn mappings G and F that produce outputs identically distributed as target domains Y and X respectively (strictly speaking, this requires G and F to be stochastic functions) [ 15 ]. However, with large enough capacity, a network can map…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "3.2. Cycle Consistency Loss",
+                "page": 4,
+                "quote": "functions should be cycle-consistent: as shown in Figure 3 (b), for each image x from domain X , the image translation cycle should be able to bring x back to the original image, i.e., x → G ( x ) → F ( G ( x )) ≈ x . We call this forward cycle consistency . Similarly, as…"
+              }
+            ]
+          },
+          {
+            "text": "The generators follow Johnson et al.: three convolutions, several residual blocks, two fractionally-strided convolutions with stride 1/2, and one convolution that maps features to RGB. The paper uses 6 blocks for 128 x 128 images and 9 blocks for 256 x 256 and larger, with instance normalization. Discriminators are 70 x 70 PatchGANs, which classify whether overlapping 70 x 70 image patches are real or fake, with fewer parameters than a full-image discriminator.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "Network Architecture We adopt the architecture for our generative networks from Johnson et al. [ 23 ] who have shown impressive results for neural style transfer and superresolution. This network contains three convolutions, several residual blocks [ 18 ], two…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "2 , and one convolution that maps features to RGB. We use 6 blocks for 128 × 128 images and 9 blocks for 256 × 256 and higher-resolution training images. Similar to Johnson et al. [ 23 ], we use instance normalization [ 53 ]. For the discriminator networks we use 70 × 70…"
+              }
+            ]
+          },
+          {
+            "text": "For training, the log-likelihood adversarial loss is replaced by a least-squares loss, which is more stable. Discriminators are updated using a buffer of the 50 previously created images to reduce oscillation. The paper sets lambda = 10, uses Adam with batch size 1, learning rate 0.0002 for 100 epochs and then linear decay to zero over 100 more epochs, training from scratch.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "Training details We apply two techniques from recent works to stabilize our model training procedure. First, for L GAN (Equation 1 ), we replace the negative log likelihood objective by a least-squares loss [ 35 ]. This loss is more stable during training and generates higher…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "Second, to reduce model oscillation [ 15 ], we follow Shrivastava et al.’s strategy [ 46 ] and update the discrimi-"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "nators using a history of generated images rather than the ones produced by the latest generators. We keep an image buffer that stores the 50 previously created images."
+              },
+              {
+                "paraId": "p5-8",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "For all the experiments, we set λ = 10 in Equation 3 . We use the Adam solver [ 26 ] with a batch size of 1 . All networks were trained from scratch with a learning rate of 0.0002 . We keep the same learning rate for the first 100 epochs and linearly decay the rate to zero…"
+              }
+            ]
+          },
+          {
+            "text": "For painting to photo, an extra identity loss is added, because without it G and F may change the tint of images, for example mapping daytime paintings to sunset photographs.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "5.2. Applications",
+                "page": 8,
+                "quote": "Photo generation from paintings (Figure 12 ) For painting → photo, we find that it is helpful to introduce an additional loss to encourage the mapping to preserve color composition between the input and output. In particular, we adopt the technique of Taigman et al. [ 49 ]…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "5.2. Applications",
+                "page": 9,
+                "quote": "Without L identity , the generator G and F are free to change the tint of input images when there is no need to. For example, when learning the mapping between Monet’s paintings and Flickr photographs, the generator often maps paintings of daytime to photographs taken during…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Adversarial loss (Equation 1): L_GAN(G, D_Y, X, Y) = E_y[log D_Y(y)] + E_x[log(1 - D_Y(G(x)))]. In words: the discriminator D_Y wants to give high scores to real y and low scores to fakes G(x), while G wants to fool it. So G minimizes and D_Y maximizes. A matching loss is used for F and D_X.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3.1. Adversarial Loss",
+                "page": 4,
+                "quote": "L GAN ( G, D Y , X, Y ) = E y ∼ p data ( y ) [log D Y ( y )]"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.1. Adversarial Loss",
+                "page": 4,
+                "quote": "where G tries to generate images G ( x ) that look similar to images from domain Y , while D Y aims to distinguish between translated samples G ( x ) and real samples y . G aims to minimize this objective against an adversary D that tries to maximize it, i.e., min G max D Y L…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "i =1 where x i ∈ X and { y j } M | + E x ∼ p data ( x ) [log(1 − D Y ( G ( x ))] , | (1) | 1 We often omit the subscript i and j for simplicity. | Input x Output G(x) Reconstruction F(Gx) | Figure 4: The input images x , output images G ( x ) and the reconstructed images F (…"
+              }
+            ]
+          },
+          {
+            "text": "Cycle consistency loss (Equation 2): L_cyc = E_x[||F(G(x)) - x||_1] + E_y[||G(F(y)) - y||_1]. In words: translate and translate back, then measure the L1 distance, the sum of absolute differences, between the result and the original, in both directions. A small value means the round trip returns the original image.",
+            "sources": [
+              {
+                "paraId": "p4-9",
+                "section": "3.2. Cycle Consistency Loss",
+                "page": 4,
+                "quote": "L cyc ( G, F ) = E x ∼ p data ( x ) [ ∥ F ( G ( x )) − x ∥ 1 ]"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "3.2. Cycle Consistency Loss",
+                "page": 4,
+                "quote": "+ E y ∼ p data ( y ) [ ∥ G ( F ( y )) − y ∥ 1 ] . (2)"
+              }
+            ]
+          },
+          {
+            "text": "Full objective (Equations 3 and 4): L = L_GAN(G, D_Y, X, Y) + L_GAN(F, D_X, Y, X) + lambda L_cyc(G, F). The weight lambda sets how important the cycle term is relative to the two adversarial terms. The solution G*, F* is found by minimizing over G and F while maximizing over the discriminators.",
+            "sources": [
+              {
+                "paraId": "p4-13",
+                "section": "3.3. Full Objective",
+                "page": 4,
+                "quote": "L ( G, F, D X , D Y ) = L GAN ( G, D Y , X, Y )"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "i =1 where x i ∈ X and { y j } M | + E x ∼ p data ( x ) [log(1 − D Y ( G ( x ))] , | (1) | 1 We often omit the subscript i and j for simplicity. | Input x Output G(x) Reconstruction F(Gx) | Figure 4: The input images x , output images G ( x ) and the reconstructed images F (…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "where λ controls the relative importance of the two objectives. We aim to solve: | G ∗ , F ∗ = arg min | G,F max | D x ,D Y L ( G, F, D X , D Y ) . (4) | 5.1.1 Evaluation Metrics"
+              }
+            ]
+          },
+          {
+            "text": "Two variants appear later. In the least-squares version, G minimizes E_x[(D(G(x)) - 1)^2], and D minimizes E_y[(D(y) - 1)^2] + E_x[D(G(x))^2]: real images are pushed toward score 1 and fakes toward 0. The identity loss, E_y[||G(y) - y||_1] + E_x[||F(x) - x||_1], asks a generator to leave images from its own target domain nearly unchanged, which helps preserve color.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "4. Implementation",
+                "page": 5,
+                "quote": "Training details We apply two techniques from recent works to stabilize our model training procedure. First, for L GAN (Equation 1 ), we replace the negative log likelihood objective by a least-squares loss [ 35 ]. This loss is more stable during training and generates higher…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5.2. Applications",
+                "page": 8,
+                "quote": "Photo generation from paintings (Figure 12 ) For painting → photo, we find that it is helpful to introduce an additional loss to encourage the mapping to preserve color composition between the input and output. In particular, we adopt the technique of Taigman et al. [ 49 ]…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The paper calls its method CycleGAN. It follows the pix2pix evaluation on Cityscapes (semantic labels and photo) and Google Maps (map and aerial photo). Baselines are CoGAN, SimGAN, BiGAN/ALI, and Feature loss + GAN, which computes the L1 loss on VGG-16 features. pix2pix, trained on paired data, serves as an upper bound.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "5. Results",
+                "page": 5,
+                "quote": "We first compare our approach against recent methods for unpaired image-to-image translation on paired datasets where ground truth input-output pairs are available for evaluation. We then study the importance of both the adversarial loss and the cycle consistency loss and…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "5.1. Evaluation",
+                "page": 5,
+                "quote": "Using the same evaluation datasets and metrics as “pix2pix” [ 22 ], we compare our method against several baselines both qualitatively and quantitatively. The tasks include semantic labels ↔ photo on the Cityscapes dataset [ 4 ], and map ↔ aerial photo on data scraped from…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "Feature loss + GAN We also test a variant of Sim- GAN [ 46 ] where the L1 loss is computed over deep image features using a pretrained network (VGG-16 relu4 2 [ 47 ]), rather than over RGB pixel values. Computing distances in deep feature space, like this, is also sometimes…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "BiGAN/ALI [ 9 , 7 ] Unconditional GANs [ 16 ] learn a generator G : Z → X , that maps a random noise z to an image x . The BiGAN [ 9 ] and ALI [ 7 ] propose to also learn the inverse mapping function F : X → Z . Though they were originally designed for mapping a latent vector…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "pix2pix [ 22 ] We also compare against pix2pix [ 22 ], which is trained on paired data, to see how close we can get to this “upper bound” without using any paired data."
+              }
+            ]
+          },
+          {
+            "text": "In the Amazon Mechanical Turk real-versus-fake test, 25 participants per algorithm saw 10 practice trials and then 40 scored trials. CycleGAN was judged real in 26.8% +- 2.8% of map to photo trials and 23.2% +- 3.4% of photo to map trials. Baselines scored between 0.3% and 2.6%.",
+            "sources": [
+              {
+                "paraId": "p5-11",
+                "section": "5.1. Evaluation",
+                "page": 5,
+                "quote": "AMT perceptual studies On the map ↔ aerial photo task, we run “real vs fake” perceptual studies on Amazon Mechanical Turk (AMT) to assess the realism of our outputs. We follow the same perceptual study protocol from Isola et al. [ 22 ], except we only gather data from 25…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "Map → Photo Photo → Map Loss % Turkers labeled real % Turkers labeled real CoGAN [ 32 ] 0.6% ± 0.5% 0.9% ± 0.5% BiGAN/ALI [ 9 , 7 ] 2.1% ± 1.0% 1.9% ± 0.9% SimGAN [ 46 ] 0.7% ± 0.5% 2.6% ± 1.1% Feature loss + GAN 1.2% ± 0.6% 0.3% ± 0.2% CycleGAN (ours) 26.8% ± 2.8% 23.2% ±…"
+              },
+              {
+                "paraId": "p7-12",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "Table 1 reports performance regarding the AMT perceptual realism task. Here, we see that our method can fool participants on around a quarter of trials, in both the maps → aerial photos direction and the aerial photos → maps direction at 256 × 256 resolution 3 . All the…"
+              }
+            ]
+          },
+          {
+            "text": "On Cityscapes labels to photo, the FCN score uses a segmentation network to check whether generated photos are interpretable. CycleGAN got per-pixel accuracy 0.52, per-class accuracy 0.17 and class IOU 0.11, against CoGAN's 0.40, 0.10 and 0.06. pix2pix got 0.71, 0.25 and 0.18. For photo to labels, CycleGAN scored 0.58, 0.22 and 0.16, and pix2pix 0.85, 0.40 and 0.32.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "5.1. Evaluation",
+                "page": 6,
+                "quote": "FCN score Although perceptual studies may be the gold standard for assessing graphical realism, we also seek an automatic quantitative measure that does not require human experiments. For this, we adopt the “FCN score” from [ 22 ], and use it to evaluate the Cityscapes labels…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "Loss Per-pixel acc. Per-class acc. Class IOU CoGAN [ 32 ] 0.40 0.10 0.06 BiGAN/ALI [ 9 , 7 ] 0.19 0.06 0.02 SimGAN [ 46 ] 0.20 0.10 0.04 Feature loss + GAN 0.06 0.04 0.01 CycleGAN (ours) 0.52 0.17 0.11 pix2pix [ 22 ] 0.71 0.25 0.18 Table 2: FCN-scores for different methods,…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "Loss Per-pixel acc. Per-class acc. Class IOU CoGAN [ 32 ] 0.45 0.11 0.08 BiGAN/ALI [ 9 , 7 ] 0.41 0.13 0.07 SimGAN [ 46 ] 0.47 0.11 0.07 Feature loss + GAN 0.50 0.10 0.06 CycleGAN (ours) 0.58 0.22 0.16 pix2pix [ 22 ] 0.85 0.40 0.32 Table 3: Classification performance of photo…"
+              }
+            ]
+          },
+          {
+            "text": "In ablations, removing either the GAN loss or the cycle loss substantially hurts results. Cycle alone gave 0.22, 0.07 and 0.02 on labels to photo. Using the cycle loss in only one direction often caused training instability and mode collapse.",
+            "sources": [
+              {
+                "paraId": "p7-10",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "Loss Per-pixel acc. Per-class acc. Class IOU Cycle alone 0.22 0.07 0.02 GAN alone 0.51 0.11 0.08 GAN + forward cycle 0.55 0.18 0.12 GAN + backward cycle 0.39 0.14 0.06 CycleGAN (ours) 0.52 0.17 0.11 Table 4: Ablation study: FCN-scores for different variants of our method,…"
+              },
+              {
+                "paraId": "p7-14",
+                "section": "5.1. Evaluation",
+                "page": 7,
+                "quote": "In Table 4 and Table 5 , we compare against ablations of our full loss. Removing the GAN loss substantially degrades results, as does removing the cycle-consistency loss. We therefore conclude that both terms are critical to our results. We also evaluate our method with the…"
+              }
+            ]
+          },
+          {
+            "text": "Applications include collection style transfer (526, 1073, 400 and 563 images for Cezanne, Monet, Van Gogh and Ukiyo-e), horse and zebra (939 and 1177 images), summer and winter Yosemite (1273 summer and 854 winter photos), and flower photo enhancement from smartphone to DSLR style.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5.2. Applications",
+                "page": 8,
+                "quote": "Collection style transfer (Figure 10 and Figure 11 ) We train the model on landscape photographs downloaded from Flickr and WikiArt. Unlike recent work on “neural style transfer” [ 13 ], our method learns to mimic the style of an entire collection of artworks, rather than…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5.2. Applications",
+                "page": 8,
+                "quote": "Season transfer (Figure 13 ) The model is trained on 854 winter photos and 1273 summer photos of Yosemite downloaded from Flickr."
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5.2. Applications",
+                "page": 9,
+                "quote": "Photo enhancement (Figure 14 ) We show that our method can be used to generate photos with shallower depth of field. We train the model on flower photos downloaded from Flickr. The source domain consists of flower photos taken by smartphones, which usually have deep DoF due…"
+              },
+              {
+                "paraId": "t13",
+                "section": "Tables, captions and short text (page 13)",
+                "page": 13,
+                "quote": "Input Input Input Output Output Output | horse → zebra | zebra → horse | summer Yosemite → winter Yosemite | apple → orange | orange → apple | winter Yosemite → summer Yosemite | Figure 13: Our method applied to several translation problems. These images are selected as…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The results are far from uniformly positive. Tasks with color and texture changes often work, but geometric changes mostly do not: in dog to cat, the translation makes only minimal changes. The authors suggest the generator architecture, tailored to appearance changes, may be the cause. In horse to zebra, the model was confused by a person riding a horse because training images had no riders. A gap to paired methods remains; the method sometimes swaps the labels for tree and building in photos to labels. Training-set translations often look better than test ones, and the photo-enhancement examples shown were the most successful, with average performance considerably worse.",
+            "sources": [
+              {
+                "paraId": "p9-7",
+                "section": "6. Limitations and Discussion",
+                "page": 9,
+                "quote": "Although our method can achieve compelling results in many cases, the results are far from uniformly positive. Figure 17 shows several typical failure cases. On translation tasks that involve color and texture changes, as many of those reported above, the method often…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "6. Limitations and Discussion",
+                "page": 9,
+                "quote": "Some failure cases are caused by the distribution characteristics of the training datasets. For example, our method has got confused in the horse → zebra example (Figure 17 , right), because our model was trained on the wild horse and zebra synsets of ImageNet, which does not…"
+              },
+              {
+                "paraId": "p9-9",
+                "section": "6. Limitations and Discussion",
+                "page": 9,
+                "quote": "We also observe a lingering gap between the results achievable with paired training data and those achieved by our unpaired method. In some cases, this gap may be very hard – or even impossible – to close: for example, our method sometimes permutes the labels for tree and…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "5.2. Applications",
+                "page": 8,
+                "quote": "the appendix (Section 7 ) for more details about the datasets. We observe that translations on training data are often more appealing than those on test data, and full results of all applications on both training and test data can be viewed on our project website ."
+              },
+              {
+                "paraId": "t14",
+                "section": "Tables, captions and short text (page 14)",
+                "page": 14,
+                "quote": "Input Output Input Output Input Output Input Output | Figure 14: Photo enhancement: mapping from a set of smartphone snaps to professional DSLR photographs, the system often learns to produce shallow focus. Here we show some of the most successful results in our test set –…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors name two directions: handling more varied and extreme transformations, especially geometric changes, and integrating weak or semi-supervised data, which they say may give more powerful translators at a fraction of the annotation cost of fully supervised systems. They also note concurrent work: Liu et al. combined variational autoencoders with GANs, and Yi et al. used a similar objective inspired by dual learning. The paper does not report later work beyond this.",
+            "sources": [
+              {
+                "paraId": "p9-7",
+                "section": "6. Limitations and Discussion",
+                "page": 9,
+                "quote": "Although our method can achieve compelling results in many cases, the results are far from uniformly positive. Figure 17 shows several typical failure cases. On translation tasks that involve color and texture changes, as many of those reported above, the method often…"
+              },
+              {
+                "paraId": "p9-9",
+                "section": "6. Limitations and Discussion",
+                "page": 9,
+                "quote": "We also observe a lingering gap between the results achievable with paired training data and those achieved by our unpaired method. In some cases, this gap may be very hard – or even impossible – to close: for example, our method sometimes permutes the labels for tree and…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2. Related work",
+                "page": 3,
+                "quote": "Unpaired Image-to-Image Translation Several other methods also tackle the unpaired setting, where the goal is to relate two data domains: X and Y . Rosales et al. [ 42 ] propose a Bayesian framework that includes a prior based on a patch-based Markov random field computed…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2. Related work",
+                "page": 3,
+                "quote": "Cycle Consistency The idea of using transitivity as a way to regularize structured data has a long history. In visual tracking, enforcing simple forward-backward consistency has been a standard trick for decades [ 24 , 48 ]. In the language domain, verifying and improving…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nX[Domain X images] --> G[Generator G X to Y]\nG --> GX[Fake Y image G of x]\nGX --> DY[Discriminator D Y]\nY[Domain Y images] --> DY\nGX --> F[Generator F Y to X]\nF --> FGX[Reconstruction F of G of x]\nFGX --> CYC[Cycle loss L1 with x]\nY --> F2[Generator F Y to X]\nF2 --> FY[Fake X image F of y]\nFY --> DX[Discriminator D X]\nX --> DX\nFY --> G2[Generator G X to Y]\nG2 --> GFY[Reconstruction G of F of y]\nGFY --> CYC2[Cycle loss L1 with y]",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Generative Adversarial Networks",
+        "explainer": "A GAN has a generator that makes fake images and a discriminator that tries to tell fake from real. They train against each other until the fakes look real."
+      },
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "CNNs slide small filters over an image to detect patterns such as edges and textures. Image generators and discriminators are usually built from stacked convolution layers."
+      },
+      {
+        "name": "L1 loss",
+        "explainer": "L1 loss adds up the absolute differences between two images pixel by pixel. A small value means the images are close, so it can measure how well a reconstruction matches the original."
+      }
+    ],
     "tags": [
-      "computer vision"
+      "gan",
+      "image-translation",
+      "computer-vision",
+      "unsupervised-learning",
+      "style-transfer"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Train a small CycleGAN in PyTorch on two unpaired folders of images, such as your own photos and sketches, at 128 x 128 with 6 residual blocks. Compare results with and without the cycle loss to see mode collapse yourself."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
