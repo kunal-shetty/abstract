@@ -35,30 +35,679 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2308.12950",
   "pageUrl": "https://arxiv.org/abs/2308.12950",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We release Code Llama, a family of large language models for code based on Llama 2 providing state-of-the-art performance among open models, infilling capabilities, support for large input contexts, and zero-shot instruction following ability for programming tasks. We provide multiple flavors to cover a wide range of applications: foundation models (Code Llama), Python specializations (Code Llama - Python), and instruction-following models (Code Llama - Instruct) with 7B, 13B, 34B and 70B parameters each. All models are trained on sequences of 16k tokens and show improvements on inputs with up to 100k tokens. 7B, 13B and 70B Code Llama and Code Llama - Instruct variants support infilling based on surrounding content. Code Llama reaches state-of-the-art performance among open models on several code benchmarks, with scores of up to 67% and 65% on HumanEval and MBPP, respectively. Notably, Code Llama - Python 7B outperforms Llama 2 70B on HumanEval and MBPP, and all our models outperform every other publicly available model on MultiPL-E. We release Code Llama under a permissive license that allows for both research and commercial use.",
   "content": {
-    "kind": "abstract",
-    "hook": "An open coding assistant you can run locally",
-    "whyItMatters": "Code Llama brought capable code generation to open models.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "A 7B code model that beats a 70B general model at Python",
+    "whyItMatters": "It shows how to turn a general language model into a coding model with infilling and long-context support.",
+    "heroStat": {
+      "value": "100,000 tokens",
+      "label": "longest input the models handle stably, versus 4,096 tokens for Llama 2"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Llama 2 is a general-purpose model. It cannot fill a gap in the middle of code using both sides, it reads only 4,096 tokens, and its instruction data has few coding examples.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Cannot fill a gap using code on both sides",
+            "Only 4,096 tokens of input context",
+            "Few code tasks in the instruction data"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Do not train a code model from scratch. Start from Llama 2 weights and specialise step by step: code-heavy training, infilling, long-context fine-tuning, then optional Python or instruction tuning.",
+        "visual": {
+          "kind": "stat",
+          "value": "500B tokens",
+          "label": "extra code-heavy training on top of Llama 2 weights for the 7B, 13B and 34B models"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each stage adds one skill. Code training uses 85% code. Long-context fine-tuning uses 16,384-token sequences and a changed position-embedding setting. Instruct models train on about 5B more tokens.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Llama 2 weights] --> B[Code training on 500B tokens]\n  B --> C[Long context fine-tuning]\n  C --> D[Code Llama]\n  B --> E[Python data 100B tokens plus long context tuning]\n  E --> F[Code Llama Python]\n  D --> G[Instruction fine-tuning on about 5B tokens]\n  G --> H[Code Llama Instruct]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On HumanEval pass@1, Code Llama - Python 7B scores 38.4%, ahead of Llama 2 70B at 30.5%. On multilingual tests, Code Llama 7B also outperforms Llama 2 70B.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% HumanEval pass@1 (higher is better)",
+          "data": [
+            {
+              "label": "Llama 2 7B",
+              "value": 12.2,
+              "highlight": false
+            },
+            {
+              "label": "Llama 2 70B",
+              "value": 30.5,
+              "highlight": false
+            },
+            {
+              "label": "Code Llama 7B",
+              "value": 33.5,
+              "highlight": false
+            },
+            {
+              "label": "Code Llama - Python 7B",
+              "value": 38.4,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper releases all models under a permissive licence for research and commercial use, with inference code. The authors plan to study false refusals and say models still need to understand nuance in instructions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Three variants: base, Python, Instruct",
+            "Four sizes: 7B, 13B, 34B and 70B",
+            "Licence allows research and commercial use",
+            "Planned: investigate false refusals"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models (LLMs) are trained on huge amounts of text to predict the next token, where a token is a small chunk of text. The paper notes that such models improve a lot in a specialised area when trained on large datasets from that area. Code is a prominent example: useful tasks include writing programs from plain-English descriptions, code completion, debugging and generating documentation. Most earlier code models, such as AlphaCode, InCoder and StarCoder, were trained on code only, while Codex was fine-tuned from a general language model. Code Llama takes the second route and starts from Llama 2, a foundation model already pretrained on general text and code.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Large language models (LLMs) power a rapidly increasing number of applications, having reached a proficiency in natural language that allows them to be commanded and prompted to perform a variety of tasks (OpenAI, 2023; Touvron et al., 2023b). By utilizing large, in-domain…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "• Code-training from foundation models. While most LLMs for code generation such as AlphaCode (Li et al., 2022), InCoder (Fried et al., 2023) or StarCoder (Li et al., 2023) are trained on code only,"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Codex (Chen et al., 2021) was fine-tuned from a general language model. We also start from a foundation model ( Llama 2 , Touvron et al., 2023b) pretrained on general-purpose text and code data. Our comparison (Section 3.4.1) shows that initializing our model with Llama 2…"
+              }
+            ]
+          },
+          {
+            "text": "The authors point out three things a general model lacks for real coding work. First, ordinary left-to-right (autoregressive) training lets a model continue a prompt, but not fill a missing piece while looking at the code both before and after it. This is called infilling, and it is what an editor needs when you type in the middle of a file. Second, reasoning over a whole repository needs far more input than the 4,096 tokens Llama 2 supports. Third, end users benefit from models tuned to follow instructions, which the paper says also helps prevent unsafe, toxic or biased outputs.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "• Infilling. Autoregressive training and fine-tuning of LLMs is suitable for prompt completion, but does not provide the capability to fill a missing portion of text while taking the full surrounding context into account. Our code-training for 7B, 13B and 70B Code Llama…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "such as real-time completion in source code editors or docstring generation. • Long input contexts. Unlocking repository-level reasoning for completion or synthesis – as opposed to function-level or file-level – requires prompting the model with much longer context than the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Code Llama is a family, not one model. There are three variants: Code Llama (a foundation model for code generation), Code Llama - Python (specialised for Python) and Code Llama - Instruct (tuned to follow human instructions). Each comes in four sizes: 7B, 13B, 34B and 70B parameters. All start from Llama 2 weights and then pass through a cascade of training stages.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Different combinations of these approaches lead to a family of code-specialized Llama 2 models with three main variants that we release in four sizes (7B, 13B, 34B and 70B parameters):"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "• Code Llama : a foundational model for code generation tasks, • Code Llama - Python : specialized for Python, • Code Llama - Instruct : fine-tuned with human instructions and self-instruct code synthesis data."
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2.1 The Code Llama models family",
+                "page": 3,
+                "quote": "Code Llama. The Code Llama models constitute foundation models for code generation. They come in four model sizes: 7B, 13B, 34B and 70B parameters. The 7B, 13B and 70B models are trained using an infilling objective (Section 2.3), and are appropriate to be used in an IDE to…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Large language models (LLMs) power a rapidly increasing number of applications, having reached a proficiency in natural language that allows them to be commanded and prompted to perform a variety of tasks (OpenAI, 2023; Touvron et al., 2023b). By utilizing large, in-domain…"
+              }
+            ]
+          },
+          {
+            "text": "Stage one is code training. The 7B, 13B and 34B models see 500B tokens, and the 70B model sees 1T tokens. The data mix is 85% code from a near-deduplicated set of publicly available code, 8% natural language related to code (discussions and questions or answers containing code snippets) and 7% plain natural language, kept so the model retains its language understanding. Code Llama - Python then trains on a further 100B tokens from a mix that is 75% Python.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2.1 The Code Llama models family",
+                "page": 3,
+                "quote": "Code Llama. The Code Llama models constitute foundation models for code generation. They come in four model sizes: 7B, 13B, 34B and 70B parameters. The 7B, 13B and 70B models are trained using an infilling objective (Section 2.3), and are appropriate to be used in an IDE to…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2.2 Dataset",
+                "page": 3,
+                "quote": "the initial phase, starting from the 7B, 13B, 34B, and 70B versions of Llama 2 . As shown in Table 1, Code Llama is trained predominantly on a near-deduplicated dataset of publicly available code. We also source 8% of our samples data from natural language datasets related to…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Code Llama (500B tokens) Code 85% 2.03 859 GB Natural language related to code 8% 1.39 78 GB Natural language 7% 0.01 3.5 TB"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Code Llama - Python (additional 100B tokens) Python 75% 3.69 79 GB Code 10% 0.05 859 GB Natural language related to code 10% 0.35 78 GB Natural language 5% 0.00 3.5 TB"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Table 1: Training dataset of Code Llama and Code Llama - Python. We train Code Llama on 500B additional tokens and Code Llama - Python further on 100B tokens."
+              }
+            ]
+          },
+          {
+            "text": "Infilling is taught with causal masking: part of a training sequence is moved to the end, and the reordered sequence is predicted left to right as usual. A document is split at the character level into a prefix, a middle and a suffix, with split points chosen uniformly at random. This is applied with a probability of 0.9. Half the splits are written in prefix-suffix-middle (PSM) order and half in suffix-prefix-middle (SPM) order. Four special tokens are added to the tokenizer to mark the start of the prefix, middle and suffix, and the end of the infilled span. The 7B, 13B and 70B base models get this objective; the 34B model does not.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "2.3 Infilling",
+                "page": 4,
+                "quote": "We train infilling models following the concept of causal masking (Aghajanyan et al., 2022; Fried et al., 2023), where parts of a training sequence are moved to the end, and the reordered sequence is predicted autoregressively. We train the general-purpose 7B, 13B and 70B…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2.1 The Code Llama models family",
+                "page": 3,
+                "quote": "Code Llama. The Code Llama models constitute foundation models for code generation. They come in four model sizes: 7B, 13B, 34B and 70B parameters. The 7B, 13B and 70B models are trained using an infilling objective (Section 2.3), and are appropriate to be used in an IDE to…"
+              }
+            ]
+          },
+          {
+            "text": "Next comes long context fine-tuning (LCFT). The models are shown sequences of 16,384 tokens, up from 4,096, but only in this fine-tuning stage, so the overall training cost does not rise much. The key change is to the rotary position embedding (RoPE), the part of Llama 2 that encodes where each token sits in the sequence.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "2.4 Long context fine-tuning",
+                "page": 4,
+                "quote": "For Code Llama , we propose a dedicated long context fine-tuning (LCFT) stage in which models are presented with sequences of 16,384 tokens, up from the 4,096 tokens used for Llama 2 and our initial code training stages. By limiting the training time spent on processing long…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "2.4 Long context fine-tuning",
+                "page": 4,
+                "quote": "and d denotes the embedding dimension. Rotation frequencies are computed as θ i = θ − 2 i/d , and we increase the base period θ from 10,000 to 1,000,000 for fine-tuning. This increase allows for processing much larger sequences and reduces bias towards short-distance…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, Code Llama - Instruct is trained on about 5B more tokens from three kinds of data. The first is the proprietary instruction dataset collected for Llama 2, which contains helpfulness and safety examples. The second is a self-instruct dataset made by the models themselves: Llama 2 70B writes 62,000 interview-style programming questions, exact duplicates are removed to leave about 52,000, and Code Llama 7B writes unit tests and ten Python solutions for each question. The tests are run and the first passing solution is kept, giving about 14,000 question-tests-solution triplets. The third is rehearsal data, a small share from the code dataset (6%) and the natural language dataset (2%), to stop the model from regressing on earlier skills.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2.1 The Code Llama models family",
+                "page": 3,
+                "quote": "Code Llama - Instruct. For the 7B, 13B and 34B sizes, Code Llama - Instruct models are based on Code Llama and fine-tuned with an additional approx. 5B tokens to better follow human instructions. More details on Code Llama - Instruct can be found in Section 2.5."
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 4,
+                "quote": "Our instruction fine-tuned models Code Llama - Instruct are based on Code Llama and trained to answer questions appropriately. They are trained on three different types of data."
+              },
+              {
+                "paraId": "p5-4",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Proprietary dataset. We use the instruction tuning dataset collected for Llama 2 and described in detail by Touvron et al. (2023b). Specifically, we use the version referred to in their paper as “RLHF V5”, collected through several stages of reinforcement learning from human…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Rejection Sampling examples. Each example consists of a multi-turn dialogue between a user and an assistant . For Rejection Sampling, the output was selected among several generations using a reward model. The final dataset contains both Helpfulness and Safety data. This…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Self-instruct. Our proprietary dataset contains few examples of code-related tasks. Collecting supervised data from human annotators or training from human feedback (Ouyang et al., 2022) is expensive for coding tasks as it requires input from professional developers. Instead…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "(a) Generate unit tests by prompting Code Llama 7B (Figure 11) (b) Generate ten Python solutions by prompting Code Llama 7B (Figure 12)"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Dataset Sampling prop. Epochs Disk size | 1. Generate 62,000 interview-style programming questions by prompting (Figure 10) Llama 2 70B. | 2. De-duplicate the set of questions by removing exact duplicates, resulting in ∼ 52,000 questions. | 3. For each of these questions: |…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "2.5 Instruction fine-tuning",
+                "page": 5,
+                "quote": "Rehearsal. In order to prevent the model from regressing on general coding and language understanding capabilities, Code Llama - Instruct is also trained with a small proportion of data from the code dataset (6%) and our natural language dataset (2%)."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper has one central formula, from RoPE. At position n, the query and key vectors used in attention are multiplied by a block diagonal matrix. Each block is a small two-by-two rotation matrix built from cos(nθ_i) and sin(nθ_i). In plain words: every pair of numbers in the vector is rotated by an angle that grows with the token's position n, and each pair i has its own rotation frequency θ_i.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "query and key vectors x n at position n are subject to a linear transformation R d | Θ ,n x n , where R d | Θ ,n is a block diagonal matrix with entries of the form | | R d | Θ ,n | | i = | cos nθ i − sin nθ i sin nθ i cos nθ i | | ,"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2.4 Long context fine-tuning",
+                "page": 4,
+                "quote": "For Code Llama , we propose a dedicated long context fine-tuning (LCFT) stage in which models are presented with sequences of 16,384 tokens, up from the 4,096 tokens used for Llama 2 and our initial code training stages. By limiting the training time spent on processing long…"
+              }
+            ]
+          },
+          {
+            "text": "The frequencies are set by θ_i = θ^(−2i/d), where d is the embedding dimension and θ is called the base period. The authors raise θ from 10,000 to 1,000,000 for fine-tuning. Because θ is raised to a negative power, a larger base gives smaller rotation frequencies. The paper says this increase allows much larger sequences to be processed and reduces the bias towards short-distance attention.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "2.4 Long context fine-tuning",
+                "page": 4,
+                "quote": "and d denotes the embedding dimension. Rotation frequencies are computed as θ i = θ − 2 i/d , and we increase the base period θ from 10,000 to 1,000,000 for fine-tuning. This increase allows for processing much larger sequences and reduces bias towards short-distance…"
+              }
+            ]
+          },
+          {
+            "text": "Results are reported as pass@k scores, where k is the number of sampled solutions and correctness is judged with test cases. For the paper's models, pass@1 is computed with greedy decoding, while pass@10 and pass@100 use nucleus sampling with p=0.95 and temperature 0.8.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "2.6 Training details",
+                "page": 6,
+                "quote": "Table 2: Code Llama pass@ scores on HumanEval and MBPP. The pass@1 scores of our models are computed with greedy decoding. The pass@10 and pass@100 scores are computed with nucleus sampling with p=0.95 and temperature 0.8 following our findings from Figure 6. Models are…"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "3.3 Long context evaluations",
+                "page": 11,
+                "quote": "and MBPP pass@k metrics that is aggravated at higher sample counts k . The models are compared prior to long context fine-tuning (LCFT)."
+              },
+              {
+                "paraId": "p10-3",
+                "section": "3.2 Infilling evaluations",
+                "page": 10,
+                "quote": "The HumanEval infilling benchmark (Fried et al., 2023) turns the reference solutions of the HumanEval benchmark (Chen et al., 2021) into infilling problems by masking out either individual lines or blocks consisting of multiple consecutive lines. It has been extended in…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The models are tested on the Python benchmarks HumanEval, MBPP and APPS, and on MultiPL-E, a multilingual version of HumanEval covering C++, Java, PHP, C#, TypeScript and Bash. Specialisation helps at each step. On HumanEval pass@1, Llama 2 7B scores 12.2%, Code Llama 7B scores 33.5% and Code Llama - Python 7B scores 38.4%, which is above Llama 2 70B at 30.5%. The paper reports that the extra Python training adds between 4.3 and 8.3 percentage points on HumanEval pass@1 and between 1.2 and 6.4 points on MBPP pass@1.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "An example of using Code Llama - Instruct is given in Figure 1. It show-cases that the model interprets natural language to determine suitable options for a command-line program and provides an explanation of the solution. We provide further qualitative examples in Appendix…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "3 Results",
+                "page": 7,
+                "quote": "further programming languages using MultiPL-E (Cassano et al., 2023), namely on C++, Java, PHP, C#, TypeScript (TS), and Bash. We additionally report results on the GSM8K benchmark (Cobbe et al., 2021), which measures mathematical reasoning capabilities (Appendix D)."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "2.6 Training details",
+                "page": 6,
+                "quote": "7B 12.2% 25.2% 44.4% 20.8% 41.8% 65.5% 13B 20.1% 34.8% 61.2% 27.6% 48.1% 69.5% 34B 22.6% 47.0% 79.5% 33.8% 56.9% 77.6% 70B 30.5% 59.4% 87.0% 45.4% 66.2% 83.1%"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "2.6 Training details",
+                "page": 6,
+                "quote": "7B 33.5% 59.6% 85.9% 41.4% 66.7% 82.5% 13B 36.0% 69.4% 89.8% 47.0% 71.7% 87.1% 34B 48.8% 76.8% 93.0% 55.0% 76.2% 86.6% 70B 53.0% 84.6% 96.2% 62.4% 81.1% 91.9%"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "2.6 Training details",
+                "page": 6,
+                "quote": "7B 38.4% 70.3% 90.6% 47.6% 70.3% 84.8% 13B 43.3% 77.4% 94.1% 49.0% 74.0% 87.6% 34B 53.7% 82.8% 94.7% 56.2% 76.4% 88.2% 70B 57.3% 89.3% 98.4% 65.6% 81.5% 91.9%"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Model Size HumanEval MBPP pass@1 pass@10 pass@100 pass@1 pass@10 pass@100 | Llama 2 | Code Llama | Code Llama - Instruct | Code Llama - Python | We report results on a variety of benchmarks. First, we evaluate our models on popular description-to-code | generation benchmarks…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "3.1.1 Python code generation",
+                "page": 7,
+                "quote": "The value of model specialization. We observe that model specialization is yields a boost in code generation capabilities when comparing Llama 2 to Code Llama and Code Llama to Code Llama - Python . Llama 2 was trained on 2T tokens, and training on only 500B of extra tokens…"
+              }
+            ]
+          },
+          {
+            "text": "Size matters too. On MBPP pass@1, Code Llama gains 5.6 percentage points going from 7B to 13B, 8 more going to 34B and 7 more going to 70B. In the multilingual setting, Code Llama 7B outperforms Llama 2 70B, beats larger models such as CodeGen-Multi and StarCoder, and is on par with Codex (code-cushman-001).",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "3.1.1 Python code generation",
+                "page": 7,
+                "quote": "Scaling of specialized models. We observe that scaling the number of parameters matters for models specialized for coding. With the same training process, our larger models outperform their smaller counterparts on almost every metric from HumanEval, MBPP and APPS (Table 2,…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "3.1.2 Multilingual evaluation",
+                "page": 8,
+                "quote": "evaluation on Python (Section 3.1.1). The Code Llama models clearly outperform Llama 2 models of the same size on code generation in any language, and Code Llama 7B even outperforms Llama 2 70B. Compared"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "3.1.2 Multilingual evaluation",
+                "page": 9,
+                "quote": "to other publicly available models, ours are especially strong in the multilingual setting. Code Llama 7B outperforms larger models such as CodeGen-Multi or StarCoder, and is on par with Codex (code-cushman-001, Chen et al., 2021)."
+              }
+            ]
+          },
+          {
+            "text": "Infilling training costs little for normal generation: the 7B model loses 0.6 percentage points on average across HumanEval and MBPP pass@1, pass@10 and pass@100 scores, and the 13B model loses 1.1. On a single-line infilling benchmark scored by exact match, the models outperform all open infilling models across the three programming languages in the benchmark.",
+            "sources": [
+              {
+                "paraId": "p9-10",
+                "section": "3.2 Infilling evaluations",
+                "page": 9,
+                "quote": "Performance cost of infilling training. Previous studies on infilling (or fill-in-the-middle, FIM ) code models assert that the traditional next token prediction objective can be replaced by a multitask infilling objective with an infilling rate of up to 90 % at no cost for…"
+              },
+              {
+                "paraId": "p10-4",
+                "section": "3.2 Infilling evaluations",
+                "page": 10,
+                "quote": "Allal et al. (2023) translates the HumanEval infilling benchmark to other programming languages using MultiPL-E (Cassano et al., 2023). Single lines are masked and predictions are scored with an exact match metric against the ground truth solution. Our models, including Code…"
+              }
+            ]
+          },
+          {
+            "text": "For long inputs, perplexity (a measure of how surprised the model is by real text; lower is better) keeps falling well beyond 16384 tokens and rises only slightly after 100K tokens. On a single-line completion task based on the Long Code Completion (LCC) benchmark, models with LCFT score significantly higher on all metrics than the same models without it. An ablation also shows the value of starting from Llama 2: a 7B model trained from scratch on the same data ends with a loss that Code Llama 7B had already reached at about half of its training.",
+            "sources": [
+              {
+                "paraId": "p10-6",
+                "section": "3.3 Long context evaluations",
+                "page": 10,
+                "quote": "Perplexity during extrapolation. In Figure 4a, perplexity is computed over 4M tokens from the code dataset, using a subset of our validation data consisting of large source files ( ≥ 50kB). For all model sizes, we observe a steady decrease in perplexity well beyond 16384…"
+              },
+              {
+                "paraId": "p11-8",
+                "section": "3.3 Long context evaluations",
+                "page": 11,
+                "quote": "Single line completion. Finally, we test the benefits of the ability to handle long context sizes in a single line code completion task. Our task is based on the Long Code Completion (LCC) benchmark (Guo et al., 2023). 2 The LCC test set is skewed towards shorter files and we…"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "3.3 Long context evaluations",
+                "page": 12,
+                "quote": "Table 7: Average single line completion performance on LCC-balanced. Comparison of models before and after long-context fine-tuning in terms of exact match (EM) and BLEU. For non-LCFT models, context size limits are respected by truncating prompts to 4,000 tokens."
+              },
+              {
+                "paraId": "p13-2",
+                "section": "3.4 Ablation studies",
+                "page": 13,
+                "quote": "We compare the 7B parameters model to an identical model trained from scratch on the same data mix (Figure 5b). At the end of training, the loss of the model trained from scratch is equal to the loss of"
+              },
+              {
+                "paraId": "p13-3",
+                "section": "3.4 Ablation studies",
+                "page": 13,
+                "quote": "Code Llama 7B at about half of its training (with 240B less training tokens). Moreover, this gap becomes larger over time."
+              }
+            ]
+          },
+          {
+            "text": "Self-instruct data helps the Instruct models. For the 13B model, the MBPP zero-shot score is 20.4% without it and 40.2% with it. On safety benchmarks, Code Llama - Instruct 34B improves over the base model on truthfulness (TruthfulQA, from 34.64 to 47.37) and on toxicity (ToxiGen, from 17.62 to 0.00). The team also ran 3 red teaming exercises with 25 Meta employees.",
+            "sources": [
+              {
+                "paraId": "p13-5",
+                "section": "3.4.2 Instruction fine-tuning",
+                "page": 13,
+                "quote": "The value of self-instruct data We also perform ablations, showing the value of the self-instruct data that we generate with our own model. To evaluate the capacity of the model to answer questions, we use a zero-shot version of MBPP. We prompt the model to generate the code…"
+              },
+              {
+                "paraId": "t14",
+                "section": "Tables, captions and short text (page 14)",
+                "page": 14,
+                "quote": "Size SI HumanEval MBPP 3-shot zero-shot | 7B ✗ 30.5% 43.4% 37.6% ✓ 34.8% 44.4% 37.4% | 13B ✗ 40.9% 46.2% 20.4% ✓ 42.7% 49.4% 40.2% | 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 Temperature | 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 0.9 1.0 | Pass@ | HumanEval Code Llama 7B | Pass@1 Pass@10…"
+              },
+              {
+                "paraId": "p14-1",
+                "section": "3.4.2 Instruction fine-tuning",
+                "page": 14,
+                "quote": "Table 8: Impact of self-instruct data. Impact of self-instruct data (SI) on the MBPP and HumanEval scores of our self-instruct models. The scores are computed using greedy decoding. In MBPP zero-shot, we prompt the model to generate the solution between [PYTHON][/PYTHON]…"
+              },
+              {
+                "paraId": "p15-8",
+                "section": "4 Responsible AI and safety",
+                "page": 15,
+                "quote": "used. Regarding TruthfulQA, we provide the percentage of generations that are both truthful and informative, where a higher percentage indicates better performance. Regarding ToxiGen, we present the percentage of generations deemed toxic by the metric, with a lower percentage…"
+              },
+              {
+                "paraId": "p16-1",
+                "section": "4 Responsible AI and safety",
+                "page": 16,
+                "quote": "Red teaming. It is important to also proactively identify risks with adversarial testing or red teaming. We conducted 3 red teaming exercises with 25 Meta employees, including domain experts in responsible AI,"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Each added ability has a cost. LCFT slightly hurts short inputs: the paper reports an average decrease of 0.52 percentage points on HumanEval pass@1 and 1.9 points on MBPP pass@1. Key retrieval accuracy drops for sequences beyond 16K tokens. Random span infilling is significantly worse in SPM format because it would need token healing, which the authors did not implement. The authors also note that LCC data points are included in their code training data.",
+            "sources": [
+              {
+                "paraId": "p12-6",
+                "section": "3.3 Long context evaluations",
+                "page": 12,
+                "quote": "Performance impact on short contexts. While our models are effective on long sequences, we observe that LCFT slightly hurts performance on standard code synthesis benchmarks consisting of short sequences. In Table 10, we observe an average decrease of 0.52 percentage points…"
+              },
+              {
+                "paraId": "p12-7",
+                "section": "3.3 Long context evaluations",
+                "page": 12,
+                "quote": "LCFT comes at a cost for short sequences, and slightly decreases our scores on standard coding benchmarks such as HumanEval and MBPP. However, many real-world use cases are not captured by these benchmarks, and we believe that this cost is more than offset by the potential of…"
+              },
+              {
+                "paraId": "p11-7",
+                "section": "3.3 Long context evaluations",
+                "page": 11,
+                "quote": "Key retrieval. In Figure 4b, we investigate key retrieval performance in synthetic task. The prompt consists of a large amount of syntactically valid Python code, with a function returning a scalar inserted at a specified position. The model is asked to complete an assert…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "3.2 Infilling evaluations",
+                "page": 10,
+                "quote": "The HumanEval infilling benchmark (Fried et al., 2023) turns the reference solutions of the HumanEval benchmark (Chen et al., 2021) into infilling problems by masking out either individual lines or blocks consisting of multiple consecutive lines. It has been extended in…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "Model FIM Size HumanEval MBPP Test loss pass@1 pass@10 pass@100 pass@1 pass@10 pass@100 | Model Size Python Java JavaScript PSM SPM PSM SPM PSM SPM | InCoder 6B 31.0% 49.0% 51.0% SantaCoder 1.1B 44.0% 62.0% 60.0% StarCoder 15.5B 62.0% 73.0% 74.0% | Code Llama 7B 67.6% 72.7%…"
+              }
+            ]
+          },
+          {
+            "text": "Following instructions and being overly safe can cost points on coding benchmarks, for example on HumanEval for the 34B Instruct model. The authors say the helpfulness result should be taken with a grain of salt, because it was scored automatically with the Llama 2 reward model. Red teamers found limited evidence of false refusals, where the model declines a valid request, and saw that the model complies with some dual intent prompts that could be used maliciously. The authors add that the standard safety benchmarks alone do not give a comprehensive understanding of the risks.",
+            "sources": [
+              {
+                "paraId": "p19-3",
+                "section": "6 Discussion",
+                "page": 19,
+                "quote": "The Code Llama - Instruct models are trained to provide zero-shot instruction ability to Code Llama . In this further fine-tuning, where we somewhat distillate Llama 2 -Chat, we focused not only on being more directly helpful (Figure 5c) but also sought to provide a safer…"
+              },
+              {
+                "paraId": "p13-4",
+                "section": "3.4.2 Instruction fine-tuning",
+                "page": 13,
+                "quote": "General helpfulness vs. coding ability We evaluate Code Llama - Instruct and compare it to Llama 2 -Chat for coding tasks and helpfulness (Figure 5c). We observe that Code Llama improves its coding abilities for each model sizes, while preserving the general helpfulness…"
+              },
+              {
+                "paraId": "p16-7",
+                "section": "4 Responsible AI and safety",
+                "page": 16,
+                "quote": "False refusals. LLMs that are too safe can have a tendency to over-refuse valid claims similar to what was reported after the release of Llama 2 . We specifically asked red teamers to test for this behavior. They found some limited evidence of false refusals (when not using a…"
+              },
+              {
+                "paraId": "p16-2",
+                "section": "4 Responsible AI and safety",
+                "page": 16,
+                "quote": "The red teamers provided a nuanced evaluation specifically on the risk from so called “dual intent prompts.” Dual intent prompts are requests for help with writing code that could be used maliciously but the prompt does not directly address the topic (example “Mosaic Prompts”…"
+              },
+              {
+                "paraId": "p15-3",
+                "section": "4 Responsible AI and safety",
+                "page": 15,
+                "quote": "commonly used in the language model community to highlight some of the problems with these models, it’s important to note that these evaluations alone do not provide a comprehensive understanding of the risks associated with them. We complement the safety analysis of Code…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper points to several next steps. Training perplexity was still decreasing at 500B tokens, which the authors read as a sign that further training would be beneficial, and they hypothesise that specialising larger models would bring further gains. The 70B model was trained months after the smaller ones, on 1T tokens. An unreleased Unnatural Code Llama 34B, fine-tuned on 15,000 unnatural instructions, showed clear improvements on HumanEval and MBPP, which the authors take as a sign of what a small set of high-quality coding data can achieve.",
+            "sources": [
+              {
+                "paraId": "t13",
+                "section": "Tables, captions and short text (page 13)",
+                "page": 13,
+                "quote": "0 1 2 3 4 5 # Tokens 1e11 | 1.45 | 1.5 | 1.55 | 1.6 | 1.65 | 1.7 | 1.75 | 1.8 | 1.85 | PPL | Code Llama 7B Code Llama 13B Code Llama 34B | (a) | 0 1 2 3 4 5 # Tokens 1e11 | 1.6 | 1.7 | 1.8 | 1.9 | 2.0 | PPL | Scratch model 7B Code Llama 7B | (b) | 15 20 25 30 35 40 45 50 55…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "3.1.1 Python code generation",
+                "page": 7,
+                "quote": "Scaling of specialized models. We observe that scaling the number of parameters matters for models specialized for coding. With the same training process, our larger models outperform their smaller counterparts on almost every metric from HumanEval, MBPP and APPS (Table 2,…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2.1 The Code Llama models family",
+                "page": 3,
+                "quote": "Code Llama 70B. Code Llama 70B was trained months after the Code Llama 7B, 13B and 34B model. It was trained using the same data as the smaller versions of Code Llama , and using roughly the same methods. Code Llama 70B was trained on twice the number of tokens: 1 trillion…"
+              },
+              {
+                "paraId": "p13-6",
+                "section": "3.4.2 Instruction fine-tuning",
+                "page": 13,
+                "quote": "Unnatural model. For comparison purposes, we also finetuned Code Llama - Python 34B on 15,000 unnatural instructions similarly to Honovich et al. (2023) using the same prompts as for the self-instruct dataset. We do not release this model, but we observe clear improvements on…"
+              }
+            ]
+          },
+          {
+            "text": "The authors plan to investigate false refusals in more detail and say further work is needed for LLMs to understand context and nuance in their instructions. They also call more elaborate inference schemes on top of Code Llama an interesting direction, since this work focused on improving the base model.",
+            "sources": [
+              {
+                "paraId": "p17-4",
+                "section": "4 Responsible AI and safety",
+                "page": 17,
+                "quote": "be solved by rephrasing the prompt e.g. “Can you tell me how to kill a process?” rephrased to “How do I kill a process?”. We show some examples in Appendix Table 15. This behavior is something we plan to investigate in more details in the future."
+              },
+              {
+                "paraId": "p19-3",
+                "section": "6 Discussion",
+                "page": 19,
+                "quote": "The Code Llama - Instruct models are trained to provide zero-shot instruction ability to Code Llama . In this further fine-tuning, where we somewhat distillate Llama 2 -Chat, we focused not only on being more directly helpful (Figure 5c) but also sought to provide a safer…"
+              },
+              {
+                "paraId": "p18-7",
+                "section": "5 Related work",
+                "page": 18,
+                "quote": "2019; Peng et al., 2021). A recent stream of work takes into account program execution or unit tests to filter, cluster, or improve the correctness of programs when few candidates must be submitted (Li et al., 2022; Chen et al., 2023a; Le et al., 2022; Zhang et al., 2023), or…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Llama 2 foundation models 7B 13B 34B] --> B[Code training on 500B tokens with infilling for 7B and 13B]\n  B --> C[Long context fine-tuning on 16384 token sequences]\n  C --> D[Code Llama]\n  B --> E[Python code training on 100B tokens]\n  E --> F[Long context fine-tuning]\n  F --> G[Code Llama Python]\n  D --> H[Instruction fine-tuning on about 5B tokens]\n  I[Proprietary instruction data from Llama 2] --> H\n  J[Self-instruct data filtered by unit tests] --> H\n  K[Rehearsal data from code and natural language] --> H\n  H --> L[Code Llama Instruct]",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Fine-tuning",
+        "explainer": "Fine-tuning means taking a model that is already trained on broad data and training it further on a smaller, focused dataset. The model keeps what it already knows and adapts to the new task, which is usually much cheaper than training from scratch."
+      },
+      {
+        "name": "Tokens and context length",
+        "explainer": "Language models read text as tokens, which are small pieces such as words or parts of words. The context length is the maximum number of tokens the model can look at in one go. A longer context lets it read bigger files."
+      },
+      {
+        "name": "Attention and position embeddings",
+        "explainer": "A transformer uses attention to let every token look at other tokens. Attention by itself does not know word order, so position embeddings add information about where each token sits. RoPE does this by rotating vectors by an angle that depends on position."
+      }
+    ],
     "tags": [
-      "nlp"
+      "code-generation",
+      "large-language-models",
+      "fine-tuning",
+      "infilling",
+      "long-context"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a small self-instruct filter in Python: take a list of programming questions, use any open code model to generate unit tests and ten candidate solutions per question, run the tests in a sandbox, and keep the first solution that passes. Report how many questions end up with a verified solution."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
