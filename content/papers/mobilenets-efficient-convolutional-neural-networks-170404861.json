@@ -17,30 +17,670 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1704.04861",
   "pageUrl": "https://arxiv.org/abs/1704.04861",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present a class of efficient models called MobileNets for mobile and embedded vision applications. MobileNets are based on a streamlined architecture that uses depth-wise separable convolutions to build light weight deep neural networks. We introduce two simple global hyper-parameters that efficiently trade off between latency and accuracy. These hyper-parameters allow the model builder to choose the right sized model for their application based on the constraints of the problem. We present extensive experiments on resource and accuracy tradeoffs and show strong performance compared to other popular models on ImageNet classification. We then demonstrate the effectiveness of MobileNets across a wide range of applications and use cases including object detection, finegrain classification, face attributes and large scale geo-localization.",
   "content": {
-    "kind": "abstract",
-    "hook": "Neural networks small enough for your phone",
-    "whyItMatters": "MobileNet made on-device vision practical and runs in countless Android apps.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision"
+    "kind": "story",
+    "hook": "How MobileNets shrink CNNs by splitting one convolution in two",
+    "whyItMatters": "It lets image-recognition models run quickly on phones and embedded devices, where compute, memory and time are limited.",
+    "heroStat": {
+      "value": "8 to 9 times",
+      "label": "less computation than a standard 3x3 convolution, using depthwise separable convolutions"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Accurate vision networks keep getting deeper and more complicated, but that does not make them smaller or faster. Robotics, self-driving cars and augmented reality need recognition done in a timely way on computationally limited platforms.",
+        "visual": {
+          "kind": "stat",
+          "value": "4866 vs 569",
+          "label": "million Mult-Adds: full-convolution MobileNet vs depthwise separable MobileNet, at 71.7% vs 70.6% ImageNet accuracy"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Split a standard convolution into two cheaper steps: a depthwise convolution that filters each channel on its own, then a 1×1 pointwise convolution that combines channels. With 3×3 kernels this uses 8 to 9 times less computation.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Standard convolution filters and combines in one step",
+            "Depthwise layer: one filter per input channel",
+            "Pointwise layer: 1×1 convolution combines channels",
+            "Result: far less computation and fewer parameters"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each layer filters, then combines, with batchnorm and ReLU after both steps. Two settings shrink the model further: width multiplier α thins every layer, and resolution multiplier ρ lowers the input resolution.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Input feature map] --> B[Depthwise 3x3 one filter per channel]\n B --> C[BN and ReLU]\n C --> D[Pointwise 1x1 combines channels]\n D --> E[BN and ReLU]\n E --> F[Output feature map]\n G[Width multiplier alpha] -.-> B\n H[Resolution multiplier rho] -.-> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "At 224 input, MobileNet gets 70.6% on ImageNet with 569 million Mult-Adds. VGG 16 gets 71.5% but needs 15300 million; GoogleNet gets 69.8% with 1550 million.",
+        "visual": {
+          "kind": "bars",
+          "unit": "million Mult-Adds, lower is better",
+          "data": [
+            {
+              "label": "1.0 MobileNet-224",
+              "value": 569,
+              "highlight": true
+            },
+            {
+              "label": "GoogleNet",
+              "value": 1550,
+              "highlight": false
+            },
+            {
+              "label": "VGG 16",
+              "value": 15300,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper shows MobileNets working across several tasks and says it plans to release models in TensorFlow to help adoption and exploration.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Object detection on COCO as a base network",
+            "Fine-grained classification on Stanford Dogs",
+            "Face attributes and face embeddings via distillation",
+            "Large-scale geo-localization with PlaNet",
+            "Planned: release models in TensorFlow"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Convolutional neural networks (CNNs) became standard in computer vision after AlexNet won the ImageNet Challenge ILSVRC 2012. The usual trend is to build deeper, more complicated networks for higher accuracy, but that does not necessarily make them smaller or faster. Robotics, self-driving cars and augmented reality need recognition done in a timely way on limited hardware. This paper offers an efficient architecture plus two hyper-parameters (settings you choose before training) to build small, low-latency models that fit mobile and embedded vision applications.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Convolutional neural networks have become ubiquitous in computer vision ever since AlexNet [ 19 ] popularized deep convolutional neural networks by winning the ImageNet Challenge: ILSVRC 2012 [ 24 ]. The general trend has been to make deeper and more complicated networks in…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "This paper describes an efficient network architecture and a set of two hyper-parameters in order to build very small, low latency models that can be easily matched to the design requirements for mobile and embedded vision applications. Section 2 reviews prior work in…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier work on small networks either compresses pretrained networks or trains small networks directly. MobileNets are of the second kind. They focus mainly on latency, meaning the time taken to produce an answer, while also giving small networks; the authors note that many papers consider only size. The building block, depthwise separable convolution, was introduced earlier and used in Inception models. Distillation, where a larger network teaches a smaller one, is complementary to MobileNets and is used in some of the paper's use cases.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "2. Prior Work",
+                "page": 1,
+                "quote": "There has been rising interest in building small and efficient neural networks in the recent literature, e.g. [ 16 , 34 , 12 , 36 , 22 ]. Many different approaches can be generally categorized into either compressing pretrained networks or training small networks directly.…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "2. Prior Work",
+                "page": 1,
+                "quote": "MobileNets are built primarily from depthwise separable convolutions initially introduced in [ 26 ] and subsequently used in Inception models [ 13 ] to reduce the computation in the first few layers. Flattened networks [ 16 ] build a network out of fully factorized…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2. Prior Work",
+                "page": 2,
+                "quote": "[ 2 ], and pruning, vector quantization and Huffman coding [ 5 ] have been proposed in the literature. Additionally various factorizations have been proposed to speed up pretrained networks [ 14 , 20 ]. Another method for training small networks is distillation [ 9 ] which…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "A standard convolution filters the input and combines the results into new outputs in a single step. A depthwise separable convolution splits this into two layers. The depthwise convolution applies a single filter to each input channel, so it filters but does not mix channels. The pointwise convolution, a simple 1 × 1 convolution, then forms a linear combination of the depthwise outputs to create new features. Batchnorm and ReLU follow both layers.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 2,
+                "quote": "The MobileNet model is based on depthwise separable convolutions which is a form of factorized convolutions which factorize a standard convolution into a depthwise convolution and a 1 × 1 convolution called a pointwise convolution. For MobileNets the depthwise convolution…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "Depthwise separable convolution are made up of two layers: depthwise convolutions and pointwise convolutions. We use depthwise convolutions to apply a single filter per each input channel (input depth). Pointwise convolution, a simple 1 × 1 convolution, is then used to create…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "Depthwise convolution is extremely efficient relative to standard convolution. However it only filters input channels, it does not combine them to create new features. So an additional layer that computes a linear combination of the output of depthwise convolution via 1 × 1…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "The combination of depthwise convolution and 1 × 1 (pointwise) convolution is called depthwise separable convolution which was originally introduced in [ 26 ]."
+              }
+            ]
+          },
+          {
+            "text": "The network uses these blocks everywhere except the first layer, which is a full convolution. Every layer has batchnorm and ReLU, except the last fully connected layer, which has no nonlinearity and feeds a softmax for classification. Downsampling (shrinking the spatial size) uses strided convolution in the depthwise layers and in the first layer. Table 1 takes a 224 × 224 × 3 input down to 7 × 7 × 1024, then applies average pooling and a 1024 × 1000 fully connected layer. Counting depthwise and pointwise layers separately, MobileNet has 28 layers.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3.2. Network Structure and Training",
+                "page": 3,
+                "quote": "The MobileNet structure is built on depthwise separable convolutions as mentioned in the previous section except for the first layer which is a full convolution. By defining the network in such simple terms we are able to easily explore network topologies to find a good…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "Table 1. MobileNet Body Architecture Type / Stride Filter Shape Input Size Conv / s2 3 × 3 × 3 × 32 224 × 224 × 3 Conv dw / s1 3 × 3 × 32 dw 112 × 112 × 32 Conv / s1 1 × 1 × 32 × 64 112 × 112 × 32 Conv dw / s2 3 × 3 × 64 dw 112 × 112 × 64 Conv / s1 1 × 1 × 64 × 128 56 × 56 ×…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "5 × Conv dw / s1 3 × 3 × 512 dw 14 × 14 × 512 Conv / s1 1 × 1 × 512 × 512 14 × 14 × 512 Conv dw / s2 3 × 3 × 512 dw 14 × 14 × 512 Conv / s1 1 × 1 × 512 × 1024 7 × 7 × 512 Conv dw / s2 3 × 3 × 1024 dw 7 × 7 × 1024 Conv / s1 1 × 1 × 1024 × 1024 7 × 7 × 1024 Avg Pool / s1 Pool 7…"
+              }
+            ]
+          },
+          {
+            "text": "Having fewer Mult-Adds (multiply-add operations) is not enough; the operations must also run efficiently. Unstructured sparse matrix operations are typically not faster than dense ones until sparsity is very high. MobileNet puts nearly all its computation into dense 1 × 1 convolutions, which map directly onto GEMM, a highly optimised matrix multiplication, without the im2col memory reordering. Table 2 shows 1 × 1 convolutions take 94.86% of Mult-Adds and 74.59% of parameters, while the fully connected layer holds 24.33% of parameters.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "3.2. Network Structure and Training",
+                "page": 3,
+                "quote": "It is not enough to simply define networks in terms of a small number of Mult-Adds. It is also important to make sure these operations can be efficiently implementable. For"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3.2. Network Structure and Training",
+                "page": 4,
+                "quote": "instance unstructured sparse matrix operations are not typically faster than dense matrix operations until a very high level of sparsity. Our model structure puts nearly all of the computation into dense 1 × 1 convolutions. This can be implemented with highly optimized…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "Table 2. Resource Per Layer Type Type Mult-Adds Parameters Conv 1 × 1 94.86% 74.59% Conv DW 3 × 3 3.06% 1.06% Conv 3 × 3 1.19% 0.02% Fully Connected 0.18% 24.33%"
+              }
+            ]
+          },
+          {
+            "text": "Models were trained in TensorFlow using RMSprop with asynchronous gradient descent, similar to Inception V3. Because small models overfit less, the authors use less regularization and data augmentation, no side heads or label smoothing, and limit the size of small crops. They put very little or no weight decay on the depthwise filters since these have so few parameters. All ImageNet models used the same training parameters regardless of size.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3.2. Network Structure and Training",
+                "page": 4,
+                "quote": "MobileNet models were trained in TensorFlow [ 1 ] using RMSprop [ 33 ] with asynchronous gradient descent similar to Inception V3 [ 31 ]. However, contrary to training large models we use less regularization and data augmentation techniques because small models have less…"
+              }
+            ]
+          },
+          {
+            "text": "Two hyper-parameters shrink the model further. The width multiplier α, typically 1, 0.75, 0.5 or 0.25, thins every layer uniformly: input channels M become αM and output channels N become αN. The resolution multiplier ρ shrinks the input image, and so every internal representation; it is set implicitly by choosing an input resolution of 224, 192, 160 or 128. A model with α below 1 is a new structure that must be trained from scratch.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "Although the base MobileNet architecture is already small and low latency, many times a specific use case or application may require the model to be smaller and faster. In order to construct these smaller and less computationally expensive models we introduce a very simple…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "and width multiplier α , the number of input channels M becomes αM and the number of output channels N becomes αN ."
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "where α ∈ (0 , 1] with typical settings of 1, 0.75, 0.5 and 0.25. α = 1 is the baseline MobileNet and α < 1 are reduced MobileNets. Width multiplier has the effect of reducing computational cost and the number of parameters quadratically by roughly α 2 . Width multiplier can…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 4,
+                "quote": "The second hyper-parameter to reduce the computational cost of a neural network is a resolution multiplier ρ . We ap-"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "ply this to the input image and the internal representation of every layer is subsequently reduced by the same multiplier. In practice we implicitly set ρ by setting the input resolution."
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "where ρ ∈ (0 , 1] which is typically set implicitly so that the input resolution of the network is 224, 192, 160 or 128. ρ = 1 is the baseline MobileNet and ρ < 1 are reduced computation MobileNets. Resolution multiplier has the effect of reducing computational cost by ρ 2 ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Standard convolution cost is DK · DK · M · N · DF · DF. For each of the DF × DF positions in the output map and each of the N output channels, the layer does DK × DK × M multiply-adds. So the cost multiplies kernel size, input channels, output channels and feature map size together.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 2,
+                "quote": "D F × M feature map F and produces a D F × D F × N feature map G where D F is the spatial width and height of a square input feature map 1 , M is the number of input channels (input depth), D G is the spatial width and height of a square output feature map and N is the number…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 2,
+                "quote": "The standard convolutional layer is parameterized by convolution kernel K of size D K × D K × M × N where D K is the spatial dimension of the kernel assumed to be square and M is number of input channels and N is the number of output channels as defined previously."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 2,
+                "quote": "where the computational cost depends multiplicatively on the number of input channels M , the number of output channels N the kernel size D k × D k and the feature map size D F × D F . MobileNet models address each of these terms and their interactions. First it uses…"
+              }
+            ]
+          },
+          {
+            "text": "Depthwise convolution costs DK · DK · M · DF · DF: each of the M channels gets its own DK × DK filter, so the factor N disappears. Adding the pointwise cost M · N · DF · DF gives the separable cost. In words, you pay for filtering plus combining, instead of paying for their product.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "where ˆ K is the depthwise convolutional kernel of size D K × D K × M where the m th filter in ˆ K is applied to the m th channel in F to produce the m th channel of the filtered output feature map ˆ G ."
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "D K · D K · M · D F · D F + M · N · D F · D F (5)"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "D K · D K · M · D F · D F + M · N · D F · D F"
+              }
+            ]
+          },
+          {
+            "text": "Dividing the separable cost by the standard cost gives 1/N + 1/DK². The kernel size and output channels no longer multiply each other. For 3 × 3 kernels the paper states this uses between 8 to 9 times less computation.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 3,
+                "quote": "MobileNet uses 3 × 3 depthwise separable convolutions which uses between 8 to 9 times less computation than standard convolutions at only a small reduction in accuracy as seen in Section 4 ."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "3.1. Depthwise Separable Convolution",
+                "page": 2,
+                "quote": "where the computational cost depends multiplicatively on the number of input channels M , the number of output channels N the kernel size D k × D k and the feature map size D F × D F . MobileNet models address each of these terms and their interactions. First it uses…"
+              }
+            ]
+          },
+          {
+            "text": "With the width multiplier, the separable cost becomes DK · DK · αM · DF · DF + αM · αN · DF · DF. Because the pointwise term contains both αM and αN, cost and parameters fall by roughly α².",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "D K · D K · αM · D F · D F + αM · αN · D F · D F (6)"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "where α ∈ (0 , 1] with typical settings of 1, 0.75, 0.5 and 0.25. α = 1 is the baseline MobileNet and α < 1 are reduced MobileNets. Width multiplier has the effect of reducing computational cost and the number of parameters quadratically by roughly α 2 . Width multiplier can…"
+              }
+            ]
+          },
+          {
+            "text": "Adding the resolution multiplier replaces DF with ρDF in both terms, so computation falls by ρ². Parameters do not change with resolution, as Table 7 shows with 4.2 million throughout.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "D K · D K · αM · ρD F · ρD F + αM · αN · ρD F · ρD F (7)"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "where ρ ∈ (0 , 1] which is typically set implicitly so that the input resolution of the network is 224, 192, 160 or 128. ρ = 1 is the baseline MobileNet and ρ < 1 are reduced computation MobileNets. Resolution multiplier has the effect of reducing computational cost by ρ 2 ."
+              },
+              {
+                "paraId": "p5-12",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "Table 7. MobileNet Resolution Resolution ImageNet Million Million Accuracy Mult-Adds Parameters 1.0 MobileNet-224 70.6% 569 4.2 1.0 MobileNet-192 69.1% 418 4.2 1.0 MobileNet-160 67.2% 290 4.2 1.0 MobileNet-128 64.4% 186 4.2"
+              }
+            ]
+          },
+          {
+            "text": "Table 3 shows a worked example for a layer with DK = 3, M = 512, N = 512, DF = 14. A full convolution costs 462 million Mult-Adds and 2.36 million parameters. Depthwise separable gives 52.3 million and 0.27 million. Adding α = 0.75 gives 29.6 million and 0.15 million. Adding ρ = 0.714 gives 15.1 million Mult-Adds and 0.15 million parameters.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "Table 3. Resource usage for modifications to standard convolution. Note that each row is a cumulative effect adding on top of the previous row. This example is for an internal MobileNet layer with D K = 3 , M = 512 , N = 512 , D F = 14 ."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "Layer/Modification Million Million Mult-Adds Parameters Convolution 462 2.36 Depthwise Separable Conv 52.3 0.27 α = 0.75 29.6 0.15 ρ = 0.714 15.1 0.15"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3.4. Resolution Multiplier: Reduced Representation",
+                "page": 5,
+                "quote": "As an example we can look at a typical layer in MobileNet and see how depthwise separable convolutions, width multiplier and resolution multiplier reduce the cost and parameters. Table 3 shows the computation and number of parameters for a layer as architecture shrinking…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On ImageNet, a MobileNet built with full convolutions scores 71.7% with 4866 million Mult-Adds and 29.3 million parameters. The depthwise separable MobileNet scores 70.6% with 569 million Mult-Adds and 4.2 million parameters, a drop of about 1%. Making the network thinner (0.75 MobileNet, 68.4%, 325 million Mult-Adds) beats making it shallower (Shallow MobileNet, 65.3%, 307 million) by 3%.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "First we show results for MobileNet with depthwise separable convolutions compared to a model built with full convolutions. In Table 4 we see that using depthwise separable convolutions compared to full convolutions only reduces"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "Table 5. Narrow vs Shallow MobileNet Model ImageNet Million Million Accuracy Mult-Adds Parameters 0.75 MobileNet 68.4% 325 2.6 Shallow MobileNet 65.3% 307 2.9"
+              },
+              {
+                "paraId": "p5-13",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "We next show results comparing thinner models with width multiplier to shallower models using less layers. To make MobileNet shallower, the 5 layers of separable filters with feature size 14 × 14 × 512 in Table 1 are removed. Table 5 shows that at similar computation and…"
+              }
+            ]
+          },
+          {
+            "text": "Table 6 shows accuracy for α = 1.0, 0.75, 0.5 and 0.25 at 224 resolution: 70.6%, 68.4%, 63.7% and 50.6%. Table 7 shows resolutions 224 to 128 giving 70.6% down to 64.4%, with Mult-Adds falling from 569 to 186 million. Accuracy drops off smoothly, and across the 16 models results are log linear in computation, with a jump at α = 0.25.",
+            "sources": [
+              {
+                "paraId": "p5-11",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "Table 6. MobileNet Width Multiplier Width Multiplier ImageNet Million Million Accuracy Mult-Adds Parameters 1.0 MobileNet-224 70.6% 569 4.2 0.75 MobileNet-224 68.4% 325 2.6 0.5 MobileNet-224 63.7% 149 1.3 0.25 MobileNet-224 50.6% 41 0.5"
+              },
+              {
+                "paraId": "p5-12",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "Table 7. MobileNet Resolution Resolution ImageNet Million Million Accuracy Mult-Adds Parameters 1.0 MobileNet-224 70.6% 569 4.2 1.0 MobileNet-192 69.1% 418 4.2 1.0 MobileNet-160 67.2% 290 4.2 1.0 MobileNet-128 64.4% 186 4.2"
+              },
+              {
+                "paraId": "p5-14",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 5,
+                "quote": "Table 6 shows the accuracy, computation and size trade offs of shrinking the MobileNet architecture with the width multiplier α . Accuracy drops off smoothly until the architecture is made too small at α = 0.25 ."
+              },
+              {
+                "paraId": "p5-15",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 5,
+                "quote": "Table 7 shows the accuracy, computation and size trade offs for different resolution multipliers by training MobileNets with reduced input resolutions. Accuracy drops off smoothly across resolution."
+              },
+              {
+                "paraId": "p5-16",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 5,
+                "quote": "Figure 4 shows the trade off between ImageNet Accuracy and computation for the 16 models made from the cross product of width multiplier α ∈{ 1 , 0.75 , 0.5 , 0.25 } and resolutions { 224 , 192 , 160 , 128 } . Results are log linear with a jump when models get very small at α…"
+              }
+            ]
+          },
+          {
+            "text": "Against popular models, MobileNet-224 (70.6%, 569 million Mult-Adds, 4.2 million parameters) is compared with GoogleNet (69.8%, 1550, 6.8) and VGG 16 (71.5%, 15300, 138). The paper says it is nearly as accurate as VGG16 while 32 times smaller and 27 times less compute intensive. A 0.50 MobileNet-160 gets 60.2% with 76 million Mult-Adds, against Squeezenet 57.5% with 1700 million and AlexNet 57.2% with 720 million.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Table 8 compares full MobileNet to the original GoogleNet [ 30 ] and VGG16 [ 27 ]. MobileNet is nearly as accurate as VGG16 while being 32 times smaller and 27 times less compute intensive. It is more accurate than GoogleNet while being smaller and more than 2.5 times less…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Table 9 compares a reduced MobileNet with width multiplier α = 0.5 and reduced resolution 160 × 160 . Reduced MobileNet is 4% better than AlexNet [ 19 ] while being 45 × smaller and 9.4 × less compute than AlexNet. It is also 4% better than Squeezenet [ 12 ] at about the same…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Model ImageNet Million Million Accuracy Mult-Adds Parameters 1.0 MobileNet-224 70.6% 569 4.2 GoogleNet 69.8% 1550 6.8 VGG 16 71.5% 15300 138"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Model ImageNet Million Million Accuracy Mult-Adds Parameters 0.50 MobileNet-160 60.2% 76 1.32 Squeezenet 57.5% 1700 1.25 AlexNet 57.2% 720 60"
+              }
+            ]
+          },
+          {
+            "text": "On Stanford Dogs, 1.0 MobileNet-224 reaches 83.3% against Inception V3's 84%, with 569 instead of 5000 million Mult-Adds. For PlaNet geo-localization, the MobileNet version has 13 million parameters versus 52 million, scores 79.3% at continent level and 11.4% at street level, and still outperforms Im2GPS.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Table 10. MobileNet for Stanford Dogs Model Top-1 Million Million Accuracy Mult-Adds Parameters Inception V3 [ 18 ] 84% 5000 23.2 1.0 MobileNet-224 83.3% 569 3.3 0.75 MobileNet-224 81.9% 325 1.9 1.0 MobileNet-192 81.9% 418 3.3 0.75 MobileNet-192 80.5% 239 1.9"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Scale Im2GPS [ 7 ] PlaNet [ 35 ] PlaNet MobileNet Continent (2500 km) 51.9% 77.6% 79.3% Country (750 km) 35.4% 64.0% 60.3% Region (200 km) 32.1% 51.1% 45.2% City (25 km) 21.9% 31.7% 31.7% Street (1 km) 2.5% 11.0% 11.4%"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "4.3. Fine Grained Recognition",
+                "page": 6,
+                "quote": "We train MobileNet for fine grained recognition on the Stanford Dogs dataset [ 17 ]. We extend the approach of [ 18 ] and collect an even larger but noisy training set than [ 18 ] from the web. We use the noisy web data to pretrain a fine grained dog recognition model and…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4.4. Large Scale Geolocalizaton",
+                "page": 7,
+                "quote": "We re-train PlaNet using the MobileNet architecture on the same data. While the full PlaNet model based on the Inception V3 architecture [ 31 ] has 52 million parameters and 5.74 billion mult-adds. The MobileNet model has only 13 million parameters with the usual 3 million…"
+              }
+            ]
+          },
+          {
+            "text": "For face attributes, a distilled 1.0 MobileNet-224 gets 88.7% mean AP with 568 million Mult-Adds, against a 86.9% baseline with 1600 million. On COCO, SSD 300 with MobileNet gets 19.3% mAP with 1.2 billion Mult-Adds, against Inception V2 at 22.0% with 3.8 billion. A distilled FaceNet model, 1.0 MobileNet-160, gets 79.4% against FaceNet's 83%.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "4.5. Face Attributes",
+                "page": 7,
+                "quote": "We distill a face attribute classifier using the MobileNet architecture. Distillation [ 9 ] works by training the classifier to emulate the outputs of a larger model 2 instead of the ground-truth labels, hence enabling training from large (and potentially infinite) unlabeled…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.6. Object Detection",
+                "page": 7,
+                "quote": "Width Multiplier / Mean Million Million Resolution AP Mult-Adds Parameters 1.0 MobileNet-224 88.7% 568 3.2 0.5 MobileNet-224 88.1% 149 0.8 0.25 MobileNet-224 87.2% 45 0.2 1.0 MobileNet-128 88.1% 185 3.2 0.5 MobileNet-128 87.7% 48 0.8 0.25 MobileNet-128 86.4% 15 0.2 Baseline…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.6. Object Detection",
+                "page": 7,
+                "quote": "Framework Model mAP Billion Million Resolution Mult-Adds Parameters deeplab-VGG 21.1% 34.9 33.1 SSD 300 Inception V2 22.0% 3.8 13.7 MobileNet 19.3% 1.2 6.8 Faster-RCNN VGG 22.9% 64.3 138.5 300 Inception V2 15.4% 118.2 13.3 MobileNet 16.4% 25.2 6.1 Faster-RCNN VGG 25.7% 149.6…"
+              },
+              {
+                "paraId": "p7-10",
+                "section": "4.6. Object Detection",
+                "page": 7,
+                "quote": "and evaluated on minival. For both frameworks, MobileNet achieves comparable results to other networks with only a fraction of computational complexity and model size."
+              },
+              {
+                "paraId": "p8-1",
+                "section": "4.7. Face Embeddings",
+                "page": 8,
+                "quote": "Table 14. MobileNet Distilled from FaceNet Model 1e-4 Million Million Accuracy Mult-Adds Parameters FaceNet [ 25 ] 83% 1600 7.5 1.0 MobileNet-160 79.4% 286 4.9 1.0 MobileNet-128 78.3% 185 5.5 0.75 MobileNet-128 75.2% 166 3.4 0.75 MobileNet-128 72.5% 108 3.8"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no dedicated limitations section, so these points come from its own numbers. Separable convolutions cost some accuracy (71.7% to 70.6%), and accuracy falls sharply at α = 0.25 (50.6%). In detection, MobileNet trails VGG with Faster-RCNN (16.4% vs 22.9% at 300, 19.8% vs 25.7% at 600). PlaNet MobileNet is lower at country and region level, and the distilled FaceNet model is below the original. The text mainly reports Mult-Adds and parameters rather than measured latency, even though latency is the stated focus. Reduced-width models also need training from scratch.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "4.1. Model Choices",
+                "page": 5,
+                "quote": "First we show results for MobileNet with depthwise separable convolutions compared to a model built with full convolutions. In Table 4 we see that using depthwise separable convolutions compared to full convolutions only reduces"
+              },
+              {
+                "paraId": "p5-14",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 5,
+                "quote": "Table 6 shows the accuracy, computation and size trade offs of shrinking the MobileNet architecture with the width multiplier α . Accuracy drops off smoothly until the architecture is made too small at α = 0.25 ."
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.6. Object Detection",
+                "page": 7,
+                "quote": "Framework Model mAP Billion Million Resolution Mult-Adds Parameters deeplab-VGG 21.1% 34.9 33.1 SSD 300 Inception V2 22.0% 3.8 13.7 MobileNet 19.3% 1.2 6.8 Faster-RCNN VGG 22.9% 64.3 138.5 300 Inception V2 15.4% 118.2 13.3 MobileNet 16.4% 25.2 6.1 Faster-RCNN VGG 25.7% 149.6…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4.2. Model Shrinking Hyperparameters",
+                "page": 6,
+                "quote": "Scale Im2GPS [ 7 ] PlaNet [ 35 ] PlaNet MobileNet Continent (2500 km) 51.9% 77.6% 79.3% Country (750 km) 35.4% 64.0% 60.3% Region (200 km) 32.1% 51.1% 45.2% City (25 km) 21.9% 31.7% 31.7% Street (1 km) 2.5% 11.0% 11.4%"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "4.7. Face Embeddings",
+                "page": 8,
+                "quote": "Table 14. MobileNet Distilled from FaceNet Model 1e-4 Million Million Accuracy Mult-Adds Parameters FaceNet [ 25 ] 83% 1600 7.5 1.0 MobileNet-160 79.4% 286 4.9 1.0 MobileNet-128 78.3% 185 5.5 0.75 MobileNet-128 75.2% 166 3.4 0.75 MobileNet-128 72.5% 108 3.8"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "2. Prior Work",
+                "page": 1,
+                "quote": "There has been rising interest in building small and efficient neural networks in the recent literature, e.g. [ 16 , 34 , 12 , 36 , 22 ]. Many different approaches can be generally categorized into either compressing pretrained networks or training small networks directly.…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3.3. Width Multiplier: Thinner Models",
+                "page": 4,
+                "quote": "where α ∈ (0 , 1] with typical settings of 1, 0.75, 0.5 and 0.25. α = 1 is the baseline MobileNet and α < 1 are reduced MobileNets. Width multiplier has the effect of reducing computational cost and the number of parameters quadratically by roughly α 2 . Width multiplier can…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper's stated next step is releasing models in TensorFlow to help adoption and exploration of MobileNets. It also describes distillation as complementary to its approach, and mentions low bit networks as another emerging approach. No further follow-up experiments are described in the text provided.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5. Conclusion",
+                "page": 8,
+                "quote": "We proposed a new model architecture called MobileNets based on depthwise separable convolutions. We investigated some of the important design decisions leading to an efficient model. We then demonstrated how to build smaller and faster MobileNets using width multiplier and…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2. Prior Work",
+                "page": 2,
+                "quote": "[ 2 ], and pruning, vector quantization and Huffman coding [ 5 ] have been proposed in the literature. Additionally various factorizations have been proposed to speed up pretrained networks [ 14 , 20 ]. Another method for training small networks is distillation [ 9 ] which…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4.5. Face Attributes",
+                "page": 7,
+                "quote": "We distill a face attribute classifier using the MobileNet architecture. Distillation [ 9 ] works by training the classifier to emulate the outputs of a larger model 2 instead of the ground-truth labels, hence enabling training from large (and potentially infinite) unlabeled…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Input image 224x224x3] --> B[First layer full 3x3 conv stride 2 32 filters]\nB --> C[Separable layers up to 128 channels]\nC --> D[Separable layers up to 256 channels]\nD --> E[Five repeated separable layers 512 channels]\nE --> F[Separable layers up to 1024 channels]\nF --> G[Average pool to 1x1]\nG --> H[Fully connected 1024 to 1000]\nH --> I[Softmax]\nJ[Each separable layer: depthwise 3x3 then BN ReLU then pointwise 1x1 then BN ReLU] -.-> C\nK[Width multiplier alpha thins channels] -.-> B\nL[Resolution multiplier rho sets input size] -.-> A",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolution and channels",
+        "explainer": "A convolution slides a small filter over an image or feature map and multiplies and adds values. Inputs and outputs have channels, like the red, green and blue layers of an image. Each output channel mixes all input channels."
+      },
+      {
+        "name": "Mult-Adds and parameters",
+        "explainer": "Mult-Adds count the multiply-and-add operations needed for one forward pass, a rough measure of compute. Parameters are the learned weights, which decide model size in memory."
+      },
+      {
+        "name": "Batchnorm and ReLU",
+        "explainer": "Batchnorm rescales a layer's outputs to keep training stable. ReLU is a simple nonlinearity that replaces negative values with zero. Both usually follow each convolution."
+      }
+    ],
+    "tags": [
+      "mobilenet",
+      "efficient-cnn",
+      "depthwise-convolution",
+      "computer-vision",
+      "mobile-ml"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build two small image classifiers on CIFAR-10 in PyTorch or TensorFlow, one with standard 3×3 convolutions and one with depthwise separable convolutions. Add a width multiplier setting, then plot accuracy against parameter count and Mult-Adds for α = 1, 0.75, 0.5 and 0.25."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
