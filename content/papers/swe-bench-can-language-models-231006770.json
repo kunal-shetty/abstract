@@ -18,32 +18,594 @@
     "cs.SE"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2310.06770",
   "pageUrl": "https://arxiv.org/abs/2310.06770",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Language models have outpaced our ability to evaluate them effectively, but for their future development it is essential to study the frontier of their capabilities. We find real-world software engineering to be a rich, sustainable, and challenging testbed for evaluating the next generation of language models. To this end, we introduce SWE-bench, an evaluation framework consisting of $2,294$ software engineering problems drawn from real GitHub issues and corresponding pull requests across $12$ popular Python repositories. Given a codebase along with a description of an issue to be resolved, a language model is tasked with editing the codebase to address the issue. Resolving issues in SWE-bench frequently requires understanding and coordinating changes across multiple functions, classes, and even files simultaneously, calling for models to interact with execution environments, process extremely long contexts and perform complex reasoning that goes far beyond traditional code generation tasks. Our evaluations show that both state-of-the-art proprietary models and our fine-tuned model SWE-Llama can resolve only the simplest issues. The best-performing model, Claude 2, is able to solve a mere $1.96$% of the issues. Advances on SWE-bench represent steps towards LMs that are more practical, intelligent, and autonomous.",
   "content": {
-    "kind": "abstract",
-    "hook": "Can AI fix real GitHub issues? This benchmark checks",
-    "whyItMatters": "SWE-bench tests AI on real software engineering tasks, not toy puzzles.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Can AI fix real GitHub bugs? The best model solved just 1.96%",
+    "whyItMatters": "Real coding means editing big codebases; this benchmark shows how far language models still are from that.",
+    "heroStat": {
+      "value": "1.96%",
+      "label": "of real GitHub issues resolved by the best model, Claude 2, with BM25 retrieval"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Popular coding benchmarks like HumanEval mostly use self-contained problems solvable in a few lines. Real software work means navigating large repositories and coordinating changes across functions and files.",
+        "visual": {
+          "kind": "stat",
+          "value": "2,294",
+          "label": "real GitHub issue tasks across 12 Python repositories"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Use real GitHub issues and the merged pull requests that fixed them. The model must write a patch, and the repository's own tests decide whether the issue is resolved.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Take a real issue and its codebase",
+            "Model writes a patch",
+            "Apply the patch",
+            "Run the repository tests"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A three-stage pipeline filters about 90,000 pull requests down to 2,294 tasks. Each kept task has at least one test that fails before the fix and passes after it.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Scrape about 90000 PRs from 12 repos] --> B[Keep merged PRs that resolve an issue and edit tests]\n B --> C[Run tests before and after the PR]\n C --> D[Keep at least one fail-to-pass test]\n D --> E[2294 task instances]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With BM25 file retrieval at a 13k context limit, Claude 2 resolves 1.96% of issues. Both SWE-Llama models, fine-tuned by the authors, resolve 0.70%. Models struggle across the board.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% resolved, BM25 13k context, higher is better",
+          "data": [
+            {
+              "label": "Claude 2",
+              "value": 1.96,
+              "highlight": true
+            },
+            {
+              "label": "SWE-Llama 13b",
+              "value": 0.7,
+              "highlight": false
+            },
+            {
+              "label": "SWE-Llama 7b",
+              "value": 0.7,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors plan to open source the tasks, collection code, training data and SWE-Llama weights. They say new tasks can be added continually, and hope it helps build more practical, autonomous language models.",
+        "visual": {
+          "kind": "stat",
+          "value": "300",
+          "label": "instances in SWE-bench Lite, a smaller subset made to encourage adoption"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Language models are being deployed in chatbots and coding assistants, but the authors argue that existing benchmarks have become saturated, meaning models score so well that the tests no longer show what they can and cannot do. A good benchmark must be hard enough to stump current models while its answers stay easy to verify. Coding looks like an ideal area, because unit tests can check a solution automatically.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Language models (LMs) are rapidly being deployed in commercial products such as chatbots and coding assistants. At the same time, existing benchmarks have become saturated ( Kiela et al. , 2021 ; Ott et al. , 2022 ) and fail to capture the frontier of what state-of-the-art…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Building a good benchmark is difficult since tasks must be challenging enough to stump existing models, but model predictions must also be easy to verify ( Mart ́ınez-Plumed et al. , 2021 ). Coding"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "tasks are appealing as they pose challenging problems to LMs yet generated solutions can be easily verified by running unit tests. However, existing coding benchmarks, such as HumanEval ( Chen et al. , 2021 ), mostly involve self-contained problems that can be solved in a few…"
+              }
+            ]
+          },
+          {
+            "text": "However, popular coding benchmarks such as HumanEval mostly contain self-contained problems that can be solved in a few lines of code. Real software engineering is different. Fixing a bug might mean navigating a large repository, understanding how functions in different files interact, or spotting a small error in convoluted code. SWE-bench was built to capture this setting. It has 2,294 tasks taken from real GitHub issues and pull requests across 12 popular Python repositories. An issue is typically a bug report or feature request, and a pull request (PR) is a proposed code change that maintainers can merge.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Language models have outpaced our ability to evaluate them effectively, but for their future development it is essential to study the frontier of their capabilities. We find real-world software engineering to be a rich, sustainable, and challenging testbed for evaluating the…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "tasks are appealing as they pose challenging problems to LMs yet generated solutions can be easily verified by running unit tests. However, existing coding benchmarks, such as HumanEval ( Chen et al. , 2021 ), mostly involve self-contained problems that can be solved in a few…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "In the real world, software engineering is not as simple. Fixing a bug might involve navigating a large repository, understanding the interplay between functions in different files, or spotting a small error in convoluted code. Inspired by this, we introduce SWE-bench, a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The benchmark is built with a three-stage pipeline. In Stage I, the authors collect about 90,000 PRs from 12 popular open-source Python repositories, chosen because popular repositories tend to be better maintained, have clear contributor guidelines and have better test coverage. In Stage II, they keep merged PRs that resolve a GitHub issue and also change test files, which suggests the contributor wrote tests to check the fix. In Stage III, they apply the PR's tests, record test results before and after the rest of the PR is applied, and keep only instances with at least one test that changes from fail to pass. Instances with installation or runtime errors are dropped. This leaves 2,294 task instances.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 SWE- BENCH",
+                "page": 2,
+                "quote": "GitHub is a rich data source for software development, but repositories, issues, and pull requests can be noisy, ad-hoc, or poorly documented or maintained. To find high-quality task instances at scale, we use a 3 -stage pipeline as follows."
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2 SWE- BENCH",
+                "page": 2,
+                "quote": "Stage I: Repo selection and data scraping . We start by collecting pull requests (PRs) from 12 popular open-source Python repositories on GitHub, producing about ∼ 90 , 000 PRs in total. We focus on popular repositories as they tend be better maintained, have clear…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 SWE- BENCH",
+                "page": 2,
+                "quote": "Stage II: Attribute-based filtering . We create candidate tasks by selecting the merged PRs that (1) resolve a GitHub issue and (2) make changes to the test files of the repository, which indicates that the user likely contributed tests to check whether the issue has been…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2 SWE- BENCH",
+                "page": 2,
+                "quote": "Stage III: Execution-based filtering . For each candidate task, we apply the PR’s test content, and log the associated test results before and after the PR’s other content is applied. We filter out task instances without at least one test where its status changes from a fail…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Through these stages of filtering, the original 90 , 000 PRs are filtered down to the 2 , 294 task instances which comprise SWE-bench. A final breakdown of these task instances across repositories is presented in Figure 3 , and Table 1 highlights the key features of SWE-bench…"
+              }
+            ]
+          },
+          {
+            "text": "In each task, the model receives the issue text and a complete codebase, and must output a patch file that says which lines to change. Issue descriptions average 195 words, while codebases contain thousands of files. The reference solutions edit 1.7 files, 3.0 functions and 32.8 lines on average, so models must work across several locations in a large codebase without hints about where to edit.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Model input. A model is given an issue text description and a complete codebase. The model is then tasked to make an edit to the codebase to resolve the issue. In practice, we represent edits as patch files, which specify which lines in the codebase to modify in order to…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Diverse long inputs. Issue descriptions are typically long and detailed ( 195 words on average), and codebases regularly contain many thousands of files. Solving SWE-bench requires identifying the relatively small number of lines that need to be edited to solve an issue…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Cross-context code editing. Unlike prior settings that may constrain edit scope to an individual function or class (e.g., Chen et al. , 2021 ; Cassano et al. , 2022 ) or provide cloze -style fill-in blanks (e.g., Lu et al. , 2021 ; Fried et al. , 2023 ), SWE-bench does not…"
+              }
+            ]
+          },
+          {
+            "text": "Because a whole codebase cannot fit into a model's context window, the authors test two ways of choosing files. Sparse retrieval uses BM25, a classic keyword-based ranking method, and fills the prompt with as many top-ranked files as fit within a chosen limit. The oracle setting instead provides exactly the files edited by the reference patch. This is less realistic, since a real engineer would not know those files in advance, but it helps analysis. The evaluated models are ChatGPT-3.5, GPT-4, Claude 2 and SWE-Llama.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "To address this issue for our baselines, we simply use a generic retrieval system to select the files to insert as context. In particular, we evaluate models under two relevant context settings: 1) sparse retrieval and 2) an oracle retrieval."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "Sparse retrieval. Dense retrieval methods are ill-suited to our setting due to very long key and query lengths, and especially the unusual setting of retrieving code documents with natural language queries. Therefore, we choose to use BM25 retrieval ( Robertson et al. , 2009…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "“Oracle” retrieval. For analysis purposes we also consider a setting where we “retrieve” the files edited by the reference patch that solved the issue on GitHub. This “oracle” setting is less realistic, since an engineer working on addressing an issue may not know a priori…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "Due to the need to process long sequence lengths, there are only a few models that are currently suitable for SWE-bench. Thus we evaluate ChatGPT-3.5 ( gpt-3.5-turbo-16k-0613 ), GPT-4 ( gpt-4-32k-0613 ), Claude 2, and SWE-Llama with their context limits shown in Table 4 ."
+              }
+            ]
+          },
+          {
+            "text": "The authors also fine-tune two open models. They found that off-the-shelf CodeLlama variants usually output placeholder responses or unrelated code. So they trained CodeLlama-Python 7b and 13b on 19,000 issue-PR pairs from 37 other repositories, kept separate from the benchmark's repositories to avoid contamination. Training used LoRA, which updates only the attention sublayer weights, and dropped sequences over 30,000 tokens, leaving 10,000 instances. The results are called SWE-Llama. The authors also made SWE-bench Lite, a 300-instance subset focused on functional bug fixes.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "2 SWE- BENCH",
+                "page": 4,
+                "quote": "To encourage adoption of SWE-bench, we create a Lite subset of 300 instances from SWE-bench that have been sampled to be more self-contained, with a focus on evaluating functional bug fixes. The full filtering criteria and dataset information is included in SWE-bench Lite…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2 SWE- BENCH",
+                "page": 4,
+                "quote": "It is important to benchmark the performance of open models on SWE-bench alongside proprietary models. At the time of writing, only the CodeLlama models ( Rozi`ere et al. , 2023 ) are able to handle the very long contexts necessary. However, we observe that the off-the-shelf…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 SWE- BENCH",
+                "page": 4,
+                "quote": "Training data. We follow our data collection procedure and collect 19 , 000 issue-PR pairs from an additional 37 popular Python package repositories. In contrast to Section 2.1 , we do not require that pull requests contribute test changes. This allows us to create a much…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2 SWE- BENCH",
+                "page": 4,
+                "quote": "Training details. Given the instructions, an issue text from GitHub and the relevant code files as the prompt, we finetune SWE-Llama to generate the patch that solved the given issue (the “gold patch”). For memory efficiency, we fine-tune only the weights of the attention…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "In addition to SWE-bench our contributions include the release of a training dataset, SWE-benchtrain, which is essential for advancing open model development in this challenging domain. This dataset comprises a collection of 19 , 000 non-testing task instances derived from 37…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The paper has no formal equations, but it has a precise scoring rule. A model's patch is applied with the unix patch program. If it applies and all the associated tests pass, the issue counts as resolved. More exactly, every test in the fail-to-pass list and the pass-to-pass list must be found and have a passing status. A missing test counts as a failure.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Evaluation metrics. To evaluate a proposed solution, we apply the generated patch, using unix’s patch program, to the codebase and then execute the unit and system tests associated with the task instance. If the patch applies successfully and all of these tests pass we…"
+              },
+              {
+                "paraId": "p21-5",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 21,
+                "quote": "Evaluation Metrics Calculation. To determine task completion, we compare the test-to-status mapping parsed from log ˆ δ with the list of tests corresponding to the FAIL TO PASS and PASS TO PASS keys from the ground truth test results data structure. Determining task…"
+              }
+            ]
+          },
+          {
+            "text": "The two test lists mean different things. Fail-to-pass tests fail before the reference fix and pass after it, so they check that the issue itself is addressed. Pass-to-pass tests were already passing, so they check that existing behavior is not broken. A median of 51 such extra tests run per task.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Robust evaluation. For each task instance, there is at least one fail-to-pass test which was used to test the reference solution, and 40% of instances have at least two fail-to-pass tests. These tests evaluate whether the model addressed the problem in the issue. In addition,…"
+              },
+              {
+                "paraId": "p21-6",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 21,
+                "quote": "We include an expanded form of Table 1 that includes repository specific statistics in Table 11 . Table 12 presents a brief description of each repository extracted from the repository’s documentation along with the repository’s associated open source license. The associated…"
+              },
+              {
+                "paraId": "p23-5",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 23,
+                "quote": "within a file, changing ∼ 15 lines, and has a single fail to pass test to verify the correctness of the change along with 51 pass to pass tests to check whether existing behavior is preserved."
+              }
+            ]
+          },
+          {
+            "text": "The benchmark score is simply the percentage of task instances resolved. If a patch fails to apply, the harness tries to repair it by removing unnecessary context lines and recalculating header values. If it still fails, or the test command fails, that instance scores 0.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Evaluation metrics. To evaluate a proposed solution, we apply the generated patch, using unix’s patch program, to the codebase and then execute the unit and system tests associated with the task instance. If the patch applies successfully and all of these tests pass we…"
+              },
+              {
+                "paraId": "p21-4",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 21,
+                "quote": "Steps 1 through 4 reliably do not fail due to verification during the task instance validation process. If applying the prediction patch (Step 5) fails, we attempt to repair the prediction patch file by removing unnecessary context lines and recalculating the header values…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "With BM25 retrieval, models struggle badly. Claude 2 is best at 1.96% resolved at a 13k context limit, falling to 1.87 at 27k and 1.22 at 50k. SWE-Llama 7b gets 0.70, 0.31 and 0.00 at the same limits, and SWE-Llama 13b gets 0.70, 0.48 and 0.00. Models do best with the shortest context window.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "We report results for models using different retrieval mechanisms and prompting styles, then provide some analysis and insight into model performance and difficulty. We summarize models’ performance using BM25 retrieval in Table 5 . Across the board, models struggle…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "Sparse retrieval. Dense retrieval methods are ill-suited to our setting due to very long key and query lengths, and especially the unusual setting of retrieving code documents with natural language queries. Therefore, we choose to use BM25 retrieval ( Robertson et al. , 2009…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Published as a conference paper at ICLR 2024 | 4.2 I NPUT F ORMAT | 4.3 M ODELS | Table 2: Model resolve rates with BM25 retrieval, with different maximum context lengths. | Max. Content | Model 13 k 27 k 50 k | Claude 2 1.96 1.87 1.22 SWE-Llama 7b 0.70 0.31 0.00 SWE-Llama…"
+              }
+            ]
+          },
+          {
+            "text": "Retrieval is part of the problem. At the 27,000-token limit, BM25 retrieves all the oracle files in about 40% of instances, but in almost half it retrieves none of them. With oracle files, Claude 2 resolves 4.8% of issues. Longer context hurts: Claude 2's performance drops considerably as total input length grows, even when a larger BM25 limit raises recall. The authors conclude that models are ineffective at localizing the code that needs updating. In an ablation that collapses oracle files except for lines near the true edit, GPT-4 rises from 1.3% to 3.4% and Claude 2 from 4.8% to 5.9%.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "We compare the BM25 retrieval results with those of the “oracle” retrieval setting, as shown in Table 3 . We observe that in approximately 40% of instances, BM25 retrieves a superset of the oracle files for the 27 , 000 -token context limit. However, in almost half of the…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "To analyze the importance of the retriever to the overall system results, we present the “oracle” retrieval results in Appendix Table 18 . There, Claude 2 is able to resolve 4.8% of issues using the “oracle” retriever. We further analyze the importance of context in the…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "Difficulty correlates with context length. Chat models may be pre-trained on long sequences of code but are typically asked to generate shorter coder snippets with limited context provided to frame the question. As shown in Figure 5 , we see that as total context length…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "true pull request (with ± 15 lines of buffer) shown in Table 6 . In this setting, we see increases in performance, with GPT-4 jumping from 1.3% to 3.4% and Claude 2 from 4.8% to 5.9% ."
+              }
+            ]
+          },
+          {
+            "text": "Different models solve different issues. In the oracle setting Claude 2 and SWE-Llama 13b resolve 110 and 91 instances, yet Claude 2 solves only 42% of those that SWE-Llama solved. Some issues contain embedded images, found in 32% of matplotlib and 10% of seaborn instances versus 2% overall, which may need multimodal models.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "Difficulty differs across repositories. When breaking performance down by repository, all models trend similarly across different repositories as show in Figure 4 . Despite this, the issues resolved by each model do not necessarily overlap extensively. For example, in the…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5 R ESULTS",
+                "page": 6,
+                "quote": "This may also be related to the presence of images in issues, which can be encoded into the issue markdown with embedded image links (i.e. ![image][https://...] ). Some repositories naturally feature more instances with images; for example 32 % of matplotlib and 10 % of…"
+              }
+            ]
+          },
+          {
+            "text": "Performance shows little difference between PRs created before and after 2023, except for GPT-4, which the authors take as promising evidence that models are not simply recalling newer repository versions. The fine-tuned SWE-Llama models do surprisingly poorly with BM25 context, which the authors suspect is because they were trained on oracle context. Asking models to regenerate whole files is worse than generating patches: Claude 2 scores 2.2% versus 4.8%.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Difficulty does not correlate with issue resolution date. In Table 7 we show model results in the “oracle” retrieval setting, partitioned by date, for PRs created before or after 2023. We find that for most models there’s little difference in performance before or after this…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Finetuned models are sensitive to context distribution shifts. The finetuned models SWE-Llama 7b and 13b perform surprisingly poorly with BM25 retrieved context. As these models were finetuned using the “oracle” retrieval as context, we suspect this shift in context makes it…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Generating patches is easier than generating whole files. Models are often trained using standard code files and likely rarely see patch files. We generally formulate our task to have models generate patch files as opposed to recreating the entire file with their proposed…"
+              }
+            ]
+          },
+          {
+            "text": "Generated patches are shorter and simpler than reference ones. For Claude 2, successfully applied patches average 19.6 lines versus 44.1 for the matching gold patches, and models rarely edit more than one file. The authors also note that models write primitive Python, do not reuse existing codebase helpers, and take a greedy approach. In the appendix, among patches that applied but did not resolve the issue, most solve no fail-to-pass test, and 60% to 70% of those are no-ops that change nothing relevant.",
+            "sources": [
+              {
+                "paraId": "p7-7",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Language models tend to generate shorter, simpler edits. Model generated patch files tend to add and remove fewer lines than their respective gold patch. As shown in Table 8 , compared to an average gold patch, model generated patch files that apply correctly are less than…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Published as a conference paper at ICLR 2024 | Model Total Lines Added Removed Functions Files | Claude 2 19.6 4.2 1.9 1.1 1.0 Gold 44.1 12.0 5.8 2.1 1.2 | ChatGPT-3.5 30.1 3.8 2.7 1.6 1.0 Gold 39.6 9.5 6.1 1.9 1.2 | GPT-4 20.9 4.4 1.5 1.0 1.0 Gold 33.6 8.4 3.8 1.9 1.1 |…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "5 R ESULTS",
+                "page": 9,
+                "quote": "Comparing results across all the examples we consider, we notice a few prominent trends in behavior. Models tend to write primitive Python code and do not leverage existing third-party libraries or the rest of the codebase for their solutions. Models’ generations also reflect…"
+              },
+              {
+                "paraId": "p27-5",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 27,
+                "quote": "In Table 23 , we categorize patch generations that successfully applied according to these six cases. We find that of non-“Resolved” issues, the majority of patch generations proposed by the model do not solve a single F2P test case from the corresponding task instance…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "All task instances are in Python, so other languages and domains are not covered. The experiments are deliberately simple baselines, not the best possible methods. Execution-based testing alone cannot guarantee quality, because generated code can be less comprehensive, efficient or readable than human-written solutions.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "7 D ISCUSSION",
+                "page": 10,
+                "quote": "Limitations and future directions. SWE-bench task instances are all in Python; we hope to apply SWE-bench’s task instance collection procedure to expand its coverage to more programming languages and domains. Second, our experiments aim to establish a baseline of the simplest…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "7 D ISCUSSION",
+                "page": 10,
+                "quote": "Lastly, while this work evaluates models using execution-based code testing, relying solely on this method is insufficient to guarantee reliable performance of model generations, as we find automated code generations from LMs can frequently be less comprehensive, efficient,…"
+              }
+            ]
+          },
+          {
+            "text": "Evaluation is time-consuming and can need costly compute or API credits. Because early scores are low, the authors admit the benchmark may be intimidating for initial systems. Due to budget limits, GPT-4 was evaluated on a 25% random subset in some settings, which may affect its numbers. The oracle setting is also not fully comprehensive, since edited files alone may miss needed context. Finally, the baselines have a limited view of the codebase, so many fixes fail because a change does not account for other modules that depend on it.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Evaluating LMs on SWE-bench can be time-consuming and, depending on the model, require a costly amount of compute or API credits. Given that initial performance returns as presented in Section 5 are quite low, SWE-bench’s difficulty makes it useful for gauging LM progress in…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5 R ESULTS",
+                "page": 7,
+                "quote": "Table 7: We compare performance on task instances from before and after 2023 in the “Oracle” retrieval setting. Most models show little difference in performance. ∗ Due to budget constraints, GPT-4 is evaluated on a 25% random subset of SWE-bench tasks, which may impact…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 E XPERIMENTAL S ETUP",
+                "page": 5,
+                "quote": "“Oracle” retrieval. For analysis purposes we also consider a setting where we “retrieve” the files edited by the reference patch that solved the issue on GitHub. This “oracle” setting is less realistic, since an engineer working on addressing an issue may not know a priori…"
+              },
+              {
+                "paraId": "p27-6",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 27,
+                "quote": "Generally, the cases where model generations pass some, but not all tests (“Breaking Resolved”, “Partially Resolved”, “Work in Progress”) cumulatively represent a smaller subset of problems relative to the other three categories. From manual inspection of several of these…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors encourage future work on agent-based approaches and tool-augmented language models, and hope to extend the collection procedure to more languages and domains. Their appendix suggests that giving models execution feedback, so they can run fixes against existing tests before deciding whether to submit, could be valuable.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "7 D ISCUSSION",
+                "page": 10,
+                "quote": "Limitations and future directions. SWE-bench task instances are all in Python; we hope to apply SWE-bench’s task instance collection procedure to expand its coverage to more programming languages and domains. Second, our experiments aim to establish a baseline of the simplest…"
+              },
+              {
+                "paraId": "p28-4",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 28,
+                "quote": "potential value of providing feedback via an execution environment that would allow models to run fixes against existing tests, then decide whether to continue editing or submit the patch for review."
+              }
+            ]
+          },
+          {
+            "text": "They also point to other directions: processing images in issues, training models to discover information from the wider codebase, and using software engineering metrics such as cyclomatic complexity to judge patch quality. Because new tasks can be collected from issues created after a model's training date, the benchmark can be refreshed over time. They also hope SWE-bench can serve as a testbed for safe, verifiable AI-driven software engineering.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "2 SWE- BENCH",
+                "page": 3,
+                "quote": "Continually updatable . Our collection process can be easily applied to any Python repository on GitHub and requires minimal human intervention. Therefore, we can extend SWE-bench with a continual supply of new task instances and evaluate LMs on issues created after their…"
+              },
+              {
+                "paraId": "p40-4",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 40,
+                "quote": "Discussion. The baseline model’s inability to solve this issue can be directly attributed to a lack of an image input. We include this example to demonstrate that debugging real software issues may involve digesting images; this presents a whole separate body of understanding…"
+              },
+              {
+                "paraId": "p50-2",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 50,
+                "quote": "Discussion. For this task instance from the sphinx-doc/sphinx repository, a model is asked to write logic to fix a case where the title is incorrectly being rendered. Simply understanding the jargon being used and mapping such words to logic within the codebase is a…"
+              },
+              {
+                "paraId": "p29-6",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 29,
+                "quote": "We look specifically at successfully applied Claude 2 patch predictions in the “Oracle” retrieval setting for the psf/requests repository, which several models perform best at as reflected in Figure 4 . Per prediction, we apply the patch to the codebase, then calculate the…"
+              },
+              {
+                "paraId": "p32-3",
+                "section": "10 A CKNOWLEDGEMENTS",
+                "page": 32,
+                "quote": "As reasoning on code has emerged as a foundational skill underlying many LM’s capability, a potential future of machine-automated software engineering raises many important questions and has important potential ramifications with regards to AI Safety ( Gros et al. , 2023 ).…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n A[Scrape about 90000 PRs from 12 Python repos] --> B[Attribute filter: merged PR resolves issue and edits tests]\n B --> C[Execution filter: run tests before and after PR]\n C --> D[Keep instances with a fail-to-pass test]\n D --> E[2294 task instances]\n E --> F[Input: issue text plus codebase]\n F --> G{Choose context files}\n G --> H[BM25 retrieval]\n G --> I[Oracle files from gold patch]\n H --> J[Model generates patch]\n I --> J\n J --> K[Apply patch and run tests]\n K --> L[Resolved if fail-to-pass and pass-to-pass tests pass]",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "GitHub issues and pull requests",
+        "explainer": "An issue is a ticket describing a bug or feature request. A pull request is a proposed code change that maintainers review and merge to fix it."
+      },
+      {
+        "name": "Unit tests",
+        "explainer": "Small automatic checks that run code and report pass or fail. They let us verify a fix without a human reading it."
+      },
+      {
+        "name": "Context window and retrieval",
+        "explainer": "A language model can only read a limited amount of text at once. Retrieval, like BM25 keyword ranking, picks which files to put in that limited space."
+      }
+    ],
     "tags": [
-      "nlp",
-      "ai",
-      "software engineering"
+      "benchmark",
+      "software-engineering",
+      "code-generation",
+      "language-models",
+      "evaluation"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a mini SWE-bench for one small Python repo: scrape merged PRs that link an issue and edit tests, run the tests before and after each PR, keep fail-to-pass cases, then score an LLM that gets BM25-retrieved files."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
