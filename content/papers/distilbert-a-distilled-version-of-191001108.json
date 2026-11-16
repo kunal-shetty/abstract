@@ -13,30 +13,551 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1910.01108",
   "pageUrl": "https://arxiv.org/abs/1910.01108",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "As Transfer Learning from large-scale pre-trained models becomes more prevalent in Natural Language Processing (NLP), operating these large models in on-the-edge and/or under constrained computational training or inference budgets remains challenging. In this work, we propose a method to pre-train a smaller general-purpose language representation model, called DistilBERT, which can then be fine-tuned with good performances on a wide range of tasks like its larger counterparts. While most prior work investigated the use of distillation for building task-specific models, we leverage knowledge distillation during the pre-training phase and show that it is possible to reduce the size of a BERT model by 40%, while retaining 97% of its language understanding capabilities and being 60% faster. To leverage the inductive biases learned by larger models during pre-training, we introduce a triple loss combining language modeling, distillation and cosine-distance losses. Our smaller, faster and lighter model is cheaper to pre-train and we demonstrate its capabilities for on-device computations in a proof-of-concept experiment and a comparative on-device study.",
   "content": {
-    "kind": "abstract",
-    "hook": "40% smaller, 60% faster, 97% as good as BERT",
-    "whyItMatters": "DistilBERT is the go-to model when BERT is too slow or too big.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp"
+    "kind": "story",
+    "hook": "A BERT that is 40% smaller and 60% faster, yet keeps 97% of its skill",
+    "whyItMatters": "Smaller language models can run faster, cost less to train, and fit on phones without losing much accuracy.",
+    "heroStat": {
+      "value": "97%",
+      "label": "of BERT's language understanding kept, with 40% fewer parameters and 60% faster inference"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Large pre-trained language models often have several hundred million parameters, and bigger ones keep scoring better. But this raises environmental cost, and growing computation and memory needs may hamper running them on-device.",
+        "visual": {
+          "kind": "stat",
+          "value": "Hundreds of millions",
+          "label": "parameters in many pre-trained language models"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Use knowledge distillation during pre-training, not just for one task. A small student model learns to copy a larger teacher, BERT, so the student can still be fine-tuned for many tasks.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Teacher: BERT",
+            "Student: half the layers",
+            "Student copies teacher's soft predictions",
+            "Fine-tune on any task"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "DistilBERT removes token-type embeddings and the pooler, and halves the layers. It starts from every second teacher layer and trains with a triple loss: distillation, masked language modeling, and cosine distance.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[BERT teacher] --> B[Take one layer out of two]\nB --> C[DistilBERT student]\nA --> D[Soft targets]\nD --> E[Triple loss]\nC --> E\nE --> C"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On GLUE, DistilBERT scores 77.0 against BERT-base's 79.5. It has 66 million parameters versus 110 million, and a full STS-B pass on CPU takes 410 seconds versus 668.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Inference time in seconds, full STS-B pass on CPU, batch size 1 (lower is better)",
+          "data": [
+            {
+              "label": "ELMo",
+              "value": 895,
+              "highlight": false
+            },
+            {
+              "label": "BERT-base",
+              "value": 668,
+              "highlight": false
+            },
+            {
+              "label": "DistilBERT",
+              "value": 410,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors report DistilBERT is 71% faster than BERT on an iPhone 7 Plus question answering app, weighing 207 MB, and note quantization could shrink it further. They released weights and code in Transformers.",
+        "visual": {
+          "kind": "stat",
+          "value": "71%",
+          "label": "faster than BERT on iPhone 7 Plus, excluding tokenization"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "In the last two years, large pre-trained language models have become a basic tool in many NLP tasks. This approach is called transfer learning: a model first learns general language skills from a lot of text, and is then fine-tuned for a specific job. These models often have several hundred million parameters, and the paper notes that training even larger models still gives better results on downstream tasks.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The last two years have seen the rise of Transfer Learning approaches in Natural Language Processing (NLP) with large-scale pre-trained language models becoming a basic tool in many NLP tasks [Devlin et al., 2018, Radford et al., 2019, Liu et al., 2019]. While these models…"
+              }
+            ]
+          },
+          {
+            "text": "The authors raise two concerns about this trend. First, there is the environmental cost of exponentially scaling the computational requirements of these models. Second, running such models on a device in real time could enable new applications, but their growing computational and memory requirements may hamper wide adoption. The paper asks whether a much smaller model can reach similar performance while being faster at inference time and needing a smaller training budget.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The trend toward bigger models raises several concerns. First is the environmental cost of exponentially scaling these models’ computational requirements as mentioned in Schwartz et al. [2019], Strubell et al. [2019]. Second, while operating these models on-device in…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this paper, we show that it is possible to reach similar performances on many downstream-tasks using much smaller language models pre-trained with knowledge distillation, resulting in models that are lighter and faster at inference time, while also requiring a smaller…"
+              }
+            ]
+          },
+          {
+            "text": "The tool they use is knowledge distillation. A compact student model is trained to reproduce the behaviour of a larger teacher model, or of an ensemble of models. Normal classification training pushes the model towards probability one on the correct label. But the near-zero probabilities on wrong classes are not all equal, and they partly reflect how well the model generalises. For example, for the sentence about the beginning of a beautiful [MASK], BERT-base gives high probability to day and life, and a long tail of valid answers such as future, story and world. A student that sees this full distribution gets a richer signal than one that sees only the single correct label. Most earlier work used distillation to build task-specific models. This paper applies it during pre-training instead.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "Knowledge distillation [Bucila et al., 2006, Hinton et al., 2015] is a compression technique in which a compact model - the student - is trained to reproduce the behaviour of a larger model - the teacher - or an ensemble of models."
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "In supervised learning, a classification model is generally trained to predict an instance class by maximizing the estimated probability of gold labels. A standard training objective thus involves minimizing the cross-entropy between the model’s predicted distribution and the…"
+              },
+              {
+                "paraId": "p2-12",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 2,
+                "quote": "2 https://github.com/huggingface/transformers 3 E.g. BERT-base’s predictions for a masked token in \" I think this is the beginning of a beautiful [MASK] \" comprise two high probability tokens ( day and life ) and a long tail of valid predictions ( future , story , world ...)."
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "As Transfer Learning from large-scale pre-trained models becomes more prevalent in Natural Language Processing (NLP), operating these large models in on-theedge and/or under constrained computational training or inference budgets remains challenging. In this work, we propose…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The student, DistilBERT, has the same general architecture as BERT. The token-type embeddings and the pooler are removed, and the number of layers is reduced by a factor of 2. The authors chose to cut layers rather than hidden size. Their investigations showed that changing the last dimension of the tensor, the hidden size, affects computation efficiency less (for a fixed parameter budget) than changing other factors such as the number of layers. Most Transformer operations, like linear layers and layer normalisation, are already highly optimised in modern linear algebra frameworks.",
+            "sources": [
+              {
+                "paraId": "p2-10",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 2,
+                "quote": "Student architecture In the present work, the student - DistilBERT - has the same general architecture as BERT. The token-type embeddings and the pooler are removed while the number of layers is reduced by a factor of 2. Most of the operations used in the Transformer…"
+              }
+            ]
+          },
+          {
+            "text": "Initialization is important so that the smaller network converges. Since teacher and student share the same dimensions, the student is initialised from the teacher by taking one layer out of two.",
+            "sources": [
+              {
+                "paraId": "p2-11",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 2,
+                "quote": "Student initialization In addition to the previously described optimization and architectural choices, an important element in our training procedure is to find the right initialization for the sub-network to converge. Taking advantage of the common dimensionality between…"
+              }
+            ]
+          },
+          {
+            "text": "Following the best practices for training BERT from Liu et al. [2019], DistilBERT is distilled on very large batches, up to 4K examples per batch, using gradient accumulation (adding up gradients from several small steps before updating the weights). It uses dynamic masking and drops the next sentence prediction objective. It is trained on the same corpus as BERT, a concatenation of English Wikipedia and Toronto Book Corpus, on 8 16GB V100 GPUs for approximately 90 hours. For comparison, the paper says RoBERTa required 1 day of training on 1024 32GB V100.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Distillation We applied best practices for training BERT model recently proposed in Liu et al. [2019]. As such, DistilBERT is distilled on very large batches leveraging gradient accumulation (up to 4K examples per batch) using dynamic masking and without the next sentence…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Data and compute power We train DistilBERT on the same corpus as the original BERT model: a concatenation of English Wikipedia and Toronto Book Corpus [Zhu et al., 2015]. DistilBERT was trained on 8 16GB V100 GPUs for approximately 90 hours. For the sake of comparison, the…"
+              }
+            ]
+          },
+          {
+            "text": "The training objective is a triple loss. It combines the distillation loss, the masked language modeling loss (the usual BERT task of guessing hidden words), and a cosine embedding loss that tends to align the directions of the student and teacher hidden state vectors. The authors found the cosine loss beneficial to add.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "The final training objective is a linear combination of the distillation loss L ce with the supervised training loss, in our case the masked language modeling loss L mlm [Devlin et al., 2018]. We found it beneficial to add a cosine embedding loss ( L cos ) which will tend to…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Using a triple loss, we show that a 40% smaller Transformer (Vaswani et al. [2017]) pre-trained through distillation via the supervision of a bigger Transformer language model can achieve similar performance on a variety of downstream tasks, while being 60% faster at…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Distillation loss: L_ce = sum over i of t_i * log(s_i), where t_i is the probability the teacher gives to class i and s_i is the probability the student gives to it. In words, the student is scored on how closely its whole probability distribution matches the teacher's, not just on whether it picked the right class. The paper describes this as a rich training signal because it uses the full teacher distribution.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "Training loss The student is trained with a distillation loss over the soft target probabilities of the teacher: L ce = P"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "i t i ∗ log( s i ) where t i (resp. s i ) is a probability estimated by the teacher (resp. the student). This objective results in a rich training signal by leveraging the full teacher distribution. Following Hinton et al. [2015] we used a softmax-temperature : p i = exp( z i…"
+              }
+            ]
+          },
+          {
+            "text": "Softmax with temperature: p_i = exp(z_i / T) divided by the sum over j of exp(z_j / T). Here z_i is the model's score for class i and T is the temperature. The temperature controls how smooth the output distribution is. The same T is applied to the student and the teacher during training. At inference, T is set to 1, which gives back a standard softmax.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "i t i ∗ log( s i ) where t i (resp. s i ) is a probability estimated by the teacher (resp. the student). This objective results in a rich training signal by leveraging the full teacher distribution. Following Hinton et al. [2015] we used a softmax-temperature : p i = exp( z i…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "j exp( z j /T ) where T controls the smoothness of the output distribution and z i is the model score for the class i . The same temperature T is applied to the student and the teacher at training time, while at inference, T is set to 1 to recover a standard softmax ."
+              }
+            ]
+          },
+          {
+            "text": "Final objective: a linear combination, meaning a weighted sum, of the distillation loss L_ce with the supervised masked language modeling loss L_mlm, plus the cosine embedding loss L_cos. L_mlm keeps the student learning from the real text. L_ce makes it copy the teacher's output probabilities. L_cos makes its internal hidden vectors point in the same direction as the teacher's. The weights of the combination are not given in the text provided.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 Knowledge distillation",
+                "page": 2,
+                "quote": "The final training objective is a linear combination of the distillation loss L ce with the supervised training loss, in our case the masked language modeling loss L mlm [Devlin et al., 2018]. We found it beneficial to add a cosine embedding loss ( L cos ) which will tend to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "General language understanding. The authors test on GLUE, a collection of 9 datasets for evaluating natural language understanding systems. They report development-set scores, fine-tuning without ensembling or multi-task schemes. BERT and DistilBERT numbers are medians of 5 runs with different seeds. The baseline is an ELMo encoder followed by two BiLSTMs. The macro-scores (average over tasks) are 68.7 for ELMo, 79.5 for BERT-base and 77.0 for DistilBERT. DistilBERT is always on par with or better than the ELMo baseline, and retains 97% of BERT's performance with 40% fewer parameters.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "4 Experiments",
+                "page": 3,
+                "quote": "General Language Understanding We assess the language understanding and generalization capabilities of DistilBERT on the General Language Understanding Evaluation (GLUE) benchmark [Wang et al., 2018], a collection of 9 datasets for evaluating natural language understanding…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "4 Experiments",
+                "page": 3,
+                "quote": "The results on each of the 9 tasks are showed on Table 1 along with the macro-score (average of individual scores). Among the 9 tasks, DistilBERT is always on par or improving over the ELMo baseline (up to 19 points of accuracy on STS-B). DistilBERT also compares surprisingly…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Table 1: DistilBERT retains 97% of BERT performance. Comparison on the dev sets of the GLUE benchmark. ELMo results as reported by the authors. BERT and DistilBERT results are the medians of 5 runs with different seeds."
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "ELMo 68.7 44.1 68.6 76.6 71.1 86.2 53.4 91.5 70.4 56.3 BERT-base 79.5 56.3 86.7 88.6 91.8 89.6 69.3 92.7 89.0 53.5 DistilBERT 77.0 51.3 82.2 87.5 89.2 88.5 59.9 91.3 86.9 56.3"
+              }
+            ]
+          },
+          {
+            "text": "Downstream tasks. On IMDb sentiment classification, test accuracy is 93.46 for BERT-base and 92.82 for DistilBERT, so DistilBERT is only 0.6 points behind while being 40% smaller. On SQuAD v1.1 question answering, EM/F1 is 81.2/88.5 for BERT-base and 77.7/85.8 for DistilBERT, within 3.9 points of the full BERT. Adding a second distillation step during fine-tuning, using a BERT already fine-tuned on SQuAD as teacher, gives 79.1/86.9 in Table 2.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "4 Experiments",
+                "page": 3,
+                "quote": "Downstream tasks We further study the performances of DistilBERT on several downstream tasks under efficient inference constraints: a classification task (IMDb sentiment classification - Maas et al. [2011]) and a question answering task (SQuAD v1.1 - Rajpurkar et al. [2016])."
+              },
+              {
+                "paraId": "p3-10",
+                "section": "4 Experiments",
+                "page": 3,
+                "quote": "As shown in Table 2, DistilBERT is only 0.6% point behind BERT in test accuracy on the IMDb benchmark while being 40% smaller. On SQuAD, DistilBERT is within 3.9 points of the full BERT."
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Table 2: DistilBERT yields to comparable performance on downstream tasks. Comparison on downstream tasks: IMDb (test accuracy) and SQuAD 1.1 (EM/F1 on dev set). D: with a second step of distillation during fine-tuning."
+              },
+              {
+                "paraId": "p3-11",
+                "section": "4 Experiments",
+                "page": 3,
+                "quote": "We also studied whether we could add another step of distillation during the adaptation phase by fine-tuning DistilBERT on SQuAD using a BERT model previously fine-tuned on SQuAD as a"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "teacher for an additional term in the loss (knowledge distillation). In this setting, there are thus two successive steps of distillation, one during the pre-training phase and one during the adaptation phase. In this case, we were able to reach interesting performances given…"
+              }
+            ]
+          },
+          {
+            "text": "Size and speed. Table 3 compares models on a full pass over the STS-B development set on an Intel Xeon E5-2690 v3 CPU with batch size 1. ELMo has 180 million parameters and takes 895 seconds, BERT-base has 110 million and takes 668, and DistilBERT has 66 million and takes 410. The paper summarises this as 40% fewer parameters and 60% faster.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "To further investigate the speed-up/size trade-off of DistilBERT, we compare (in Table 3) the number of parameters of each model along with the inference time needed to do a full pass on the STS- B development set on CPU (Intel Xeon E5-2690 v3 Haswell @2.9GHz) using a batch…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Table 3: DistilBERT is significantly smaller while being constantly faster. Inference time of a full pass of GLUE task STS-B (sentiment analysis) on CPU with a batch size of 1."
+              }
+            ]
+          },
+          {
+            "text": "On-device test. The authors built a mobile question answering application and compared average inference time on an iPhone 7 Plus against their BERT-base question answering model. Excluding tokenization, DistilBERT is 71% faster than BERT, and the whole model weighs 207 MB, which could be reduced further with quantization.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "On device computation We studied whether DistilBERT could be used for on-the-edge applications by building a mobile application for question answering. We compare the average inference time on a recent smartphone (iPhone 7 Plus) against our previously trained question…"
+              }
+            ]
+          },
+          {
+            "text": "Ablation study. Table 4 shows changes in GLUE macro-score relative to the full triple loss with teacher initialization. Removing L_ce costs 2.96 points, removing L_cos costs 1.46, and removing L_mlm costs only 0.31. Using the triple loss with random weight initialization costs 3.69. So the two distillation-related losses account for a large portion of the performance, and good initialization matters most.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "∅ - L cos - L mlm -2.96 L ce - ∅ - L mlm -1.46 L ce - L cos - ∅ -0.31 Triple loss + random weights initialization -3.69"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "In this section, we investigate the influence of various components of the triple loss and the student initialization on the performances of the distilled model. We report the macro-score on GLUE. Table 4 presents the deltas with the full triple loss: removing the Masked…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "DistilBERT does not fully match BERT. In Table 1, CoLA drops from 56.3 to 51.3, RTE from 69.3 to 59.9, and MNLI from 86.7 to 82.2. On SQuAD, EM falls from 81.2 to 77.7. The 97% figure is an overall retention, not a per-task guarantee.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "ELMo 68.7 44.1 68.6 76.6 71.1 86.2 53.4 91.5 70.4 56.3 BERT-base 79.5 56.3 86.7 88.6 91.8 89.6 69.3 92.7 89.0 53.5 DistilBERT 77.0 51.3 82.2 87.5 89.2 88.5 59.9 91.3 86.9 56.3"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Table 2: DistilBERT yields to comparable performance on downstream tasks. Comparison on downstream tasks: IMDb (test accuracy) and SQuAD 1.1 (EM/F1 on dev set). D: with a second step of distillation during fine-tuning."
+              },
+              {
+                "paraId": "p3-8",
+                "section": "4 Experiments",
+                "page": 3,
+                "quote": "The results on each of the 9 tasks are showed on Table 1 along with the macro-score (average of individual scores). Among the 9 tasks, DistilBERT is always on par or improving over the ELMo baseline (up to 19 points of accuracy on STS-B). DistilBERT also compares surprisingly…"
+              }
+            ]
+          },
+          {
+            "text": "Speed was measured in a narrow setup: one CPU, batch size 1, one dataset pass for the main table, and one phone for the on-device study, which the abstract calls a proof of concept. The student is initialised from the teacher using shared dimensions, so the approach assumes a teacher of compatible size is available. Training used English Wikipedia and Toronto Book Corpus, and the text provided reports no other languages. The ablation reports only the GLUE macro-score.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "To further investigate the speed-up/size trade-off of DistilBERT, we compare (in Table 3) the number of parameters of each model along with the inference time needed to do a full pass on the STS- B development set on CPU (Intel Xeon E5-2690 v3 Haswell @2.9GHz) using a batch…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "On device computation We studied whether DistilBERT could be used for on-the-edge applications by building a mobile application for question answering. We compare the average inference time on a recent smartphone (iPhone 7 Plus) against our previously trained question…"
+              },
+              {
+                "paraId": "p2-11",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 2,
+                "quote": "Student initialization In addition to the previously described optimization and architectural choices, an important element in our training procedure is to find the right initialization for the sub-network to converge. Taking advantage of the common dimensionality between…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Data and compute power We train DistilBERT on the same corpus as the original BERT model: a concatenation of English Wikipedia and Toronto Book Corpus [Zhu et al., 2015]. DistilBERT was trained on 8 16GB V100 GPUs for approximately 90 hours. For the sake of comparison, the…"
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "As Transfer Learning from large-scale pre-trained models becomes more prevalent in Natural Language Processing (NLP), operating these large models in on-theedge and/or under constrained computational training or inference budgets remains challenging. In this work, we propose…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "In this section, we investigate the influence of various components of the triple loss and the student initialization on the performances of the distilled model. We report the macro-score on GLUE. Table 4 presents the deltas with the full triple loss: removing the Masked…"
+              }
+            ]
+          },
+          {
+            "text": "The provided text also contains a small inconsistency: the paragraph on the second distillation step quotes 79.8 F1 and 70.4 EM, while Table 2 lists 79.1/86.9 for that setting. Readers should check the original paper.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "teacher for an additional term in the loss (knowledge distillation). In this setting, there are thus two successive steps of distillation, one during the pre-training phase and one during the adaptation phase. In this case, we were able to reach interesting performances given…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 DistilBERT: a distilled version of BERT",
+                "page": 3,
+                "quote": "Table 2: DistilBERT yields to comparable performance on downstream tasks. Comparison on downstream tasks: IMDb (test accuracy) and SQuAD 1.1 (EM/F1 on dev set). D: with a second step of distillation during fine-tuning."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors say the model could be made smaller still with quantization, and that pruning and quantization are orthogonal to their work. In other words, they are separate compression ideas that could be studied alongside distillation. They also show that a second distillation step during fine-tuning can help on SQuAD.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "On device computation We studied whether DistilBERT could be used for on-the-edge applications by building a mobile application for question answering. We compare the average inference time on a recent smartphone (iPhone 7 Plus) against our previously trained question…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "5 Related work",
+                "page": 4,
+                "quote": "Other compression techniques have been studied to compress large models. Recent developments in weights pruning reveal that it is possible to remove some heads in the self-attention at test time without significantly degrading the performance Michel et al. [2019]. Some layers…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4 Experiments",
+                "page": 4,
+                "quote": "teacher for an additional term in the loss (knowledge distillation). In this setting, there are thus two successive steps of distillation, one during the pre-training phase and one during the adaptation phase. In this case, we were able to reach interesting performances given…"
+              }
+            ]
+          },
+          {
+            "text": "The related work section points to other directions. Task-specific distillation, such as moving a fine-tuned BERT into an LSTM classifier, is one. Multi-distillation, which combines several teachers, is another, and it includes a multilingual model pre-trained from scratch only through distillation. The authors argue that using the teacher's knowledge for initialization and extra losses leads to substantial gains over these approaches. Their conclusion calls DistilBERT a compelling option for edge applications. The trained weights and training code are available in the Transformers library from HuggingFace.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "5 Related work",
+                "page": 4,
+                "quote": "Task-specific distillation Most of the prior works focus on building task-specific distillation setups. Tang et al. [2019] transfer fine-tune classification model BERT to an LSTM-based classifier. Chatterjee [2019] distill BERT model fine-tuned on SQuAD in a smaller…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "5 Related work",
+                "page": 4,
+                "quote": "Multi-distillation Yang et al. [2019] combine the knowledge of an ensemble of teachers using multi-task learning to regularize the distillation. The authors apply Multi-Task Knowledge Distillation to learn a compact question answering model from a set of large question…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "6 Conclusion and future work",
+                "page": 5,
+                "quote": "We introduced DistilBERT, a general-purpose pre-trained version of BERT, 40% smaller, 60% faster, that retains 97% of the language understanding capabilities. We showed that a general-purpose language model can be successfully trained with distillation and analyzed the…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We have made the trained weights available along with the training code in the Transformers 2 library from HuggingFace [Wolf et al., 2019]."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[BERT teacher] --> B[Copy one layer out of two]\nB --> C[DistilBERT student with half the layers]\nD[Wikipedia and Toronto Book Corpus] --> A\nD --> C\nA --> E[Soft target probabilities with temperature T]\nC --> F[Student predictions with temperature T]\nE --> G[Distillation loss]\nF --> G\nC --> H[Masked language modeling loss]\nA --> I[Teacher hidden states]\nC --> J[Student hidden states]\nI --> K[Cosine embedding loss]\nJ --> K\nG --> L[Triple loss]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 5,
+    "prerequisites": [
+      {
+        "name": "Transformers and BERT",
+        "explainer": "A Transformer is a neural network made of stacked layers that use attention to relate words in a sentence. BERT is a Transformer pre-trained by guessing masked words, then fine-tuned for tasks."
+      },
+      {
+        "name": "Softmax and cross-entropy",
+        "explainer": "Softmax turns a model's raw scores into probabilities that add up to one. Cross-entropy measures how far predicted probabilities are from target probabilities, and training lowers it."
+      },
+      {
+        "name": "Pre-training and fine-tuning",
+        "explainer": "Pre-training teaches a model general language patterns from huge unlabeled text. Fine-tuning then adjusts it on a smaller labeled dataset for one task, like sentiment classification."
+      }
+    ],
+    "tags": [
+      "distillation",
+      "bert",
+      "model-compression",
+      "nlp",
+      "transformers"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Train a tiny student classifier on IMDb by distilling from a fine-tuned BERT. Use a softmax temperature and a weighted sum of distillation and label losses. Compare accuracy, parameter count and CPU inference time against the teacher."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
