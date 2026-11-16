@@ -23,31 +23,483 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1712.01815",
   "pageUrl": "https://arxiv.org/abs/1712.01815",
   "bucket": "classic",
-  "trendScore": 0.5,
-  "status": "published",
+  "trendScore": 0.0,
+  "status": "draft",
   "reviewed": false,
   "abstract": "The game of chess is the most widely-studied domain in the history of artificial intelligence. The strongest programs are based on a combination of sophisticated search techniques, domain-specific adaptations, and handcrafted evaluation functions that have been refined by human experts over several decades. In contrast, the AlphaGo Zero program recently achieved superhuman performance in the game of Go, by tabula rasa reinforcement learning from games of self-play. In this paper, we generalise this approach into a single AlphaZero algorithm that can achieve, tabula rasa, superhuman performance in many challenging domains. Starting from random play, and given no domain knowledge except the game rules, AlphaZero achieved within 24 hours a superhuman level of play in the games of chess and shogi (Japanese chess) as well as Go, and convincingly defeated a world-champion program in each case.",
   "content": {
-    "kind": "abstract",
-    "hook": "It taught itself chess in hours and beat the top engine",
-    "whyItMatters": "AlphaZero mastered chess, shogi and Go from self-play alone.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "ai",
-      "machine learning"
+    "kind": "story",
+    "hook": "One algorithm teaches itself chess, shogi and Go from scratch",
+    "whyItMatters": "A single self-learning method, given only the rules, beat the best specialised game programs without handcrafted chess knowledge.",
+    "heroStat": {
+      "value": "0",
+      "label": "games lost to Stockfish in a 100-game chess match"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Top chess and shogi programs rely on handcrafted evaluation features and heavily tuned alpha-beta search. They are highly tuned to their domain and cannot be generalised to other problems without significant human effort.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Handcrafted evaluation features",
+            "Tuned weights",
+            "Alpha-beta search with many heuristics",
+            "Domain-specific, hard to generalise"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "AlphaZero is a generic version of AlphaGo Zero. It replaces handcrafted knowledge with a deep neural network and tabula rasa reinforcement learning, starting from random play and knowing only the game rules.",
+        "visual": {
+          "kind": "stat",
+          "value": "Rules only",
+          "label": "No other domain knowledge given to AlphaZero"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A network outputs move probabilities and a value. Monte-Carlo tree search uses them to pick moves in self-play games. The game outcome and search results then train the network by gradient descent.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Random network] --> B[MCTS guided by network]\nB --> C[Self-play game]\nC --> D[Outcome z and search probabilities pi]\nD --> E[Gradient descent update]\nE --> B"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "AlphaZero outperformed Stockfish in chess after 300k steps, Elmo in shogi after 110k steps, and AlphaGo Lee in Go after 165k steps. In 100-game matches it lost zero games to Stockfish and eight to Elmo.",
+        "visual": {
+          "kind": "bars",
+          "unit": "thousand training steps to outperform the reference program (lower is better)",
+          "data": [
+            {
+              "label": "Chess vs Stockfish",
+              "value": 300,
+              "highlight": false
+            },
+            {
+              "label": "Shogi vs Elmo",
+              "value": 110,
+              "highlight": true
+            },
+            {
+              "label": "Go vs AlphaGo Lee",
+              "value": 165,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims a general-purpose reinforcement learning algorithm can reach superhuman performance across many challenging domains, searching far fewer positions and using no domain knowledge except the rules of the game.",
+        "visual": {
+          "kind": "stat",
+          "value": "80 thousand",
+          "label": "positions per second searched by AlphaZero in chess, versus 70 million for Stockfish"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Computer chess is as old as computer science itself. In 1997 Deep Blue defeated the human world champion, and chess programs kept improving beyond human level for the next two decades. These programs evaluate positions using features handcrafted by human grandmasters and carefully tuned weights. They combine this with alpha-beta search, a method that expands a huge tree of possible future moves while using many clever heuristics and domain-specific adaptations. The paper focuses on Stockfish, the 2016 Top Chess Engine Championship (TCEC) world champion. The authors note that such systems are highly tuned to their domain and cannot be generalised to other problems without significant human effort.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "The study of computer chess is as old as computer science itself. Babbage, Turing, Shannon, and von Neumann devised hardware, algorithms and theory to analyse and play the game of chess. Chess subsequently became the grand challenge task for a generation of artificial…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "A landmark for artificial intelligence was achieved in 1997 when Deep Blue defeated the human world champion ( 9 ). Computer chess programs continued to progress steadily beyond human level in the following two decades. These programs evaluate positions using features…"
+              }
+            ]
+          },
+          {
+            "text": "Shogi, often called Japanese chess, is described as significantly harder than chess in computational complexity. It is played on a larger board, and any captured opponent piece changes sides and may later be dropped anywhere on the board. The strongest shogi programs, such as the Computer Shogi Association (CSA) world champion Elmo, use a similar highly optimised alpha-beta search.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Shogi is a significantly harder game, in terms of computational complexity, than chess ( 2, 14 ): it is played on a larger board, and any captured opponent piece changes sides and may subsequently be dropped anywhere on the board. The strongest shogi programs, such as…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier, AlphaGo Zero reached superhuman Go using deep convolutional neural networks trained only by reinforcement learning from self-play. Go suits these networks well: its rules are translationally invariant, based on local adjacency, and symmetric under rotation and reflection. Its action space is simple and outcomes are only wins or losses. Chess and shogi are arguably less suited. Their rules depend on position, are asymmetric, include long-range interactions like the queen crossing the board, and allow draws.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "A long-standing ambition of artificial intelligence has been to create programs that can instead learn for themselves from first principles ( 26 ). Recently, the AlphaGo Zero algorithm achieved superhuman performance in the game of Go, by representing Go knowledge using deep…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Go is well suited to the neural network architecture used in AlphaGo because the rules of the game are translationally invariant (matching the weight sharing structure of convolutional networks), are defined in terms of liberties corresponding to the adjacencies between…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Chess and shogi are, arguably, less innately suited to AlphaGo ’s neural network architectures. The rules are position-dependent (e.g. pawns may move two steps forward from the second rank and promote on the eighth rank) and asymmetric (e.g. pawns only move forward, and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "AlphaZero is a more generic version of AlphaGo Zero. It replaces handcrafted knowledge with a deep neural network and a tabula rasa reinforcement learning algorithm, meaning learning from a blank start. The network takes the board position as input and outputs two things: a vector of move probabilities, and a single value estimating the expected game outcome from that position. Both are learned entirely from self-play and then used to guide the search.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "The AlphaZero algorithm is a more generic version of the AlphaGo Zero algorithm that was first introduced in the context of Go ( 29 ). It replaces the handcrafted knowledge and domainspecific augmentations used in traditional game-playing programs with deep neural networks…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Instead of a handcrafted evaluation function and move ordering heuristics, AlphaZero utilises a deep neural network ( p , v ) = f θ ( s ) with parameters θ . This neural network takes the board position s as an input and outputs a vector of move probabilities p with…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "for each action a , and a scalar value v estimating the expected outcome z from position s , v ≈ E [ z | s ] . AlphaZero learns these move probabilities and value estimates entirely from selfplay; these are then used to guide its search."
+              }
+            ]
+          },
+          {
+            "text": "Instead of alpha-beta search, AlphaZero uses a general-purpose Monte-Carlo tree search (MCTS). Each search is a series of simulated self-play games that walk down a tree from the current position to a leaf. At each step, the simulation prefers moves with a low visit count, a high move probability and a high average value, according to the current network. The search then returns a probability distribution over moves based on the visit counts at the root.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Instead of an alpha-beta search with domain-specific enhancements, AlphaZero uses a generalpurpose Monte-Carlo tree search (MCTS) algorithm. Each search consists of a series of simulated games of self-play that traverse a tree from root s root to leaf. Each simulation…"
+              }
+            ]
+          },
+          {
+            "text": "Training starts from randomly initialised parameters. Both sides in each game choose moves using MCTS. At the end, the game is scored as minus 1 for a loss, 0 for a draw and plus 1 for a win. The network is then updated so its predictions match those results. The updated network is used for subsequent self-play games.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "The parameters θ of the deep neural network in AlphaZero are trained by self-play reinforcement learning, starting from randomly initialised parameters θ . Games are played by selecting moves for both players by MCTS, a t ∼ π t . At the end of the game, the terminal position…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "where c is a parameter controlling the level of L 2 weight regularisation. The updated parameters are used in subsequent games of self-play."
+              }
+            ]
+          },
+          {
+            "text": "AlphaZero differs from AlphaGo Zero in several ways. It estimates the expected outcome, so draws can be taken into account, instead of only the probability of winning. It does not augment training data with symmetries or transform boards during search, because chess and shogi rules are asymmetric. It keeps a single network that is updated continually, and it drops the step where a new player had to win by a margin of 55% to replace the best player. It reuses the same hyper-parameters for all games, except that exploration noise is scaled to the typical number of legal moves. Board states and actions are encoded using spatial planes or a flat vector based only on the basic rules.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "AlphaGo Zero estimates and optimises the probability of winning, assuming binary win/loss outcomes. AlphaZero instead estimates and optimises the expected outcome, taking account of draws or potentially other outcomes."
+              },
+              {
+                "paraId": "p3-7",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "The rules of Go are invariant to rotation and reflection. This fact was exploited in AlphaGo and AlphaGo Zero in two ways. First, training data was augmented by generating 8 symmetries for each position. Second, during MCTS, board positions were transformed using a randomly…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "In AlphaGo Zero , self-play games were generated by the best player from all previous iterations. After each iteration of training, the performance of the new player was measured against the best player; if it won by a margin of 55% then it replaced the best player and…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "Self-play games are generated by using the latest parameters for this neural network, omitting the evaluation step and the selection of best player."
+              },
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "AlphaGo Zero tuned the hyper-parameter of its search by Bayesian optimisation. In AlphaZero we reuse the same hyper-parameters for all games without game-specific tuning. The sole exception is the noise that is added to the prior policy to ensure exploration ( 29 ); this is…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "Like AlphaGo Zero , the board state is encoded by spatial planes based only on the basic rules for each game. The actions are encoded by either spatial planes or a flat vector, again based only on the basic rules for each game (see Methods)."
+              }
+            ]
+          },
+          {
+            "text": "Training ran for 700,000 steps with mini-batches of size 4,096. It used 5,000 first-generation TPUs to generate self-play games and 64 second-generation TPUs to train the networks. A separate instance was trained for each of chess, shogi and Go, with the same settings.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "We applied the AlphaZero algorithm to chess, shogi, and also Go. Unless otherwise specified, the same algorithm settings, network architecture, and hyper-parameters were used for all three games. We trained a separate instance of AlphaZero for each game. Training proceeded…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The network is written as (p, v) = f_theta(s). Here s is the board position and theta are the network's adjustable parameters. The output p holds a probability for each possible move a, written Pr(a given s). The output v is a single number meant to approximate the expected outcome z from that position. So p answers which moves look promising, and v answers who is likely to win.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Instead of a handcrafted evaluation function and move ordering heuristics, AlphaZero utilises a deep neural network ( p , v ) = f θ ( s ) with parameters θ . This neural network takes the board position s as an input and outputs a vector of move probabilities p with…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "for each action a , and a scalar value v estimating the expected outcome z from position s , v ≈ E [ z | s ] . AlphaZero learns these move probabilities and value estimates entirely from selfplay; these are then used to guide its search."
+              }
+            ]
+          },
+          {
+            "text": "The training loss is l = (z minus v) squared, minus pi transposed times log p, plus c times the squared size of theta. The first term is a mean-squared error. It punishes the network when its value v is far from the real game result z. The second term is a cross-entropy. It pushes the network's move probabilities p to look like pi, the move distribution produced by the tree search. The third term, scaled by the constant c, is L2 weight regularisation, which discourages overly large parameters. Parameters are adjusted by gradient descent on this loss. The search improves on the raw network, and the network then learns from the search, so each round of self-play can strengthen the next.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "The parameters θ of the deep neural network in AlphaZero are trained by self-play reinforcement learning, starting from randomly initialised parameters θ . Games are played by selecting moves for both players by MCTS, a t ∼ π t . At the end of the game, the terminal position…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "( p , v ) = f θ ( s ) , l = ( z − v ) 2 − π ⊤ log p + c || θ || 2 (1)"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "where c is a parameter controlling the level of L 2 weight regularisation. The updated parameters are used in subsequent games of self-play."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Figure 1 tracks playing strength on an Elo scale (a rating system where higher means stronger) against training steps. In chess, AlphaZero outperformed Stockfish after just 4 hours (300k steps). In shogi, it outperformed Elmo after less than 2 hours (110k steps). In Go, it outperformed AlphaGo Lee after 8 hours (165k steps).",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "Figure 1 shows the performance of AlphaZero during self-play reinforcement learning, as a function of training steps, on an Elo scale ( 10 ). In chess, AlphaZero outperformed Stockfish after just 4 hours (300k steps); in shogi, AlphaZero outperformed Elmo after less than 2…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Figure 1: Training AlphaZero for 700,000 steps. Elo ratings were computed from evaluation games between different players when given one second per move. a Performance of AlphaZero in chess, compared to 2016 TCEC world-champion program Stockfish . b Performance of AlphaZero…"
+              }
+            ]
+          },
+          {
+            "text": "The fully trained programs then played 100-game matches at one minute per move against Stockfish, Elmo and the previous 3-day AlphaGo Zero. AlphaZero and AlphaGo Zero each used a single machine with 4 TPUs. Stockfish and Elmo ran at their strongest skill level with 64 threads and a 1GB hash. In chess, AlphaZero as white won 25 and drew 25, and as black won 3 and drew 47, with no losses. In shogi, it won 43, drew 2 and lost 5 as white, and won 47 and lost 3 as black. In Go it won 31 of 50 games as white and 29 of 50 as black against the 3-day AlphaGo Zero.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "We evaluated the fully trained instances of AlphaZero against Stockfish , Elmo and the previous version of AlphaGo Zero (trained for 3 days) in chess, shogi and Go respectively, playing 100 game matches at tournament time controls of one minute per move. AlphaZero and the…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "Table 1: Tournament evaluation of AlphaZero in chess, shogi, and Go, as games won, drawn or lost from AlphaZero ’s perspective, in 100 game matches against Stockfish , Elmo , and the previously published AlphaGo Zero after 3 days of training. Each program was given 1 minute…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "strongest skill level using 64 threads and a hash size of 1GB. AlphaZero convincingly defeated all opponents, losing zero games to Stockfish and eight games to Elmo (see Supplementary Material for several example games), as well as defeating the previous version of AlphaGo…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Game White Black Win Draw Loss | Chess AlphaZero Stockfish 25 25 0 Stockfish AlphaZero 3 47 0 | Shogi AlphaZero Elmo 43 2 5 Elmo AlphaZero 47 0 3 | Go AlphaZero AG0 3-day 31 – 19 AG0 3-day AlphaZero 29 – 21 | 3 The prevalence of draws in high-level chess tends to compress the…"
+              }
+            ]
+          },
+          {
+            "text": "AlphaZero searches only 80 thousand positions per second in chess and 40 thousand in shogi. Stockfish searches 70 million and Elmo 35 million. AlphaZero uses its network to focus on the most promising variations, which the authors call arguably more human-like. Figure 2 shows that its MCTS scaled more effectively with thinking time than Stockfish or Elmo. The authors say this questions the widely held belief that alpha-beta search is inherently superior in these domains. They also note that draws in high-level chess tend to compress the Elo scale.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "We also analysed the relative performance of AlphaZero ’s MCTS search compared to the state-of-the-art alpha-beta search engines used by Stockfish and Elmo . AlphaZero searches just 80 thousand positions per second in chess and 40 thousand in shogi, compared to 70 million for…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Game White Black Win Draw Loss | Chess AlphaZero Stockfish 25 25 0 Stockfish AlphaZero 3 47 0 | Shogi AlphaZero Elmo 43 2 5 Elmo AlphaZero 47 0 3 | Go AlphaZero AG0 3-day 31 – 19 AG0 3-day AlphaZero 29 – 21 | 3 The prevalence of draws in high-level chess tends to compress the…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also looked at chess openings. Each of the most common human openings, those played more than 100,000 times in an online database, was independently discovered and played often by AlphaZero in self-play. Starting from each of 12 popular openings, AlphaZero beat Stockfish. Across all those matches as white, it had 242 wins, 353 draws and 5 losses. As black, it had 48 wins, 533 draws and 19 losses.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "Finally, we analysed the chess knowledge discovered by AlphaZero . Table 2 analyses the most common human openings (those played more than 100,000 times in an online database of human chess games ( 1 )). Each of these openings is independently discovered and played frequently…"
+              },
+              {
+                "paraId": "p6-19",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "Total games: w 242 / 353 / 5 , b 48 / 533 / 19 Overall percentage: w 40.3 / 58.8 / 0.8 , b 8.0 / 88.8 / 3.2"
+              },
+              {
+                "paraId": "p6-20",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "Table 2: Analysis of the 12 most popular human openings (played more than 100,000 times in an online database ( 1 )). Each opening is labelled by its ECO code and common name. The plot shows the proportion of self-play training games in which AlphaZero played each opening,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper does not include a dedicated limitations section, so the points here come from its own notes. Each game needed a separately trained instance, and training used 5,000 first-generation TPUs for self-play, which is a lot of hardware. Matches were 100 games each, and the authors warn that the Elo scale is compressed in chess because of draws. AlphaGo Master and AlphaGo Zero were ultimately trained for 100 times longer, an effort the authors did not reproduce. Also, the Go results are shown mainly against earlier AlphaGo versions. The algorithm still needs the rules of each game and an encoding of boards and actions based on those rules.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "Like AlphaGo Zero , the board state is encoded by spatial planes based only on the basic rules for each game. The actions are encoded by either spatial planes or a flat vector, again based only on the basic rules for each game (see Methods)."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "We applied the AlphaZero algorithm to chess, shogi, and also Go. Unless otherwise specified, the same algorithm settings, network architecture, and hyper-parameters were used for all three games. We trained a separate instance of AlphaZero for each game. Training proceeded…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "1 The original AlphaGo Zero paper used GPUs to train the neural networks. 2 AlphaGo Master and AlphaGo Zero were ultimately trained for 100 times this length of time; we do not reproduce that effort here."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "The game of chess represented the pinnacle of AI research over several decades. State-ofthe-art programs are based on powerful engines that search many millions of positions, leveraging handcrafted domain expertise and sophisticated domain adaptations. AlphaZero is a generic…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Game White Black Win Draw Loss | Chess AlphaZero Stockfish 25 25 0 Stockfish AlphaZero 3 47 0 | Shogi AlphaZero Elmo 43 2 5 Elmo AlphaZero 47 0 3 | Go AlphaZero AG0 3-day 31 – 19 AG0 3-day AlphaZero 29 – 21 | 3 The prevalence of draws in high-level chess tends to compress the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself describes no later projects. Its own concluding claim is that a generic reinforcement learning algorithm, originally devised for Go, achieved superior results within a few hours, searching a thousand times fewer positions and given no domain knowledge except the rules of chess. It adds that the same algorithm was applied without modification to the more challenging game of shogi, again outperforming the state of the art within a few hours.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "The game of chess represented the pinnacle of AI research over several decades. State-ofthe-art programs are based on powerful engines that search many millions of positions, leveraging handcrafted domain expertise and sophisticated domain adaptations. AlphaZero is a generic…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "Abstract",
+                "page": 7,
+                "quote": "knowledge except the rules of chess. Furthermore, the same algorithm was applied without modification to the more challenging game of shogi, again outperforming the state of the art within a few hours."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Random initial network] --> B[Network gives move probabilities p and value v]\nB --> C[MCTS using network guidance]\nC --> D[Search probabilities pi]\nD --> E[Pick moves for both players]\nE --> F[Self-play game ends]\nF --> G[Score outcome z as -1, 0 or +1]\nG --> H[Loss on z vs v and pi vs p]\nH --> I[Gradient descent updates network]\nI --> B",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Reinforcement learning",
+        "explainer": "An agent learns by trying actions and getting rewards. In games, the reward is the final result: win, draw or loss. Over many games it learns which choices lead to better results."
+      },
+      {
+        "name": "Monte-Carlo tree search",
+        "explainer": "A way to choose a move by simulating many possible futures from the current position. It builds a tree of moves and spends more effort on branches that look promising."
+      },
+      {
+        "name": "Neural network loss and gradient descent",
+        "explainer": "A loss measures how wrong a network's outputs are. Gradient descent changes the network's weights in small steps in the direction that reduces that loss."
+      }
+    ],
+    "tags": [
+      "reinforcement-learning",
+      "self-play",
+      "mcts",
+      "game-ai",
+      "deep-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small AlphaZero-style player for tic-tac-toe or Connect Four in Python. Use a small neural network that outputs move probabilities and a value, add a simple MCTS, train it only by self-play, and plot its win rate against a random player."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
