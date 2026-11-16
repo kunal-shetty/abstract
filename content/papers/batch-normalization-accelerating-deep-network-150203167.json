@@ -11,30 +11,644 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1502.03167",
   "pageUrl": "https://arxiv.org/abs/1502.03167",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Training Deep Neural Networks is complicated by the fact that the distribution of each layer's inputs changes during training, as the parameters of the previous layers change. This slows down the training by requiring lower learning rates and careful parameter initialization, and makes it notoriously hard to train models with saturating nonlinearities. We refer to this phenomenon as internal covariate shift, and address the problem by normalizing layer inputs. Our method draws its strength from making normalization a part of the model architecture and performing the normalization for each training mini-batch. Batch Normalization allows us to use much higher learning rates and be less careful about initialization. It also acts as a regularizer, in some cases eliminating the need for Dropout. Applied to a state-of-the-art image classification model, Batch Normalization achieves the same accuracy with 14 times fewer training steps, and beats the original model by a significant margin. Using an ensemble of batch-normalized networks, we improve upon the best published result on ImageNet classification: reaching 4.9% top-5 validation error (and 4.8% test error), exceeding the accuracy of human raters.",
   "content": {
-    "kind": "abstract",
-    "hook": "One extra layer made deep networks train many times faster",
-    "whyItMatters": "Batch normalization stabilised training and became a standard part of almost every vision model.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "kind": "story",
+    "hook": "How normalizing each layer cut training steps by 14 times",
+    "whyItMatters": "It lets deep networks train with much higher learning rates, less careful initialization, and sometimes without Dropout.",
+    "heroStat": {
+      "value": "14 times fewer",
+      "label": "training steps needed to match the Inception model's ImageNet accuracy"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "As earlier layers update, the distribution of each layer's inputs keeps changing. The authors call this internal covariate shift. It forces lower learning rates and careful initialization, and makes saturating nonlinearities such as sigmoid hard to train.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Parameters of earlier layers change",
+            "Input distribution of later layers shifts",
+            "Later layers must keep re-adapting",
+            "Training needs lower learning rates"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Make normalization part of the network itself. For every mini-batch, each activation is normalized to mean zero and variance 1, then rescaled by two learned parameters, so gradients account for the normalization.",
+        "visual": {
+          "kind": "stat",
+          "value": "2",
+          "label": "extra learned parameters per activation: a scale γ and a shift β"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Compute the mean and variance of an activation over the mini-batch, normalize, then scale by γ and shift by β before the nonlinearity. At inference, fixed population statistics replace the mini-batch ones.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Mini-batch of activations] --> B[Compute batch mean]\n  A --> C[Compute batch variance]\n  B --> D[Normalize to mean 0 and variance 1]\n  C --> D\n  D --> E[Scale by gamma and shift by beta]\n  E --> F[Nonlinearity]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On ImageNet, Inception needed 31 · 10^6 steps to reach 72.2% accuracy. BN-x5 got there in 14 times fewer steps, and BN-x30 reached 74.8%. A 6-network ensemble reached 4.9% top-5 validation error.",
+        "visual": {
+          "kind": "bars",
+          "unit": "× 10^6 training steps to reach 72.2% accuracy (lower is better)",
+          "data": [
+            {
+              "label": "Inception",
+              "value": 31,
+              "highlight": false
+            },
+            {
+              "label": "BN-Baseline",
+              "value": 13.3,
+              "highlight": false
+            },
+            {
+              "label": "BN-x5",
+              "value": 2.1,
+              "highlight": true
+            },
+            {
+              "label": "BN-x30",
+              "value": 2.7,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims batch-normalized networks tolerate higher learning rates, can train with saturating nonlinearities, and often do not need Dropout. The authors plan to try it on Recurrent Neural Networks and domain adaptation.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Claimed: more tolerant to higher learning rates",
+            "Claimed: often no Dropout needed",
+            "Planned: Recurrent Neural Networks",
+            "Planned: domain adaptation",
+            "Planned: further theoretical analysis"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Deep neural networks are usually trained with stochastic gradient descent (SGD), which repeatedly adjusts the network's parameters to reduce a loss, a number measuring how wrong the network is. Each step uses a mini-batch, a small group of training examples, to estimate the gradient. The paper notes that SGD needs careful tuning of the learning rate (the step size) and of the initial parameter values, because the inputs to each layer depend on all the layers before it, so small changes get amplified as the network gets deeper.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Deep learning has dramatically advanced the state of the art in vision, speech, and many other areas. Stochastic gradient descent (SGD) has proved to be an effective way of training deep networks, and SGD variants such as momentum (Sutskever et al., 2013) and Adagrad (Duchi…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Using mini-batches of examples, as opposed to one example at a time, is helpful in several ways. First, the gradient of the loss over a mini-batch is an estimate of the gradient over the training set, whose quality improves as the batch size increases. Second, computation…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "While stochastic gradient is simple and effective, it requires careful tuning of the model hyper-parameters, specifically the learning rate used in optimization, as well as the initial values for the model parameters. The training is complicated by the fact that the inputs to…"
+              }
+            ]
+          },
+          {
+            "text": "The authors name the core problem internal covariate shift: the change in the distribution of a network's internal activations caused by parameter changes during training. Each layer has to keep adapting to inputs whose distribution keeps moving. This hurts most with saturating nonlinearities such as the sigmoid. When a sigmoid's input is large in absolute value, its gradient tends to zero, so learning slows down. The paper says this is usually handled with Rectified Linear Units (ReLU), careful initialization and small learning rates.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The change in the distributions of layers’ inputs presents a problem because the layers need to continuously adapt to the new distribution. When the input distribution to a learning system changes, it is said to experience covariate shift (Shimodaira, 2000). This is typically…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "1+exp( − x ) . As | x | increases, g ′ ( x ) tends to zero. This means that for all dimensions of x = W u+b except those with small absolute values, the gradient flowing down to u will vanish and the model will train slowly. However, since x is affected by W, b and the…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We refer to the change in the distributions of internal nodes of a deep network, in the course of training, as Internal Covariate Shift . Eliminating it offers a promise of faster training. We propose a new mechanism, which we call Batch Normalization , that takes a step…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Towards Reducing Internal Covariate Shift",
+                "page": 2,
+                "quote": "We define Internal Covariate Shift as the change in the distribution of network activations due to the change in network parameters during training. To improve the training, we seek to reduce the internal covariate shift. By fixing the distribution of the layer inputs x as…"
+              }
+            ]
+          },
+          {
+            "text": "It has long been known that training converges faster when a network's inputs are whitened, meaning transformed to have zero means and unit variances and to be decorrelated. Doing this for every layer sounds attractive, but the paper points out two obstacles. Full whitening is expensive because it needs a covariance matrix and its inverse square root. And if normalization happens outside the gradient step, the optimizer does not know about it: in the paper's example, a bias term grows indefinitely while the loss stays fixed.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Towards Reducing Internal Covariate Shift",
+                "page": 2,
+                "quote": "We define Internal Covariate Shift as the change in the distribution of network activations due to the change in network parameters during training. To improve the training, we seek to reduce the internal covariate shift. By fixing the distribution of the layer inputs x as…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2 Towards Reducing Internal Covariate Shift",
+                "page": 2,
+                "quote": "i =1 x i . If a gradient descent step ignores the dependence of E [ x ] on b , then it will update b ← b + ∆ b , where ∆ b ∝− ∂l/∂ b x . Then u + ( b + ∆ b ) − E [ u + ( b + ∆ b )] = u + b − E [ u + b ] . Thus, the combination of the update to b and subsequent change in…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Towards Reducing Internal Covariate Shift",
+                "page": 3,
+                "quote": "ignoring the latter term would lead to the explosion described above. Within this framework, whitening the layer inputs is expensive, as it requires computing the covariance matrix Cov [x] = E x ∈X [xx T ] − E [x] E [x] T and its inverse square root, to produce the whitened…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Batch Normalization (BN) makes two simplifications. First, instead of whitening all features jointly, it normalizes each scalar feature on its own so that it has a mean of zero and a variance of 1. Second, instead of using the whole training set, it estimates the mean and variance of each activation from the current mini-batch. Because these statistics are computed inside the network, they take part in backpropagation, the procedure that passes gradients backwards through the layers.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "Since the full whitening of each layer’s inputs is costly and not everywhere differentiable, we make two necessary simplifications. The first is that instead of whitening the features in layer inputs and outputs jointly, we will normalize each scalar feature independently, by…"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "In the batch setting where each training step is based on the entire training set, we would use the whole set to normalize activations. However, this is impractical when using stochastic optimization. Therefore, we make the second simplification: since we use mini-batches in…"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "Consider a mini-batch B of size m . Since the normalization is applied to each activation independently, let us focus on a particular activation x ( k ) and omit k for clarity. We have m values of this activation in the mini-batch,"
+              }
+            ]
+          },
+          {
+            "text": "Plain normalization could limit what a layer can represent. For example, normalized inputs to a sigmoid would be kept in its linear region. So BN adds two learned parameters for each activation, a scale γ and a shift β, applied after normalization. With suitable values these can recover the original activations if that is the best thing to do, so the network's capacity is preserved.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "Note that simply normalizing each input of a layer may change what the layer can represent. For instance, normalizing the inputs of a sigmoid would constrain them to the linear regime of the nonlinearity. To address this, we make sure that the transformation inserted in the…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "we introduce, for each activation x ( k ) , a pair of parameters γ ( k ) , β ( k ) , which scale and shift the normalized value:"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "These parameters are learned along with the original model parameters, and restore the representation power of the network. Indeed, by setting γ ( k ) ="
+              },
+              {
+                "paraId": "p3-11",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "Var [ x ( k ) ] and β ( k ) = E [ x ( k ) ] , we could recover the original activations, if that were the optimal thing to do."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 4,
+                "quote": "Thus, BN transform is a differentiable transformation that introduces normalized activations into the network. This ensures that as the model is training, layers can continue learning on input distributions that exhibit less internal covariate shift, thus accelerating the…"
+              }
+            ]
+          },
+          {
+            "text": "In the paper, BN is placed just before the nonlinearity, on the value Wu + b, where W is the weight matrix, u the layer input and b the bias. The bias can be dropped, because subtracting the mean cancels it and β takes over its role. For convolutional layers, all values in a feature map, across the mini-batch and all spatial locations, are normalized together, with one γ and β pair per feature map.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3.2 Batch-Normalized Convolutional Networks",
+                "page": 5,
+                "quote": "where W and b are learned parameters of the model, and g ( · ) is the nonlinearity such as sigmoid or ReLU. This formulation covers both fully-connected and convolutional layers. We add the BN transform immediately before the nonlinearity, by normalizing x = W u+b . We could…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.2 Batch-Normalized Convolutional Networks",
+                "page": 5,
+                "quote": "Note that, since we normalize W u+b , the bias b can be ignored since its effect will be canceled by the subsequent mean subtraction (the role of the bias is subsumed by β in Alg. 1). Thus, z = g ( W u + b) is replaced with"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3.2 Batch-Normalized Convolutional Networks",
+                "page": 5,
+                "quote": "For convolutional layers, we additionally want the normalization to obey the convolutional property – so that different elements of the same feature map, at different locations, are normalized in the same way. To achieve this, we jointly normalize all the activations in a…"
+              }
+            ]
+          },
+          {
+            "text": "At inference time, meaning when the trained network is used for prediction, the output should depend only on the input and not on other examples in a batch. So the network uses population statistics, averaged over many training mini-batches, instead of mini-batch statistics. Since these are fixed, BN becomes a simple linear transform on each activation.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3.1 Training and Inference with Batch- Normalized Networks",
+                "page": 4,
+                "quote": "(Duchi et al., 2011). The normalization of activations that depends on the mini-batch allows efficient training, but is neither necessary nor desirable during inference; we want the output to depend only on the input, deterministically. For this, once the network has been…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.1 Training and Inference with Batch- Normalized Networks",
+                "page": 4,
+                "quote": "using the population, rather than mini-batch, statistics. Neglecting ǫ , these normalized activations have the same mean 0 and variance 1 as during training. We use the unbiased variance estimate Var [ x ] = m"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "3.1 Training and Inference with Batch- Normalized Networks",
+                "page": 4,
+                "quote": "B are their sample variances. Using moving averages instead, we can track the accuracy of a model as it trains. Since the means and variances are fixed during inference, the normalization is simply a linear transform applied to each activation. It may further be composed with…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also argues for two side benefits. Backpropagation through a batch-normalized layer is unaffected by the scale of its weights, which makes large learning rates safer. And because each example is seen together with other examples in its mini-batch, the network's output for it is no longer deterministic during training. The authors found this helps generalization, so Dropout can be removed or reduced in strength.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "3.3 Batch Normalization enables higher learning rates",
+                "page": 5,
+                "quote": "the gradient during backpropagationand lead to the model explosion. However, with Batch Normalization, backpropagation through a layer is unaffected by the scale of its parameters. Indeed, for a scalar a ,"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3.3 Batch Normalization enables higher learning rates",
+                "page": 5,
+                "quote": "The scale does not affect the layer Jacobian nor, consequently, the gradient propagation. Moreover, larger weights lead to smaller gradients, and Batch Normalization will stabilize the parameter growth."
+              },
+              {
+                "paraId": "p5-10",
+                "section": "3.4 Batch Normalization regularizes the model",
+                "page": 5,
+                "quote": "When training with Batch Normalization, a training example is seen in conjunction with other examples in the mini-batch, and the training network no longer producing deterministic values for a given training example. In our experiments, we found this effect to be advantageous…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Mini-batch statistics. For one activation with m values in the mini-batch, the mean μ_B is the sum of the values divided by m, and the variance σ²_B is the average squared distance of each value from that mean. Each value is then normalized by subtracting μ_B and dividing by the square root of σ²_B + ε. Here ε is a small constant added for numerical stability.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "b x = Norm (x , X ) | ∂ Norm (x , X ) | ∂ x and ∂ Norm (x , X ) | ∂ X ; | b x ( k ) = x ( k ) − E [ x ( k ) ] | p | Var [ x ( k ) ] | p | B = { x 1 ...m } . | BN γ,β : x 1 ...m → y 1 ...m | Input: Values of x over a mini-batch: B = { x 1 ...m } ; | Parameters to be learned: γ…"
+              },
+              {
+                "paraId": "p3-15",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "as the Batch Normalizing Transform . We present the BN Transform in Algorithm 1. In the algorithm, ǫ is a constant added to the mini-batch variance for numerical stability."
+              }
+            ]
+          },
+          {
+            "text": "Scale and shift. The output is y = γ · x̂ + β, where x̂ is the normalized value. In words: multiply the normalized activation by a learned scale and add a learned shift. The paper calls the whole mapping from x to y the Batch Normalizing Transform.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "y ( k ) = γ ( k ) b x ( k ) + β ( k ) ."
+              },
+              {
+                "paraId": "p3-15",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "as the Batch Normalizing Transform . We present the BN Transform in Algorithm 1. In the algorithm, ǫ is a constant added to the mini-batch variance for numerical stability."
+              },
+              {
+                "paraId": "p3-16",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "y i ← γ b x i + β ≡ BN γ,β ( x i ) // scale and shift"
+              }
+            ]
+          },
+          {
+            "text": "Inference statistics. The population mean E[x] is the average of the mini-batch means. The population variance Var[x] is the average of the mini-batch variances multiplied by m/(m − 1), which gives an unbiased estimate. The inference formula folds everything into one linear transform: multiply x by γ divided by the square root of Var[x] + ε, then add a constant built from β, γ and E[x].",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "i =1 b x i = 0 and 1 | m | P m | i =1 b x 2 | ∂l | ∂ b x i = ∂l | ∂y i · γ | ∂l | ∂σ 2 | B = P m | i =1 | ∂l | ∂ b x i · ( x i − μ B ) · − 1 | 2 ( σ 2 B + ǫ ) − 3 / 2 | ∂l | ∂μ B = | P m | i =1 | ∂l | ∂ b x i · − 1 | √ | σ 2 | B + ǫ | | + ∂l | ∂σ 2 | B · | P m | i =1 − 2(…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.1 Training and Inference with Batch- Normalized Networks",
+                "page": 4,
+                "quote": "using the population, rather than mini-batch, statistics. Neglecting ǫ , these normalized activations have the same mean 0 and variance 1 as during training. We use the unbiased variance estimate Var [ x ] = m"
+              }
+            ]
+          },
+          {
+            "text": "Scale invariance. The paper shows BN(Wu) = BN((aW)u) for a scalar a. In words, multiplying a layer's weights by a constant does not change the BN output or the gradient flowing back to the layer's input. The gradient with respect to the scaled weights becomes 1/a times as large, so larger weights get smaller gradients.",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "that consist of an affine transformation followed by an element-wise nonlinearity: | z = g ( W u + b) | z = g ( BN ( W u)) | BN ( W u) = BN (( aW )u) | and we can show that | ∂ BN (( aW )u) | ∂ u = ∂ BN ( W u) | ∂ u ∂ BN (( aW )u) | ∂ ( aW ) = 1 | a · ∂ BN ( W u) | ∂W"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3.3 Batch Normalization enables higher learning rates",
+                "page": 5,
+                "quote": "The scale does not affect the layer Jacobian nor, consequently, the gradient propagation. Moreover, larger weights lead to smaller gradients, and Batch Normalization will stabilize the parameter growth."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The first experiment uses the MNIST digit dataset with a small network: 3 fully-connected hidden layers with 100 activations each and sigmoid nonlinearity, trained for 50000 steps with 60 examples per mini-batch. The batch-normalized version reached higher test accuracy. The input distribution of a typical sigmoid in the last hidden layer changed significantly over time in the plain network but stayed much more stable with BN.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "4.1 Activations over time",
+                "page": 6,
+                "quote": "3 fully-connected hidden layers with 100 activations each. Each hidden layer computes y = g ( W u+b) with sigmoid nonlinearity, and the weights W initialized to small random Gaussian values. The last hidden layer is followed by a fully-connected layer with 10 activations (one…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4.1 Activations over time",
+                "page": 6,
+                "quote": "Figure 1(a) shows the fraction of correct predictions by the two networks on held-out test data, as training progresses. The batch-normalized network enjoys the higher test accuracy. To investigate why, we studied inputs to the sigmoid, in the original network N and…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4.1 Activations over time",
+                "page": 6,
+                "quote": "BN (Alg. 2) over the course of training. In Fig. 1(b,c) we show, for one typical activation from the last hidden layer of each network, how its distribution evolves. The distributions in the original network change significantly over time, both in their mean and the variance,…"
+              }
+            ]
+          },
+          {
+            "text": "The main experiment uses a variant of the Inception network on ImageNet classification, which has 1000 classes. The model has 13.6 · 10^6 parameters and was trained with mini-batches of size 32. To get the full benefit of BN, the authors also changed the training setup: they increased the learning rate, removed Dropout, reduced the L2 weight regularization by a factor of 5, and removed Local Response Normalization, among other changes.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "4.2 ImageNet classification",
+                "page": 6,
+                "quote": "We applied Batch Normalization to a new variant of the Inception network (Szegedy et al., 2014), trained on the ImageNet classification task (Russakovsky et al., 2014). The network has a large number of convolutional and pooling layers, with a softmax layer to predict the…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4.2 ImageNet classification",
+                "page": 6,
+                "quote": "details are given in the Appendix. We refer to this model as Inception in the rest of the text. The model was trained using a version of Stochastic Gradient Descent with momentum (Sutskever et al., 2013), using the mini-batch size of 32. The training was performed using a…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4.2.1 Accelerating BN Networks",
+                "page": 6,
+                "quote": "Increase learning rate. In a batch-normalized model, we have been able to achieve a training speedup from higher learning rates, with no ill side effects (Sec. 3.3)."
+              },
+              {
+                "paraId": "p6-9",
+                "section": "4.2.1 Accelerating BN Networks",
+                "page": 6,
+                "quote": "Remove Dropout. As described in Sec. 3.4, Batch Normalization fulfills some of the same goals as Dropout. Removing Dropout from Modified BN-Inception speeds up training, without increasing overfitting."
+              },
+              {
+                "paraId": "p6-10",
+                "section": "4.2.1 Accelerating BN Networks",
+                "page": 6,
+                "quote": "Reduce the L 2 weight regularization. While in Inception an L 2 loss on the model parameters controls overfitting, in Modified BN-Inception the weight of this loss is reduced by a factor of 5. We find that this improves the accuracy on the held-out validation data."
+              },
+              {
+                "paraId": "p6-12",
+                "section": "4.2.1 Accelerating BN Networks",
+                "page": 6,
+                "quote": "Remove Local Response Normalization While Inception and other networks (Srivastava et al., 2014) benefit from it, we found that with Batch Normalization it is not necessary."
+              }
+            ]
+          },
+          {
+            "text": "The original Inception reached 72.2% validation accuracy after 31 · 10^6 training steps. BN-Baseline, which only adds BN, matched this in less than half the number of steps. BN-x5, with the modifications and an initial learning rate increased by a factor of 5, needed 14 times fewer steps. BN-x30 trained somewhat slower at first but reached 74.8%. BN-x5-Sigmoid reached 69.8%, whereas Inception with sigmoid and no BN never did better than 1/1000 accuracy.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "4.2.2 Single-Network Classification",
+                "page": 7,
+                "quote": "BN-x5 : Inception with Batch Normalization and the modifications in Sec. 4.2.1. The initial learning rate was increased by a factor of 5, to 0.0075. The same learning rate increase with original Inception caused the model parameters to reach machine infinity."
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4.2.2 Single-Network Classification",
+                "page": 7,
+                "quote": "In Figure 2, we show the validation accuracy of the networks, as a function of the number of training steps. Inception reached the accuracy of 72.2% after 31 · 10 6"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4.2.2 Single-Network Classification",
+                "page": 7,
+                "quote": "By only using Batch Normalization ( BN-Baseline ), we match the accuracy of Inception in less than half the number of training steps. By applying the modifications in Sec. 4.2.1, we significantly increase the training speed of the network. BN-x5 needs 14 times fewer steps…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.2.2 Single-Network Classification",
+                "page": 7,
+                "quote": "to be trained when sigmoid is used as the nonlinearity, despite the well-known difficulty of training such networks. Indeed, BN-x5-Sigmoid achieves the accuracy of 69.8%. Without Batch Normalization, Inception with sigmoid never achieves better than 1 / 1000 accuracy."
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "5M 10M 15M 20M 25M 30M 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | Inception BN−Baseline BN−x5 BN−x30 BN−x5−Sigmoid Steps to match Inception | Figure 2: Single crop validation accuracy of Inception and its batch-normalized variants, vs. the number of training steps. | Model | Steps to…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, an ensemble of 6 networks based on BN-x30 reached a top-5 validation error of 4.9% and a test error of 4.82%. The paper compares this with a previously reported top-5 error of 4.94% and says it exceeds the estimated accuracy of human raters.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "4.2.3 Ensemble Classification",
+                "page": 7,
+                "quote": "The current reported best results on the ImageNet Large Scale Visual Recognition Competition are reached by the Deep Image ensemble of traditional models (Wu et al., 2015) and the ensemble model of (He et al., 2015). The latter reports the top-5 error of 4.94%, as evaluated…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.2.3 Ensemble Classification",
+                "page": 7,
+                "quote": "For our ensemble, we used 6 networks. Each was based on BN-x30 , modified via some of the following: increased initial weights in the convolutional layers; using Dropout (with the Dropout probability of 5% or 10%, vs. 40% for the original Inception); and using…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, but it is open about several gaps. Its explanation of why BN helps gradients is partly a conjecture. The argument that layer Jacobians (matrices of derivatives) have singular values close to 1 assumes linear transformations and Gaussian, uncorrelated values, which the authors admit does not hold in reality. They state that the precise effect of BN on gradient propagation remains an area of further study.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "3.3 Batch Normalization enables higher learning rates",
+                "page": 5,
+                "quote": "We further conjecture that Batch Normalization may lead the layer Jacobians to have singular values close to 1, which is known to be beneficial for training (Saxe et al., 2013). Consider two consecutive layers with normalized inputs, and the transformation between these…"
+              }
+            ]
+          },
+          {
+            "text": "BN is also a simplification, not full whitening. Each feature is normalized independently, so features are not decorrelated, and the paper notes that the joint distribution of the normalized values can still change during training. The authors describe BN as taking a step towards reducing internal covariate shift, not as eliminating it.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We refer to the change in the distributions of internal nodes of a deep network, in the course of training, as Internal Covariate Shift . Eliminating it offers a promise of faster training. We propose a new mechanism, which we call Batch Normalization , that takes a step…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 3,
+                "quote": "Since the full whitening of each layer’s inputs is costly and not everywhere differentiable, we make two necessary simplifications. The first is that instead of whitening the features in layer inputs and outputs jointly, we will normalize each scalar feature independently, by…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 4,
+                "quote": "i = 1 , and taking expectations. Each normalized activation b x ( k ) can be viewed as an input to a sub-network composed of the linear transform y ( k ) = γ ( k ) b x ( k ) + β ( k ) , followed by the other processing done by the original network. These sub-network inputs…"
+              }
+            ]
+          },
+          {
+            "text": "There are practical conditions too. During training, an example's output depends on the other examples in its mini-batch, and the method is described for mini-batch size m > 1. Inference needs a separate procedure with population statistics. And the largest speedups came only after several other training changes, since the paper says simply adding BN does not take full advantage of the method.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 Normalization via Mini-Batch Statistics",
+                "page": 4,
+                "quote": "indicate that the parameters γ and β are to be learned, but it should be noted that the BN transform does not independently process the activation in each training example. Rather, BN γ,β ( x ) depends both on the training example and the other examples in the mini-batch .…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.1 Training and Inference with Batch- Normalized Networks",
+                "page": 4,
+                "quote": "To Batch-Normalize a network, we specify a subset of activations and insert the BN transform for each of them, according to Alg. 1. Any layer that previously received x as the input, now receives BN ( x ) . A model employing Batch Normalization can be trained using batch…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.1 Training and Inference with Batch- Normalized Networks",
+                "page": 4,
+                "quote": "(Duchi et al., 2011). The normalization of activations that depends on the mini-batch allows efficient training, but is neither necessary nor desirable during inference; we want the output to depend only on the input, deterministically. For this, once the network has been…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4.2.1 Accelerating BN Networks",
+                "page": 6,
+                "quote": "Simply adding Batch Normalization to a network does not take full advantage of our method. To do so, we further changed the network and its training parameters, as follows:"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list several directions for future work. They plan to apply BN to Recurrent Neural Networks, where they expect internal covariate shift and vanishing or exploding gradients to be especially severe. They also want to study whether BN helps with domain adaptation, that is, generalizing to new data distributions, perhaps by just recomputing the population means and variances. They believe further theoretical analysis could lead to more improvements.",
+            "sources": [
+              {
+                "paraId": "p8-5",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "In this work, we have not explored the full range of possibilities that Batch Normalization potentially enables. Our future work includes applications of our method to Recurrent Neural Networks (Pascanu et al., 2013), where the internal covariate shift and the vanishing or…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also relates BN to an earlier standardization layer by Gülçehre and Bengio. That layer is applied to the output of the nonlinearity, while BN is applied before it. BN additionally has the learned scale and shift, handles convolutional layers, and gives deterministic inference that does not depend on the mini-batch.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "Interestingly, our method bears similarity to the standardization layer of (G ̈ulc ̧ehre & Bengio, 2013), though the two methods stem from very different goals, and perform different tasks. The goal of Batch Normalization is to achieve a stable distribution of activation…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "5 Conclusion",
+                "page": 8,
+                "quote": "entiating characteristics of Batch Normalization include the learned scale and shift that allow the BN transform to represent identity (the standardization layer did not require this since it was followed by the learned linear transform that, conceptually, absorbs the…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Layer input u] --> B[Linear transform Wu]\n  B --> C{Training or inference}\n  C -->|Training| D[Mini-batch mean and variance]\n  D --> E[Normalize to mean 0 and variance 1]\n  C -->|Inference| F[Population mean and variance averaged over training mini-batches]\n  F --> G[Normalize with fixed statistics]\n  E --> H[Scale by learned gamma and shift by learned beta]\n  G --> H\n  H --> I[Nonlinearity such as ReLU or sigmoid]\n  I --> J[Next layer]\n  D -.-> K[Gradients backpropagate through the statistics]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Mini-batch gradient descent",
+        "explainer": "To train a network, you compute how the loss changes with each parameter (the gradient) and move the parameters a small step in the direction that lowers the loss. Instead of using the whole dataset each time, you use a small random group of examples called a mini-batch. The step size is called the learning rate."
+      },
+      {
+        "name": "Mean, variance and standardization",
+        "explainer": "The mean is the average of a set of numbers, and the variance measures how spread out they are around the mean. Standardizing means subtracting the mean and dividing by the square root of the variance, so the result has mean zero and variance 1."
+      },
+      {
+        "name": "Activation functions and saturation",
+        "explainer": "After a layer computes a weighted sum, it applies a nonlinearity such as sigmoid or ReLU. A sigmoid flattens out for large positive or negative inputs, so its slope becomes almost zero there. This is called saturation, and it makes gradients vanish and learning slow."
+      }
+    ],
+    "tags": [
+      "deep-learning",
+      "batch-normalization",
+      "optimization",
+      "neural-networks",
+      "image-classification"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Recreate the paper's MNIST experiment: build a network with 3 fully-connected hidden layers of 100 sigmoid units each, write the Batch Normalizing Transform yourself (mini-batch mean, variance, γ and β for training, plus population statistics for inference), and train it with and without BN. Plot test accuracy against training steps, and plot how the input distribution of one sigmoid in the last hidden layer changes over time in both versions."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
