@@ -14,31 +14,697 @@
     "cs.CV"
   ],
   "topic": "hci-graphics",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2308.04079",
   "pageUrl": "https://arxiv.org/abs/2308.04079",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Radiance Field methods have recently revolutionized novel-view synthesis of scenes captured with multiple photos or videos. However, achieving high visual quality still requires neural networks that are costly to train and render, while recent faster methods inevitably trade off speed for quality. For unbounded and complete scenes (rather than isolated objects) and 1080p resolution rendering, no current method can achieve real-time display rates. We introduce three key elements that allow us to achieve state-of-the-art visual quality while maintaining competitive training times and importantly allow high-quality real-time (>= 30 fps) novel-view synthesis at 1080p resolution. First, starting from sparse points produced during camera calibration, we represent the scene with 3D Gaussians that preserve desirable properties of continuous volumetric radiance fields for scene optimization while avoiding unnecessary computation in empty space; Second, we perform interleaved optimization/density control of the 3D Gaussians, notably optimizing anisotropic covariance to achieve an accurate representation of the scene; Third, we develop a fast visibility-aware rendering algorithm that supports anisotropic splatting and both accelerates training and allows realtime rendering. We demonstrate state-of-the-art visual quality and real-time rendering on several established datasets.",
   "content": {
-    "kind": "abstract",
-    "hook": "Photoreal 3D scenes rendered in real time",
-    "whyItMatters": "Gaussian splatting made NeRF-quality scenes fast enough for games and VR.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Painting 3D scenes with millions of fuzzy blobs, in real time",
+    "whyItMatters": "Photo-based 3D scenes can be explored in real time at 1080p, with quality matching far slower methods.",
+    "heroStat": {
+      "value": "134 fps",
+      "label": "Rendering speed of Ours-30K on Mip-NeRF360 scenes, versus 0.06 fps for the Mip-NeRF360 method"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "The best-quality NeRF method, Mip-NeRF360, needs up to 48 hours of training. Faster methods lose quality and reach only 10-15 frames per second. No method gave real-time 1080p for complete, unbounded scenes.",
+        "visual": {
+          "kind": "stat",
+          "value": "48 h",
+          "label": "Mip-NeRF360 training time"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Describe the scene as many 3D Gaussians: soft, stretchable ellipsoid blobs. They behave like a volume during learning, but can be flattened to 2D and alpha-blended quickly, with no neural network.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Start from sparse SfM points",
+            "Turn each into a 3D Gaussian",
+            "Learn position, opacity, covariance, SH colour",
+            "Project to 2D and alpha-blend"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Render with a tile-based GPU rasterizer that sorts Gaussians once per frame. Compare with the training photo, update parameters with Adam, and clone, split or prune Gaussians as needed.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[SfM points] --> B[3D Gaussians]\n B --> C[Tile rasterizer]\n C --> D[Loss L1 plus D-SSIM]\n D --> E[Adam update]\n E --> F[Clone split prune]\n F --> B"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On Mip-NeRF360 scenes, Ours-30K reaches PSNR 27.21 against 27.69 for Mip-NeRF360, training in 41m33s instead of 48h. It renders at 134 fps, far above the others.",
+        "visual": {
+          "kind": "bars",
+          "unit": "FPS, higher is better",
+          "data": [
+            {
+              "label": "Mip-NeRF360",
+              "value": 0.06,
+              "highlight": false
+            },
+            {
+              "label": "Plenoxels",
+              "value": 6.79,
+              "highlight": false
+            },
+            {
+              "label": "INGP-Big",
+              "value": 9.43,
+              "highlight": false
+            },
+            {
+              "label": "INGP-Base",
+              "value": 11.7,
+              "highlight": false
+            },
+            {
+              "label": "Ours-30K",
+              "value": 134,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors call this the first real-time, high-quality radiance field rendering. They suggest moving all training code to CUDA for more speed, compressing the model, and trying mesh reconstruction from Gaussians.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Port full optimization to CUDA",
+            "Compress the Gaussian model",
+            "Reduce memory use",
+            "Try mesh reconstruction",
+            "Add antialiasing"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Novel-view synthesis means showing a scene from a camera position that was never photographed, using a set of photos of it. Neural Radiance Field (NeRF) methods do this well. They store the scene as a continuous function, usually a Multi-Layer Perceptron (MLP, a small neural network), and render by volumetric ray-marching, which means sampling many points along each camera ray. The paper says this stochastic sampling is costly and can give noise.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1 INTRODUCTION",
+                "page": 1,
+                "quote": "Meshes and points are the most common 3D scene representations because they are explicit and are a good fit for fast GPU/CUDA-based rasterization. In contrast, recent Neural Radiance Field (NeRF) methods build on continuous scene representations, typically optimizing a…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2.2 Neural Rendering and Radiance Fields",
+                "page": 2,
+                "quote": "Volumetric representations for novel-view synthesis were initiated by Soft3D [Penner and Zhang 2017]; deep-learning techniques coupled with volumetric ray-marching were subsequently proposed [Henzler et al . 2019; Sitzmann et al . 2019] building on a continuous differentiable…"
+              }
+            ]
+          },
+          {
+            "text": "The best-quality method at the time, Mip-NeRF360, needs up to 48 hours of training. Faster methods such as InstantNGP and Plenoxels use grids to store features. They train quickly but have lower quality, and they reach only about 10-15 frames per second. The abstract states that for unbounded, complete scenes at 1080p, no current method achieved real-time display rates.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Radiance Field methods have recently revolutionized novel-view synthesis of scenes captured with multiple photos or videos. However, achieving high visual quality still requires neural networks that are costly to train and render, while recent faster methods inevitably trade…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 INTRODUCTION",
+                "page": 2,
+                "quote": "and Yu et al . 2022; Müller et al . 2022], but struggle to achieve the visual quality obtained by the current SOTA NeRF methods, i.e., Mip-NeRF360 [Barron et al . 2022], which requires up to 48 hours of training time. The fast – but lower-quality – radiance field methods can…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2.2 Neural Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "Most notable of these methods are InstantNGP [Müller et al . 2022] which uses a hash grid and an occupancy grid to accelerate computation and a smaller MLP to represent density and appearance; and Plenoxels [Fridovich-Keil and Yu et al . 2022] that use a sparse voxel grid to…"
+              }
+            ]
+          },
+          {
+            "text": "Meshes and points, by contrast, are explicit and fit fast GPU rasterization well. The authors combine the best of both worlds. They keep an optimization-friendly volumetric representation but render it with a fast point-style rasterizer.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "1 INTRODUCTION",
+                "page": 1,
+                "quote": "Meshes and points are the most common 3D scene representations because they are explicit and are a good fit for fast GPU/CUDA-based rasterization. In contrast, recent Neural Radiance Field (NeRF) methods build on continuous scene representations, typically optimizing a…"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "2.3 Point-Based Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "From Eq. 2 and Eq. 3, we can clearly see that the image formation model is the same. However, the rendering algorithm is very different. NeRFs are a continuous representation implicitly representing empty/occupied space; expensive random sampling is required to find the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Input is a set of photos of a static scene plus cameras calibrated by Structure-from-Motion (SfM). SfM also produces a sparse point cloud for free. Each SfM point becomes a 3D Gaussian, defined by a position (mean), a covariance matrix and an opacity α. Colour that depends on viewing direction is stored with spherical harmonics (SH) coefficients. The paper reports that SfM points alone are enough, so Multi-View Stereo data is not needed.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 INTRODUCTION",
+                "page": 2,
+                "quote": "Our solution builds on three main components. We first introduce 3D Gaussians as a flexible and expressive scene representation. We start with the same input as previous NeRF-like methods, i.e., cameras calibrated with Structure-from-Motion (SfM) [Snavely et al . 2006] and…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 OVERVIEW",
+                "page": 4,
+                "quote": "The input to our method is a set of images of a static scene, together with the corresponding cameras calibrated by SfM [Schönberger and Frahm 2016] which produces a sparse point cloud as a sideeffect. From these points we create a set of 3D Gaussians (Sec. 4), defined by a…"
+              }
+            ]
+          },
+          {
+            "text": "Gaussians are anisotropic, meaning they can stretch differently along each axis. This lets a few large flat Gaussians cover big uniform areas and thin ones cover fine structures, giving a compact scene. Directly optimizing the covariance matrix could produce invalid matrices, since gradient descent cannot easily keep them positive semi-definite. So the authors store a 3D scaling vector and a rotation quaternion and build the covariance from them. They also derive gradients by hand to avoid automatic differentiation overhead.",
+            "sources": [
+              {
+                "paraId": "p4-9",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "An obvious approach would be to directly optimize the covariance matrix Σ to obtain 3D Gaussians that represent the radiance field. However, covariance matrices have physical meaning only when they are positive semi-definite. For our optimization of all our parameters, we use…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "As a result, we opted for a more intuitive, yet equivalently expressive representation for optimization. The covariance matrix Σ of a 3D Gaussian is analogous to describing the configuration of an ellipsoid. Given a scaling matrix S and rotation matrix R , we can find the…"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "To allow independent optimization of both factors, we store them separately: a 3D vector s for scaling and a quaternion q to represent rotation. These can be trivially converted to their respective matrices and combined, making sure to normalize q to obtain a valid unit…"
+              },
+              {
+                "paraId": "p4-12",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "To avoid significant overhead due to automatic differentiation during training, we derive the gradients for all parameters explicitly. Details of the exact derivative computations are in appendix A."
+              },
+              {
+                "paraId": "p5-1",
+                "section": "5.1 Optimization",
+                "page": 5,
+                "quote": "The optimization is based on successive iterations of rendering and comparing the resulting image to the training views in the captured dataset. Inevitably, geometry may be incorrectly placed due to the ambiguities of 3D to 2D projection. Our optimization thus needs to be…"
+              }
+            ]
+          },
+          {
+            "text": "Optimization repeatedly renders, compares with a training photo, and updates parameters with stochastic gradient descent. A sigmoid keeps α in range and an exponential activation is used for scale. The loss mixes L1 and D-SSIM with λ = 0.2. For stability, training starts at 4 times smaller image resolution and upsamples after 250 and 500 iterations. SH bands are added one at a time, every 1000 iterations, until all 4 bands are used.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "5.1 Optimization",
+                "page": 5,
+                "quote": "We use Stochastic Gradient Descent techniques for optimization, taking full advantage of standard GPU-accelerated frameworks, and the ability to add custom CUDA kernels for some operations, following recent best practice [Fridovich-Keil and Yu et al . 2022; Sun et al . 2022].…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "5.1 Optimization",
+                "page": 5,
+                "quote": "We use a sigmoid activation function for α to constrain it in the [ 0 − 1 ) range and obtain smooth gradients, and an exponential activation function for the scale of the covariance for similar reasons."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "5.1 Optimization",
+                "page": 5,
+                "quote": "We use λ = 0 . 2 in all our tests. We provide details of the learning schedule and other elements in Sec. 7.1."
+              },
+              {
+                "paraId": "p8-6",
+                "section": "7.1 Implementation",
+                "page": 8,
+                "quote": "Optimization Details. For stability, we “warm-up” the computation in lower resolution. Specifically, we start the optimization using 4 times smaller image resolution and we upsample twice after 250 and 500 iterations."
+              },
+              {
+                "paraId": "p8-7",
+                "section": "7.1 Implementation",
+                "page": 8,
+                "quote": "is observed by photos taken in the entire hemisphere around it, the optimization works well. However, if the capture has angular regions missing (e.g., when capturing the corner of a scene, or performing an “inside-out” [Hedman et al . 2016] capture) completely incorrect…"
+              }
+            ]
+          },
+          {
+            "text": "Adaptive density control runs every 100 iterations after warm-up. Gaussians with α below a threshold are removed. Gaussians whose average view-space position gradient is above 0.0002 are densified. Small ones in under-reconstructed regions are cloned. Large ones are split into two, with scale divided by φ = 1.6. Every N = 3000 iterations α is set close to zero, which helps remove floaters.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "5.2 Adaptive Control of Gaussians",
+                "page": 5,
+                "quote": "We start with the initial set of sparse points from SfM and then apply our method to adaptively control the number of Gaussians and their density over unit volume 1 , allowing us to go from an initial sparse set of Gaussians to a denser set that better represents the scene,…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "5.2 Adaptive Control of Gaussians",
+                "page": 5,
+                "quote": "Since both cases are good candidates for densification, we densify Gaussians with an average magnitude of view-space position gradients above a threshold τ pos , which we set to 0 . 0002 in our tests."
+              },
+              {
+                "paraId": "p5-9",
+                "section": "5.2 Adaptive Control of Gaussians",
+                "page": 5,
+                "quote": "We next present details of this process, illustrated in Fig. 4. For small Gaussians that are in under-reconstructed regions, we need to cover the new geometry that must be created. For this, it is preferable to clone the Gaussians, by simply creating a copy of the same size,…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "5.2 Adaptive Control of Gaussians",
+                "page": 5,
+                "quote": "On the other hand, large Gaussians in regions with high variance need to be split into smaller Gaussians. We replace such Gaussians by two new ones, and divide their scale by a factor of φ = 1 . 6 which we determined experimentally. We also initialize their position by using…"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "5.2 Adaptive Control of Gaussians",
+                "page": 5,
+                "quote": "In the first case we detect and treat the need for increasing both the total volume of the system and the number of Gaussians, while in the second case we conserve total volume but increase the number of Gaussians. Similar to other volumetric representations, our optimization…"
+              }
+            ]
+          },
+          {
+            "text": "The rasterizer splits the screen into 16 × 16 tiles and culls Gaussians. Each Gaussian is copied for every tile it overlaps, with a key made from tile ID and depth. One GPU radix sort orders everything. Each tile is handled by a thread block, blending front-to-back until α saturates. The backward pass walks back-to-front and recovers intermediate opacities by dividing, so there is no limit on how many Gaussians get gradients.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "6 FAST DIFFERENTIABLE RASTERIZER FOR GAUSSIANS",
+                "page": 6,
+                "quote": "Our method starts by splitting the screen into 16 × 16 tiles, and then proceeds to cull 3D Gaussians against the view frustum and each tile. Specifically, we only keep Gaussians with a 99% confidence interval intersecting the view frustum. Additionally, we use a guard band to…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "6 FAST DIFFERENTIABLE RASTERIZER FOR GAUSSIANS",
+                "page": 6,
+                "quote": "number of tiles they overlap and assign each instance a key that combines view space depth and tile ID. We then sort Gaussians based on these keys using a single fast GPU Radix sort [Merrill and Grimshaw 2010]. Note that there is no additional per-pixel ordering of points,…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "6 FAST DIFFERENTIABLE RASTERIZER FOR GAUSSIANS",
+                "page": 6,
+                "quote": "After sorting Gaussians, we produce a list for each tile by identifying the first and last depth-sorted entry that splats to a given tile. For rasterization, we launch one thread block for each tile. Each block first collaboratively loads packets of Gaussians into shared…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "6 FAST DIFFERENTIABLE RASTERIZER FOR GAUSSIANS",
+                "page": 6,
+                "quote": "During rasterization, the saturation of α is the only stopping criterion. In contrast to previous work, we do not limit the number of blended primitives that receive gradient updates. We enforce this property to allow our approach to handle scenes with an arbitrary, varying…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "6 FAST DIFFERENTIABLE RASTERIZER FOR GAUSSIANS",
+                "page": 6,
+                "quote": "The traversal starts from the last point that affected any pixel in the tile, and loading of points into shared memory again happens collaboratively. Additionally, each pixel will only start (expensive) overlap testing and processing of points if their depth is lower than or…"
+              },
+              {
+                "paraId": "p13-24",
+                "section": "8 DISCUSSION AND CONCLUSIONS",
+                "page": 13,
+                "quote": "Sorting. Our design is based on the assumption of a high load of small splats, and we optimize for this by sorting splats once for each frame using radix sort at the beginning. We split the screen into 16x16 pixel tiles (or bins). We create a list of splats per tile by…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Volume rendering (Eq. 1 and 2): the colour C of a pixel is a sum over samples along a ray. Each sample contributes its colour c_i, weighted by its own opacity α_i and by the transmittance T_i, which is how much light still gets through the samples in front of it. Here α_i = 1 − exp(−σ_i δ_i) and T_i is the product of (1 − α_j) for all earlier samples. Eq. 3 is the same idea for ordered points: sum of c_i α_i times the product of (1 − α_j) of the points in front. The authors note the image formation model is the same; only the rendering algorithm differs.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "2.3 Point-Based Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "Point-based α -blending and NeRF-style volumetric rendering share essentially the same image formation model. Specifically, the color C is given by volumetric rendering along a ray:"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2.3 Point-Based Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "T i ( 1 − exp (− σ i δ i )) c i with T i = exp © ­"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2.3 Point-Based Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "where samples of density σ , transmittance T , and color c are taken along the ray with intervals δ i . This can be re-written as"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2.3 Point-Based Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "A typical neural point-based approach (e.g., [Kopanas et al . 2022, 2021]) computes the color C of a pixel by blending N ordered points overlapping the pixel:"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "2.3 Point-Based Rendering and Radiance Fields",
+                "page": 3,
+                "quote": "From Eq. 2 and Eq. 3, we can clearly see that the image formation model is the same. However, the rendering algorithm is very different. NeRFs are a continuous representation implicitly representing empty/occupied space; expensive random sampling is required to find the…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "3D Gaussian Splatting for Real-Time Radiance Field Rendering • 1:3 | C = | N ∑︁ | i = 1 | « | − | i − 1 ∑︁ | j = 1 | σ j δ j a ® | ¬ | , (1) | C = | N ∑︁ | i = 1 | T i α i c i , (2) | with | α i = ( 1 − exp (− σ i δ i )) and T i = | i − 1 Ö | j = 1 | ( 1 − α i ) . | C = | ∑︁…"
+              }
+            ]
+          },
+          {
+            "text": "Gaussian (Eq. 4): G(x) = exp(−½ xᵀ Σ⁻¹ x). It gives a bell-shaped weight that is highest at the centre and falls off with distance, with the shape set by the covariance Σ. This value is multiplied by α during blending.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "optimizing very noisy normals from such an estimation would be very challenging. Instead, we model the geometry as a set of 3D Gaussians that do not require normals. Our Gaussians are defined by a full 3D covariance matrix Σ defined in world space [Zwicker et al. 2001a]…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "1:4 • Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, and George Drettakis | G ( x ) = e − 1 | 2 ( x ) T Σ − 1 ( x ) (4) | . This Gaussian is multiplied by α in our blending process. | Σ ′ = JW Σ W T J T (5) | Σ = RSS T R T (6) | ACM Trans. Graph., Vol. 42, No. 4,…"
+              }
+            ]
+          },
+          {
+            "text": "Projection (Eq. 5): Σ′ = J W Σ Wᵀ Jᵀ. W is the viewing transformation and J is the Jacobian of an affine approximation of the projection. The equation turns the 3D covariance into the covariance in camera coordinates. Dropping its third row and column gives a 2×2 matrix, the shape of the flat splat on screen.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "However, we need to project our 3D Gaussians to 2D for rendering. Zwicker et al. [2001a] demonstrate how to do this projection to image space. Given a viewing transformation W the covariance matrix Σ ′ in camera coordinates is given as follows:"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "where J is the Jacobian of the affine approximation of the projective transformation. Zwicker et al. [2001a] also show that if we skip the third row and column of Σ ′ , we obtain a 2 × 2 variance matrix with the same structure and properties as if we would start from planar…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "1:4 • Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, and George Drettakis | G ( x ) = e − 1 | 2 ( x ) T Σ − 1 ( x ) (4) | . This Gaussian is multiplied by α in our blending process. | Σ ′ = JW Σ W T J T (5) | Σ = RSS T R T (6) | ACM Trans. Graph., Vol. 42, No. 4,…"
+              }
+            ]
+          },
+          {
+            "text": "Covariance factorization (Eq. 6): Σ = R S Sᵀ Rᵀ. S is a scaling matrix and R a rotation matrix. This is like describing an ellipsoid by its axis lengths and orientation, and it always gives a valid covariance.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "4 DIFFERENTIABLE 3D GAUSSIAN SPLATTING",
+                "page": 4,
+                "quote": "As a result, we opted for a more intuitive, yet equivalently expressive representation for optimization. The covariance matrix Σ of a 3D Gaussian is analogous to describing the configuration of an ellipsoid. Given a scaling matrix S and rotation matrix R , we can find the…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "1:4 • Bernhard Kerbl, Georgios Kopanas, Thomas Leimkühler, and George Drettakis | G ( x ) = e − 1 | 2 ( x ) T Σ − 1 ( x ) (4) | . This Gaussian is multiplied by α in our blending process. | Σ ′ = JW Σ W T J T (5) | Σ = RSS T R T (6) | ACM Trans. Graph., Vol. 42, No. 4,…"
+              }
+            ]
+          },
+          {
+            "text": "Loss (Eq. 7): L = (1 − λ) L1 + λ L_D-SSIM. L1 measures per-pixel difference from the photo, and D-SSIM measures structural difference. With λ = 0.2, mostly L1 is used.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "5.1 Optimization",
+                "page": 5,
+                "quote": "We estimate the initial covariance matrix as an isotropic Gaussian with axes equal to the mean of the distance to the closest three points. We use a standard exponential decay scheduling technique similar to Plenoxels [Fridovich-Keil and Yu et al . 2022], but for positions…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "5.1 Optimization",
+                "page": 5,
+                "quote": "We use λ = 0 . 2 in all our tests. We provide details of the learning schedule and other elements in Sec. 7.1."
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "3D Gaussian Splatting for Real-Time Radiance Field Rendering • 1:5 | Differentiable Tile Rasterizer | Adaptive Density Control | Projection | Initialization | SfM Points 3D Gaussians | Image | Camera | Gradient Flow Operation Flow | Fig. 2. Optimization starts with the sparse…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors tested 13 real scenes from Mip-NeRF360, Tanks&Temples and Deep Blending, plus the synthetic Blender dataset. They used one hyperparameter set everywhere, an A6000 GPU, and every 8th photo as a test view. They compared against Mip-NeRF360, InstantNGP and Plenoxels using PSNR, SSIM and LPIPS.",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "7.2 Results and Evaluation",
+                "page": 8,
+                "quote": "Results. We tested our algorithm on a total of 13 real scenes taken from previously published datasets and the synthetic Blender dataset [Mildenhall et al . 2020]. In particular, we tested our approach on the full set of scenes presented in Mip-Nerf360 [Barron et al . 2022],…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "7.2 Results and Evaluation",
+                "page": 8,
+                "quote": "Real-World Scenes. In terms of quality, the current state-of-theart is Mip-Nerf360 [Barron et al . 2021]. We compare against this method as a quality benchmark. We also compare against two of the most recent fast NeRF methods: InstantNGP [Müller et al . 2022] and Plenoxels…"
+              },
+              {
+                "paraId": "p8-11",
+                "section": "7.2 Results and Evaluation",
+                "page": 8,
+                "quote": "We use a train/test split for datasets, using the methodology suggested by Mip-NeRF360, taking every 8th photo for test, for consistent and meaningful comparisons to generate the error metrics, using the standard PSNR, L-PIPS, and SSIM metrics used most frequently in the…"
+              }
+            ]
+          },
+          {
+            "text": "On Mip-NeRF360, Ours-30K scores SSIM 0.815, PSNR 27.21 and LPIPS 0.214. It trains in 41m33s and renders at 134 FPS with 734MB of memory. Mip-NeRF360 scores 0.792, 27.69 and 0.237, takes 48h and renders at 0.06 FPS. Ours-7K gets PSNR 25.60 in 6m25s at 160 FPS. On Tanks&Temples, Ours-30K reaches 154 FPS. On Deep Blending it reaches 29.41 PSNR at 137 FPS. The paper says its quality is on par with, and sometimes slightly better than, Mip-NeRF360.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "7 IMPLEMENTATION, RESULTS AND EVALUATION",
+                "page": 8,
+                "quote": "Dataset Mip-NeRF360 Tanks&Temples Deep Blending Method|Metric SSIM ↑ PSNR ↑ LPIPS ↓ Train FPS Mem SSIM ↑ PSNR ↑ LPIPS ↓ Train FPS Mem SSIM ↑ PSNR ↑ LPIPS ↓ Train FPS Mem Plenoxels 0.626 23.08 0.463 25m49s 6.79 2.1GB 0.719 21.08 0.379 25m5s 13.0 2.3GB 0.795 23.06 0.510 27m49s…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "7.2 Results and Evaluation",
+                "page": 9,
+                "quote": "The table shows that our fully converged model achieves quality that is on par and sometimes slightly better than the SOTA Mip-NeRF360 method; note that on the same hardware, their average training time was 48 hours 2 , compared to our 35-45min, and their rendering time is…"
+              }
+            ]
+          },
+          {
+            "text": "On synthetic scenes, starting from 100K random points, Ours-30K reaches an average PSNR of 33.32, against 33.30 for Point-NeRF and 33.18 for INGP-Base. The scenes render at 180–300 FPS. In a compactness test, the method beat the points-based method of Zhang et al. using about one-fourth of the points, with a 3.8 MB model against 9 MB.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "7 IMPLEMENTATION, RESULTS AND EVALUATION",
+                "page": 8,
+                "quote": "Table 2. PSNR scores for Synthetic NeRF, we start with 100K randomly initialized points. Competing metrics extracted from respective papers."
+              },
+              {
+                "paraId": "p8-4",
+                "section": "7 IMPLEMENTATION, RESULTS AND EVALUATION",
+                "page": 8,
+                "quote": "Mic Chair Ship Materials Lego Drums Ficus Hotdog Avg. Plenoxels 33.26 33.98 29.62 29.14 34.10 25.35 31.83 36.81 31.76 INGP-Base 36.22 35.00 31.10 29.78 36.39 26.02 33.51 37.40 33.18 Mip-NeRF 36.51 35.14 30.41 30.71 35.70 25.48 33.29 37.48 33.09 Point-NeRF 35.95 35.40 30.97…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "7.2 Results and Evaluation",
+                "page": 9,
+                "quote": "Synthetic Bounded Scenes. In addition to realistic scenes, we also evaluate our approach on the synthetic Blender dataset [Mildenhall et al . 2020]. The scenes in question provide an exhaustive set of views, are limited in size, and provide exact camera parameters. In such…"
+              },
+              {
+                "paraId": "p9-9",
+                "section": "7.2 Results and Evaluation",
+                "page": 9,
+                "quote": "be seen in Fig. 10 (second image from the left) and in supplemental material. The trained synthetic scenes rendered at 180–300 FPS."
+              },
+              {
+                "paraId": "p9-10",
+                "section": "7.2 Results and Evaluation",
+                "page": 9,
+                "quote": "Compactness. In comparison to previous explicit scene representations, the anisotropic Gaussians used in our optimization are capable of modelling complex shapes with a lower number of parameters. We showcase this by evaluating our approach against the highly compact,…"
+              }
+            ]
+          },
+          {
+            "text": "Ablation PSNR averages at 30K iterations are Full 26.05, No-Clone 25.91, Isotropic 25.23, No-SH 25.35, No-Split 23.90, Random Init 20.42 and Limited-BW 19.19. Random initialization degrades mainly the background. Limiting gradients to the 10 front-most Gaussians made optimization unstable, and Truck quality dropped by 11dB in PSNR.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "7.2 Results and Evaluation",
+                "page": 9,
+                "quote": "Truck-5K Garden-5K Bicycle-5K Truck-30K Garden-30K Bicycle-30K Average-5K Average-30K Limited-BW 14.66 22.07 20.77 13.84 22.88 20.87 19.16 19.19 Random Init 16.75 20.90 19.86 18.02 22.19 21.05 19.17 20.42 No-Split 18.31 23.98 22.21 20.59 26.11 25.02 21.50 23.90 No-SH 22.36…"
+              },
+              {
+                "paraId": "p9-11",
+                "section": "7.3 Ablations",
+                "page": 9,
+                "quote": "We isolated the different contributions and algorithmic choices we made and constructed a set of experiments to measure their effect. Specifically we test the following aspects of our algorithm: initialization from SfM, our densification strategies, anisotropic covariance,…"
+              },
+              {
+                "paraId": "p9-12",
+                "section": "7.3 Ablations",
+                "page": 9,
+                "quote": "Initialization from SfM. We also assess the importance of initializing the 3D Gaussians from the SfM point cloud. For this ablation, we uniformly sample a cube with a size equal to three times the extent of the input camera’s bounding box. We observe that our method performs…"
+              },
+              {
+                "paraId": "p9-13",
+                "section": "7.3 Ablations",
+                "page": 9,
+                "quote": "Densification. We next evaluate our two densification methods, more specifically the clone and split strategy described in Sec. 5. We disable each method separately and optimize using the rest of the method unchanged. Results show that splitting big Gaussians is important to…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "7.3 Ablations",
+                "page": 10,
+                "quote": "will give us speed without sacrificing quality, as suggested in Pulsar [Lassner and Zollhofer 2021]. In this test, we choose N=10, which is two times higher than the default value in Pulsar, but it led to unstable optimization because of the severe approximation in the…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "7.3 Ablations",
+                "page": 10,
+                "quote": "Anisotropic Covariance. An important algorithmic choice in our method is the optimization of the full covariance matrix for the 3D Gaussians. To demonstrate the effect of this choice, we perform an ablation where we remove anisotropy by optimizing a single scalar value that…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "7.3 Ablations",
+                "page": 10,
+                "quote": "Spherical Harmonics. Finally, the use of spherical harmonics improves our overall PSNR scores since they compensate for the viewdependent effects (Table 3)."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Regions that are poorly observed show artifacts, though other methods struggle there too. The method can also make elongated or splotchy Gaussians, and it sometimes shows popping artifacts when large Gaussians appear. The authors link these to trivial guard-band rejection and the simple visibility algorithm that can switch blending order. No regularization is used. Reducing the position learning rate may be needed for very large scenes.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "7.4 Limitations",
+                "page": 10,
+                "quote": "Our method is not without limitations. In regions where the scene is not well observed we have artifacts; in such regions, other methods also struggle (e.g., Mip-NeRF360 in Fig. 11). Even though the anisotropic Gaussians have many advantages as described above, our method can…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "7.4 Limitations",
+                "page": 10,
+                "quote": "We also occasionally have popping artifacts when our optimization creates large Gaussians; this tends to happen in regions with view-dependent appearance. One reason for these popping artifacts is the trivial rejection of Gaussians via a guard band in the rasterizer. A more…"
+              },
+              {
+                "paraId": "p10-6",
+                "section": "7.4 Limitations",
+                "page": 10,
+                "quote": "While we used the same hyperparameters for our full evaluation, early experiments show that reducing the position learning rate can be necessary to converge in very large scenes (e.g., urban datasets)."
+              }
+            ]
+          },
+          {
+            "text": "Memory is much higher than for NeRF-based solutions. Peak GPU memory during training of large scenes can exceed 20 GB in the unoptimized prototype. Rendering needs several hundred megabytes for the model, plus 30–500 MB for the rasterizer. About 80% of training time is spent in Python code.",
+            "sources": [
+              {
+                "paraId": "p11-1",
+                "section": "7.4 Limitations",
+                "page": 11,
+                "quote": "Even though we are very compact compared to previous pointbased approaches, our memory consumption is significantly higher than NeRF-based solutions. During training of large scenes, peak GPU memory consumption can exceed 20 GB in our unoptimized prototype. However, this…"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "8 DISCUSSION AND CONCLUSIONS",
+                "page": 11,
+                "quote": "The majority ( ∼ 80%) of our training time is spent in Python code, since we built our solution in PyTorch to allow our method to be easily used by others. Only the rasterization routine is implemented as optimized CUDA kernels. We expect that porting the remaining…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list several next steps. They propose porting the whole optimization to CUDA, as InstantNGP does, for further speedup. They also suggest adapting point-cloud compression techniques and a lower-level implementation to cut memory. For popping artifacts they point to a better culling method, antialiasing and regularization. Finally, they would like to see whether Gaussians can be used for mesh reconstruction of the scene.",
+            "sources": [
+              {
+                "paraId": "p10-5",
+                "section": "7.4 Limitations",
+                "page": 10,
+                "quote": "We also occasionally have popping artifacts when our optimization creates large Gaussians; this tends to happen in regions with view-dependent appearance. One reason for these popping artifacts is the trivial rejection of Gaussians via a guard band in the rasterizer. A more…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "7.4 Limitations",
+                "page": 11,
+                "quote": "Even though we are very compact compared to previous pointbased approaches, our memory consumption is significantly higher than NeRF-based solutions. During training of large scenes, peak GPU memory consumption can exceed 20 GB in our unoptimized prototype. However, this…"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "8 DISCUSSION AND CONCLUSIONS",
+                "page": 11,
+                "quote": "The majority ( ∼ 80%) of our training time is spent in Python code, since we built our solution in PyTorch to allow our method to be easily used by others. Only the rasterization routine is implemented as optimized CUDA kernels. We expect that porting the remaining…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "8 DISCUSSION AND CONCLUSIONS",
+                "page": 11,
+                "quote": "It would be interesting to see if our Gaussians can be used to perform mesh reconstructions of the captured scene. Aside from practical implications given the widespread use of meshes, this would allow us to better understand where our method stands exactly in the continuum…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n A[Photos and SfM cameras] --> B[Sparse SfM points]\n B --> C[Initialize 3D Gaussians]\n C --> D[Project Gaussians to 2D]\n D --> E[Cull and tile 16x16]\n E --> F[Radix sort by tile and depth]\n F --> G[Alpha blend front to back]\n G --> H[Rendered image]\n H --> I[Loss L1 plus D-SSIM vs photo]\n I --> J[Backward pass back to front]\n J --> K[Adam update]\n K --> L[Clone split prune Gaussians]\n L --> C",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Alpha blending",
+        "explainer": "Layers of semi-transparent colours are combined front to back. Each layer adds colour in proportion to its opacity and to how much light still passes through the layers in front of it."
+      },
+      {
+        "name": "Gradient descent and backpropagation",
+        "explainer": "A model's parameters are nudged repeatedly in the direction that reduces a loss. Backpropagation computes how the loss changes with each parameter, so a rendering step can be differentiable and learn from photos."
+      },
+      {
+        "name": "Gaussian and covariance matrix",
+        "explainer": "A Gaussian is a bell-shaped blob. In 3D its covariance matrix sets how wide it is along each direction and how it is rotated, so it describes an ellipsoid."
+      }
+    ],
     "tags": [
-      "graphics",
-      "computer vision"
+      "gaussian-splatting",
+      "novel-view-synthesis",
+      "radiance-fields",
+      "real-time-rendering",
+      "computer-graphics"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a 2D Gaussian splatting image fitter in PyTorch. Represent one photo with a few thousand 2D Gaussians, each with a position, scale, rotation, colour and opacity. Sort them by depth, alpha-blend them, and train with an L1 loss. Then add clone and split steps like the paper's."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v1"
   }
 }
