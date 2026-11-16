@@ -16,31 +16,583 @@
     "cs.GR"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2003.08934",
   "pageUrl": "https://arxiv.org/abs/2003.08934",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present a method that achieves state-of-the-art results for synthesizing novel views of complex scenes by optimizing an underlying continuous volumetric scene function using a sparse set of input views. Our algorithm represents a scene using a fully-connected (non-convolutional) deep network, whose input is a single continuous 5D coordinate (spatial location $(x,y,z)$ and viewing direction $(θ, φ)$) and whose output is the volume density and view-dependent emitted radiance at that spatial location. We synthesize views by querying 5D coordinates along camera rays and use classic volume rendering techniques to project the output colors and densities into an image. Because volume rendering is naturally differentiable, the only input required to optimize our representation is a set of images with known camera poses. We describe how to effectively optimize neural radiance fields to render photorealistic novel views of scenes with complicated geometry and appearance, and demonstrate results that outperform prior work on neural rendering and view synthesis. View synthesis results are best viewed as videos, so we urge readers to view our supplementary video for convincing comparisons.",
   "content": {
-    "kind": "abstract",
-    "hook": "Turn a handful of photos into a 3D scene you can fly through",
-    "whyItMatters": "NeRF changed 3D graphics by storing a whole scene inside a neural network.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "One tiny neural net that remembers a whole 3D scene from photos",
+    "whyItMatters": "A small network replaces huge voxel grids and renders sharp new views of a scene from ordinary photos.",
+    "heroStat": {
+      "value": "3000×",
+      "label": "less storage than LLFF: 5 MB of network weights vs over 15GB for one scene"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "View synthesis means rendering a scene from camera positions nobody photographed. Voxel grids can do it, but finer detail needs finer sampling of 3D space, so time and storage costs grow quickly.",
+        "visual": {
+          "kind": "stat",
+          "value": "over 15GB",
+          "label": "storage LLFF needs for one Realistic Synthetic scene"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Store the scene inside a fully-connected network. Give it a 5D input, a 3D position plus viewing direction, and it returns a color and a volume density at that point.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Input: x, y, z and viewing direction",
+            "MLP outputs RGB color and density",
+            "Render with classic volume rendering",
+            "Train by matching real photos"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Sample points along each camera ray, encode them with sines and cosines, query the MLP, and composite colors into a pixel. A coarse-then-fine sampling step spends queries where content is visible.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Camera ray per pixel] --> B[Sample 3D points]\nB --> C[Positional encoding]\nC --> D[MLP gives color and density]\nD --> E[Volume rendering]\nE --> F[Compare with real pixel]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On the Realistic Synthetic 360 dataset, NeRF scores the highest PSNR among the compared methods. It also beats SRN and NV on every dataset, while LLFF has slightly better LPIPS on real scenes.",
+        "visual": {
+          "kind": "bars",
+          "unit": "PSNR, higher is better",
+          "data": [
+            {
+              "label": "SRN",
+              "value": 22.26,
+              "highlight": false
+            },
+            {
+              "label": "LLFF",
+              "value": 24.88,
+              "highlight": false
+            },
+            {
+              "label": "NV",
+              "value": 26.05,
+              "highlight": false
+            },
+            {
+              "label": "NeRF",
+              "value": 31.01,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say this work makes progress toward a graphics pipeline built on real-world imagery. They name faster optimization and rendering, and interpretability of scenes stored in network weights, as open directions.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Goal: graphics pipeline from real-world images",
+            "Compose scenes from optimized radiance fields",
+            "Open: more efficient optimization and rendering",
+            "Open: understanding what the network encodes"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "View synthesis means creating images of a scene from camera positions that were never photographed. NeRF, short for neural radiance field, tackles this by directly optimizing the parameters of a continuous 5D scene representation so that, when rendered, it reproduces a set of captured images. The only inputs needed are those images with known camera poses.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Abstract. We present a method that achieves state-of-the-art results for synthesizing novel views of complex scenes by optimizing an underlying continuous volumetric scene function using a sparse set of input views. Our algorithm represents a scene using a fully-connected…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In this work, we address the long-standing problem of view synthesis in a new way by directly optimizing parameters of a continuous 5D scene representation to minimize the error of rendering a set of captured images."
+              }
+            ]
+          },
+          {
+            "text": "Earlier approaches each had weaknesses. Mesh-based methods optimized with gradient descent are often difficult, likely because of local minima or a poorly conditioned loss landscape, and they need a template mesh with fixed topology, which is typically unavailable for real-world scenes. Volumetric methods produce fewer distracting artifacts, but because they sample space in discrete steps, rendering higher resolution requires finer sampling of 3D space, which gives poor time and space complexity. Neural implicit shape methods, which map a 3D location to something like a signed distance, either needed ground truth 3D geometry or were limited to simple shapes and gave oversmoothed renderings.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "2 Related Work",
+                "page": 4,
+                "quote": "View synthesis and image-based rendering Given a dense sampling of views, photorealistic novel views can be reconstructed by simple light field sample interpolation techniques [21,5,7]. For novel view synthesis with sparser view sampling, the computer vision and graphics…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "2 Related Work",
+                "page": 4,
+                "quote": "Another class of methods use volumetric representations to address the task of high-quality photorealistic view synthesis from a set of input RGB images. Volumetric approaches are able to realistically represent complex shapes and materials, are well-suited for gradient-based…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Related Work",
+                "page": 3,
+                "quote": "Neural 3D shape representations Recent work has investigated the implicit representation of continuous 3D shapes as level sets by optimizing deep networks that map xyz coordinates to signed distance functions [15,32] or occupancy fields [11,27]. However, these models are…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 Related Work",
+                "page": 3,
+                "quote": "Though these techniques can potentially represent complicated and highresolution geometry, they have so far been limited to simple shapes with low geometric complexity, resulting in oversmoothed renderings. We show that an alternate strategy of optimizing networks to encode…"
+              }
+            ]
+          },
+          {
+            "text": "NeRF represents a static scene as a continuous function. Its input is a 3D location and a viewing direction, and its output is an emitted color and a density. The density acts like a differential opacity, controlling how much radiance a ray passing through that point accumulates.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "We represent a static scene as a continuous 5D function that outputs the radiance emitted in each direction ( θ, φ ) at each point ( x, y, z ) in space, and a density at each point which acts like a differential opacity controlling how much radiance is accumulated by a ray…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3 Neural Radiance Field Scene Representation",
+                "page": 4,
+                "quote": "We represent a continuous scene as a 5D vector-valued function whose input is a 3D location x = ( x, y, z ) and 2D viewing direction ( θ, φ ), and whose output is an emitted color c = ( r, g, b ) and volume density σ . In practice, we express"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The function is approximated by a multilayer perceptron (MLP), a network of fully-connected layers with no convolutions. To keep the scene multiview consistent, density depends only on location, while color depends on both location and viewing direction. The MLP first processes the 3D location with 8 fully-connected layers (ReLU activations, 256 channels each), outputting density and a 256-dimensional feature vector. That vector is concatenated with the viewing direction and passed through one more layer with 128 channels to give RGB color. Without view dependence, the model has difficulty representing specularities.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3 Neural Radiance Field Scene Representation",
+                "page": 5,
+                "quote": "direction as a 3D Cartesian unit vector d . We approximate this continuous 5D scene representation with an MLP network F Θ : ( x , d ) → ( c , σ ) and optimize its weights Θ to map from each input 5D coordinate to its corresponding volume density and directional emitted color."
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3 Neural Radiance Field Scene Representation",
+                "page": 5,
+                "quote": "We encourage the representation to be multiview consistent by restricting the network to predict the volume density σ as a function of only the location x , while allowing the RGB color c to be predicted as a function of both location and viewing direction. To accomplish…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 Neural Radiance Field Scene Representation",
+                "page": 5,
+                "quote": "See Fig. 3 for an example of how our method uses the input viewing direction to represent non-Lambertian effects. As shown in Fig. 4, a model trained without view dependence (only x as input) has difficulty representing specularities."
+              }
+            ]
+          },
+          {
+            "text": "To render one pixel, the method marches a camera ray through the scene, samples 3D points along it, feeds the points and viewing directions to the network, and uses classical volume rendering to accumulate the colors and densities. Because this is naturally differentiable, gradient descent can minimize the error between rendered and observed images.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "from a particular viewpoint we: 1) march camera rays through the scene to generate a sampled set of 3D points, 2) use those points and their corresponding 2D viewing directions as input to the neural network to produce an output set of colors and densities, and 3) use…"
+              }
+            ]
+          },
+          {
+            "text": "Two improvements make this work well. First, a positional encoding maps each input coordinate into a higher dimensional space using sines and cosines, because networks are biased toward learning low frequency functions. The paper uses L = 10 for the location and L = 4 for the direction. This differs from the Transformer use of the same idea, which marks discrete token positions.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 7,
+                "quote": "In the previous section we have described the core components necessary for modeling a scene as a neural radiance field and rendering novel views from this representation. However, we observe that these components are not sufficient for achieving state-of-the-art quality, as…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 7,
+                "quote": "Despite the fact that neural networks are universal function approximators [14], we found that having the network F Θ directly operate on xyzθφ input coordinates results in renderings that perform poorly at representing high-frequency variation in color and geometry. This is…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "Cartesian viewing direction unit vector d (which by construction lie in [ − 1 , 1]). In our experiments, we set L = 10 for γ ( x ) and L = 4 for γ ( d )."
+              },
+              {
+                "paraId": "p8-2",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "A similar mapping is used in the popular Transformer architecture [47], where it is referred to as a positional encoding . However, Transformers use it for a different goal of providing the discrete positions of tokens in a sequence as input to an architecture that does not…"
+              }
+            ]
+          },
+          {
+            "text": "Second, hierarchical sampling avoids wasting queries on free space and occluded regions. Two networks, coarse and fine, are optimized together. The coarse network is queried at N_c locations from stratified sampling. Its output gives weights along the ray, which form a piecewise-constant probability distribution. N_f more locations are drawn from it with inverse transform sampling, and the fine network is evaluated at all N_c + N_f samples.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "Our rendering strategy of densely evaluating the neural radiance field network at N query points along each camera ray is inefficient: free space and occluded regions that do not contribute to the rendered image are still sampled repeatedly. We draw inspiration from early…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "Instead of just using a single network to represent the scene, we simultaneously optimize two networks: one “coarse” and one “fine”. We first sample a set of N c locations using stratified sampling, and evaluate the “coarse” network at these locations as described in Eqns. 2…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "j =1 w j produces a piecewise-constant PDF along the ray. We sample a second set of N f locations from this distribution using inverse transform sampling, evaluate our “fine” network at the union of the first and second set of samples, and compute the final rendered color of…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "ˆ C f ( r ) using Eqn. 3 but using all N c + N f samples. This procedure allocates more samples to regions we expect to contain visible content. This addresses a similar goal as importance sampling, but we use the sampled values as a nonuniform discretization of the whole…"
+              }
+            ]
+          },
+          {
+            "text": "Each scene gets its own network. Camera poses, intrinsics and scene bounds are ground truth for synthetic data and estimated with COLMAP for real data. Training uses batches of 4096 rays, N_c = 64, N_f = 128, and the Adam optimizer with a learning rate decaying from 5 × 10^-4 to 5 × 10^-5. One scene typically takes around 100–300k iterations on a single NVIDIA V100 GPU, about 1–2 days.",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "We optimize a separate neural continuous volume representation network for each scene. This requires only a dataset of captured RGB images of the scene,"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "the corresponding camera poses and intrinsic parameters, and scene bounds (we use ground truth camera poses, intrinsics, and bounds for synthetic data, and use the COLMAP structure-from-motion package [39] to estimate these parameters for real data). At each optimization…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "In our experiments, we use a batch size of 4096 rays, each sampled at N c = 64 coordinates in the coarse volume and N f = 128 additional coordinates in the fine volume. We use the Adam optimizer [18] with a learning rate that begins at 5 × 10 − 4 and decays exponentially to 5…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 gives the expected color of a camera ray. Walk along the ray from the near bound to the far bound. At each point, multiply the color there by the density there and by T(t), the transmittance. T(t) is the probability that the ray reaches that point without hitting any other particle, and it is itself an exponential of minus the accumulated density so far. Dense, early points block later ones.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "4 Volume Rendering with Radiance Fields",
+                "page": 5,
+                "quote": "Our 5D neural radiance field represents a scene as the volume density and directional emitted radiance at any point in space. We render the color of any ray passing through the scene using principles from classical volume rendering [16]. The volume density σ ( x ) can be…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4 Volume Rendering with Radiance Fields",
+                "page": 5,
+                "quote": "T ( t ) σ ( r ( t )) c ( r ( t ) , d ) dt , where T ( t ) = exp"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Volume Rendering with Radiance Fields",
+                "page": 6,
+                "quote": "The function T ( t ) denotes the accumulated transmittance along the ray from t n to t , i . e ., the probability that the ray travels from t n to t without hitting any other particle. Rendering a view from our continuous neural radiance field requires estimating this…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 chooses sample positions. The range from near to far is split into N evenly-spaced bins and one point is drawn uniformly at random inside each bin. Since positions change randomly during training, the MLP is evaluated at continuous positions over the course of optimization, even though each estimate uses a discrete set.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "4 Volume Rendering with Radiance Fields",
+                "page": 6,
+                "quote": "We numerically estimate this continuous integral using quadrature. Deterministic quadrature, which is typically used for rendering discretized voxel grids, would effectively limit our representation’s resolution because the MLP would only be queried at a fixed discrete set of…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Volume Rendering with Radiance Fields",
+                "page": 6,
+                "quote": "Although we use a discrete set of samples to estimate the integral, stratified sampling enables us to represent a continuous scene representation because it results in the MLP being evaluated at continuous positions over the course of optimization. We use these samples to…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 3 turns the integral into a sum. For each sample i, its color c_i is weighted by T_i times (1 − exp(−σ_i δ_i)), where δ_i is the distance to the next sample. T_i is the exponential of minus the sum of σ_j δ_j over earlier samples. This reduces to ordinary alpha compositing with alpha = 1 − exp(−σ_i δ_i) and is trivially differentiable.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "4 Volume Rendering with Radiance Fields",
+                "page": 6,
+                "quote": "where δ i = t i +1 − t i is the distance between adjacent samples. This function for calculating ˆ C ( r ) from the set of ( c i , σ i ) values is trivially differentiable and reduces to traditional alpha compositing with alpha values α i = 1 − exp( − σ i δ i )."
+              }
+            ]
+          },
+          {
+            "text": "Equation 4 is the positional encoding. For each input number p, it outputs sin and cos of 2^k π p for frequencies k from 0 up to L − 1. It is applied separately to each of the three location coordinates and the three direction components, all lying in [−1, 1]. The MLP after it is a regular MLP.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 7,
+                "quote": "Θ ◦ γ , one learned and one not, significantly improves performance (see Fig. 4 and Table 2). Here γ is a mapping from R into a higher dimensional space R 2 L , and F ′"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 7,
+                "quote": "This function γ ( · ) is applied separately to each of the three coordinate values in x (which are normalized to lie in [ − 1 , 1]) and to the three components of the"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "Cartesian viewing direction unit vector d (which by construction lie in [ − 1 , 1]). In our experiments, we set L = 10 for γ ( x ) and L = 4 for γ ( d )."
+              }
+            ]
+          },
+          {
+            "text": "Equation 5 defines the weight w_i = T_i (1 − exp(−σ_i δ_i)), so the coarse color becomes a weighted sum of sample colors. Dividing by the total weight gives normalized weights, a piecewise-constant PDF used to place the fine samples where the coarse network found visible content.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "Instead of just using a single network to represent the scene, we simultaneously optimize two networks: one “coarse” and one “fine”. We first sample a set of N c locations using stratified sampling, and evaluate the “coarse” network at these locations as described in Eqns. 2…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "w i c i , w i = T i (1 − exp( − σ i δ i )) . (5)"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 8,
+                "quote": "j =1 w j produces a piecewise-constant PDF along the ray. We sample a second set of N f locations from this distribution using inverse transform sampling, evaluate our “fine” network at the union of the first and second set of samples, and compute the final rendered color of…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 6 is the loss: for every ray in the batch, add the squared error between the true pixel color and the coarse prediction, plus the squared error for the fine prediction. The coarse loss is kept so its weights can guide sampling for the fine network.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "the corresponding camera poses and intrinsic parameters, and scene bounds (we use ground truth camera poses, intrinsics, and bounds for synthetic data, and use the COLMAP structure-from-motion package [39] to estimate these parameters for real data). At each optimization…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "where R is the set of rays in each batch, and C ( r ), ˆ C c ( r ), and ˆ C f ( r ) are the ground truth, coarse volume predicted, and fine volume predicted RGB colors for ray r respectively. Note that even though the final rendering comes from"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "ˆ C f ( r ), we also minimize the loss of ˆ C c ( r ) so that the weight distribution from the coarse network can be used to allocate samples in the fine network."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors test on three datasets. DeepVoxels has four Lambertian objects at 512 × 512 pixels. Their own Realistic Synthetic set has eight pathtraced objects with complicated geometry and non-Lambertian materials, with 100 input views and 200 test views at 800 × 800. The real set has 8 handheld forward-facing scenes of 1008 × 756 pixels. They compare against SRN, NV and LLFF using PSNR and SSIM (higher is better) and LPIPS (lower is better).",
+            "sources": [
+              {
+                "paraId": "p9-6",
+                "section": "6 Results",
+                "page": 9,
+                "quote": "Synthetic renderings of objects We first show experimental results on two datasets of synthetic renderings of objects (Table 1, “Diffuse Synthetic 360 ◦ ” and “Realistic Synthetic 360 ◦ ”). The DeepVoxels [41] dataset contains four Lambertian objects with simple geometry.…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "6 Results",
+                "page": 10,
+                "quote": "Diffuse Synthetic 360 ◦ [41] Realistic Synthetic 360 ◦ Real Forward-Facing [28] Method PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓ SRN [42] 33.20 0.963 0.073 22.26 0.846 0.170 22.84 0.668 0.378 NV [24] 29.62 0.929 0.099 26.05 0.893 0.160 - - - LLFF [28]…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "6 Results",
+                "page": 10,
+                "quote": "Table 1: Our method quantitatively outperforms prior work on datasets of both synthetic and real images. We report PSNR/SSIM (higher is better) and LPIPS [50] (lower is better). The DeepVoxels [41] dataset consists of 4 diffuse objects with simple geometry. Our realistic…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "6 Results",
+                "page": 10,
+                "quote": "Real images of complex scenes We show results on complex real-world scenes captured with roughly forward-facing images (Table 1, “Real Forward- Facing”). This dataset consists of 8 scenes captured with a handheld cellphone (5 taken from the LLFF paper and 3 that we capture),…"
+              }
+            ]
+          },
+          {
+            "text": "In Table 1, NeRF scores PSNR 40.15, SSIM 0.991 and LPIPS 0.023 on Diffuse Synthetic, and 31.01, 0.947 and 0.081 on Realistic Synthetic. On Real Forward-Facing it gets 26.50 PSNR and 0.811 SSIM, but LLFF has a better LPIPS (0.212 against 0.250). The paper says NeRF thoroughly outperforms the other per-scene methods, NV and SRN, in all scenarios, and beats LLFF on all metrics except one.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "6 Results",
+                "page": 10,
+                "quote": "Diffuse Synthetic 360 ◦ [41] Realistic Synthetic 360 ◦ Real Forward-Facing [28] Method PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓ PSNR ↑ SSIM ↑ LPIPS ↓ SRN [42] 33.20 0.963 0.073 22.26 0.846 0.170 22.84 0.668 0.378 NV [24] 29.62 0.929 0.099 26.05 0.893 0.160 - - - LLFF [28]…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "6 Results",
+                "page": 10,
+                "quote": "Table 1: Our method quantitatively outperforms prior work on datasets of both synthetic and real images. We report PSNR/SSIM (higher is better) and LPIPS [50] (lower is better). The DeepVoxels [41] dataset consists of 4 diffuse objects with simple geometry. Our realistic…"
+              },
+              {
+                "paraId": "p13-2",
+                "section": "6 Results",
+                "page": 13,
+                "quote": "We thoroughly outperform both baselines that also optimize a separate network per scene (NV and SRN) in all scenarios. Furthermore, we produce qualitatively and quantitatively superior renderings compared to LLFF (across all except one metric) while using only their input…"
+              }
+            ]
+          },
+          {
+            "text": "Storage differs sharply. LLFF needs over 15GB for one Realistic Synthetic scene, while NeRF needs only 5 MB of weights, a relative compression of 3000×. The tradeoff is time: all compared single-scene methods take at least 12 hours per scene, while LLFF processes a small input set in under 10 minutes.",
+            "sources": [
+              {
+                "paraId": "p13-4",
+                "section": "6 Results",
+                "page": 13,
+                "quote": "The biggest practical tradeoffs between these methods are time versus space. All compared single scene methods take at least 12 hours to train per scene. In contrast, LLFF can process a small input dataset in under 10 minutes. However, LLFF produces a large 3D voxel grid for…"
+              }
+            ]
+          },
+          {
+            "text": "The ablation in Table 2 uses the Realistic Synthetic scenes. The complete model gets 31.01 PSNR. Removing positional encoding gives 28.77, removing view dependence gives 27.66, and removing hierarchical sampling gives 30.06, so encoding and view dependence matter most. With only 25 images, PSNR is 27.78, and with 50 it is 29.79. Using L = 5 gives 30.59, and L = 15 gives 30.81, with no improvement over L = 10.",
+            "sources": [
+              {
+                "paraId": "p13-5",
+                "section": "6 Results",
+                "page": 13,
+                "quote": "We validate our algorithm’s design choices and parameters with an extensive ablation study in Table 2. We present results on our “Realistic Synthetic 360 ◦ ” scenes. Row 9 shows our complete model as a point of reference. Row 1 shows a minimalist version of our model without…"
+              },
+              {
+                "paraId": "p14-1",
+                "section": "6 Results",
+                "page": 14,
+                "quote": "Input #Im. L ( N c , N f ) PSNR ↑ SSIM ↑ LPIPS ↓ 1) No PE, VD, H xyz 100 - (256, - ) 26.67 0.906 0.136 2) No Pos. Encoding xyzθφ 100 - (64, 128) 28.77 0.924 0.108 3) No View Dependence xyz 100 10 (64, 128) 27.66 0.925 0.117 4) No Hierarchical xyzθφ 100 10 (256, - ) 30.06…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "6 Results",
+                "page": 14,
+                "quote": "L used in our positional encoding for x (the maximum frequency used for d is scaled proportionally). Only using 5 frequencies reduces performance, but increasing the number of frequencies from 10 to 15 does not improve performance. We believe the benefit of increasing L is…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Training is slow, at 1–2 days per scene on one V100 GPU. A separate network is optimized for every scene, and the method represents a static scene. It also needs camera poses, intrinsics and scene bounds, which on real data come from COLMAP. On the real forward-facing data LLFF achieved a better LPIPS. The authors also note that it is unclear how to analyze quality and failure modes when a scene is encoded in network weights, unlike voxel grids and meshes.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "the corresponding camera poses and intrinsic parameters, and scene bounds (we use ground truth camera poses, intrinsics, and bounds for synthetic data, and use the COLMAP structure-from-motion package [39] to estimate these parameters for real data). At each optimization…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "5 Optimizing a Neural Radiance Field",
+                "page": 9,
+                "quote": "In our experiments, we use a batch size of 4096 rays, each sampled at N c = 64 coordinates in the coarse volume and N f = 128 additional coordinates in the fine volume. We use the Adam optimizer [18] with a learning rate that begins at 5 × 10 − 4 and decays exponentially to 5…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "6 Results",
+                "page": 10,
+                "quote": "Table 1: Our method quantitatively outperforms prior work on datasets of both synthetic and real images. We report PSNR/SSIM (higher is better) and LPIPS [50] (lower is better). The DeepVoxels [41] dataset consists of 4 diffuse objects with simple geometry. Our realistic…"
+              },
+              {
+                "paraId": "p14-5",
+                "section": "7 Conclusion",
+                "page": 14,
+                "quote": "Although we have proposed a hierarchical sampling strategy to make rendering more sample-efficient (for both training and testing), there is still much more progress to be made in investigating techniques to efficiently optimize and render neural radiance fields. Another…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself points to future directions. Although hierarchical sampling makes rendering more sample-efficient, much more progress is needed on techniques to efficiently optimize and render neural radiance fields. Another direction is interpretability. The authors hope this work moves toward a graphics pipeline based on real world imagery, where complex scenes could be composed of neural radiance fields optimized from images of actual objects and scenes.",
+            "sources": [
+              {
+                "paraId": "p14-5",
+                "section": "7 Conclusion",
+                "page": 14,
+                "quote": "Although we have proposed a hierarchical sampling strategy to make rendering more sample-efficient (for both training and testing), there is still much more progress to be made in investigating techniques to efficiently optimize and render neural radiance fields. Another…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nA[Input photos with known camera poses] --> B[Sample points along camera rays]\nB --> C[Positional encoding of position and direction]\nC --> D[Coarse MLP]\nD --> E[Weights along each ray]\nE --> F[Draw extra samples by inverse transform sampling]\nF --> G[Fine MLP on all samples]\nG --> H[Volume rendering to pixel color]\nH --> I[Squared error against true pixel]\nI --> J[Gradient descent updates both networks]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "MLP and gradient descent",
+        "explainer": "An MLP is a stack of fully-connected layers that turns input numbers into output numbers. Gradient descent adjusts its weights step by step to reduce an error, here the gap between rendered and real pixels."
+      },
+      {
+        "name": "Volume rendering and alpha compositing",
+        "explainer": "A ray passes through semi-transparent material. Each point adds some color and blocks some light behind it. Adding these up front to back, weighted by opacity, gives the pixel color."
+      },
+      {
+        "name": "Camera rays and poses",
+        "explainer": "A camera pose says where the camera is and which way it faces. Each pixel corresponds to a ray starting at the camera, and points along that ray are the 3D locations we can query."
+      }
+    ],
     "tags": [
-      "computer vision",
-      "graphics"
+      "nerf",
+      "view-synthesis",
+      "neural-rendering",
+      "volume-rendering",
+      "computer-vision"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a mini NeRF in PyTorch for a tiny synthetic scene, such as a coloured cube rendered from about 50 known camera poses. Add positional encoding, train on ray samples, then render a new viewpoint. Compare results with and without the encoding."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
