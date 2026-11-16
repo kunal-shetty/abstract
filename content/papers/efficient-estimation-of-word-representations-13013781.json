@@ -13,30 +13,623 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1301.3781",
   "pageUrl": "https://arxiv.org/abs/1301.3781",
   "bucket": "classic",
-  "trendScore": 0.5,
-  "status": "published",
+  "trendScore": 0.0,
+  "status": "draft",
   "reviewed": false,
   "abstract": "We propose two novel model architectures for computing continuous vector representations of words from very large data sets. The quality of these representations is measured in a word similarity task, and the results are compared to the previously best performing techniques based on different types of neural networks. We observe large improvements in accuracy at much lower computational cost, i.e. it takes less than a day to learn high quality word vectors from a 1.6 billion words data set. Furthermore, we show that these vectors provide state-of-the-art performance on our test set for measuring syntactic and semantic word similarities.",
   "content": {
-    "kind": "abstract",
-    "hook": "king - man + woman = queen",
-    "whyItMatters": "Word2vec showed words can be turned into vectors that capture meaning.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "King − Man + Woman ≈ Queen: how simple models learn word meaning",
+    "whyItMatters": "Shows that very simple models can learn useful word meanings from billions of words at low cost.",
+    "heroStat": {
+      "value": "< 1 day",
+      "label": "to learn high-quality word vectors from 1.6 billion words"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Many NLP systems treat words as plain vocabulary indices, with no notion that two words can be similar. Neural language models do learn word vectors, but they are costly. None had been trained on more than a few hundred million words.",
+        "visual": {
+          "kind": "stat",
+          "value": "50 - 100",
+          "label": "typical word vector size in earlier models"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Most of the cost comes from the non-linear hidden layer, so remove it. Two simple log-linear models, CBOW and Skip-gram, give up some modelling power so they can train on far more data.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Drop the non-linear hidden layer",
+            "CBOW: predict a word from its neighbours",
+            "Skip-gram: predict neighbours from a word",
+            "Use Huffman-tree hierarchical softmax for cheap outputs"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "CBOW averages the vectors of four history words and four future words to predict the middle word. Skip-gram takes one word and predicts up to C = 10 nearby words. It samples distant words less often.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Context words w t-2 to w t+2] --> B[Average in shared projection]\n  B --> C[Huffman tree softmax]\n  C --> D[CBOW predicts w t]\n  E[Current word w t] --> F[Projection gives its vector]\n  F --> G[Huffman tree softmax]\n  G --> H[Skip-gram predicts nearby words]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On 6B words of Google News, 1000-dimensional CBOW and Skip-gram beat a 100-dimensional NNLM on total accuracy. They also used much less compute: 2 x 140 and 2.5 x 125 days x CPU cores, against 14 x 180.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Total accuracy % on Semantic-Syntactic test, higher is better",
+          "data": [
+            {
+              "label": "NNLM 100-dim",
+              "value": 50.8,
+              "highlight": false
+            },
+            {
+              "label": "CBOW 1000-dim",
+              "value": 63.7,
+              "highlight": false
+            },
+            {
+              "label": "Skip-gram 1000-dim",
+              "value": 65.6,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say CBOW and Skip-gram could train on one trillion words. They released fast multi-threaded C++ code and 1.4 million named-entity vectors. They plan to use the vectors for knowledge bases and machine translation.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Released C++ code: billions of words per hour",
+            "1.4 million named-entity vectors from 100+ billion words",
+            "Claimed possible scale: one trillion words",
+            "Planned: knowledge bases and machine translation"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Many NLP systems of the time treated words as atomic units. Each word was just an index in a vocabulary, so the system had no idea that two words could be related. This is simple and robust. Simple models like N-gram models, which predict a word from the few words before it, can be trained on trillions of words. But the authors argue these techniques are reaching their limits. In speech recognition, high-quality transcribed data is often just millions of words. In machine translation, corpora for many languages have only a few billion words or less.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Many current NLP systems and techniques treat words as atomic units - there is no notion of similarity between words, as these are represented as indices in a vocabulary. This choice has several good reasons - simplicity, robustness and the observation that simple models…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "However, the simple techniques are at their limits in many tasks. For example, the amount of relevant in-domain data for automatic speech recognition is limited - the performance is usually dominated by the size of high quality transcribed speech data (often just millions of…"
+              }
+            ]
+          },
+          {
+            "text": "A stronger approach is distributed representations, where each word becomes a dense vector of real numbers. Neural network language models built on such vectors clearly beat N-gram models. The problem is cost. As far as the authors know, no earlier architecture had been trained on more than a few hundred million words, and their word vectors had only 50 - 100 dimensions.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "With progress of machine learning techniques in recent years, it has become possible to train more complex models on much larger data set, and they typically outperform the simple models. Probably the most successful concept is to use distributed representations of words…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The main goal of this paper is to introduce techniques that can be used for learning high-quality word vectors from huge data sets with billions of words, and with millions of words in the vocabulary. As far as we know, none of the previously proposed architectures has been…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "than a few hundred of millions of words, with a modest dimensionality of the word vectors between 50 - 100."
+              }
+            ]
+          },
+          {
+            "text": "The paper's goal is to learn high-quality vectors from billions of words, with millions of words in the vocabulary, while keeping 'linear regularities'. A well-known example: vector(\"King\") - vector(\"Man\") + vector(\"Woman\") is closest to vector(\"Queen\"). The work builds directly on the authors' earlier two-step approach, in which word vectors are first learned with a simple model and only then used to train a full language model.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The main goal of this paper is to introduce techniques that can be used for learning high-quality word vectors from huge data sets with billions of words, and with millions of words in the vocabulary. As far as we know, none of the previously proposed architectures has been…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Somewhat surprisingly, it was found that similarity of word representations goes beyond simple syntactic regularities. Using a word offset technique where simple algebraic operations are performed on the word vectors, it was shown for example that vector(”King”) -…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this paper, we try to maximize accuracy of these vector operations by developing new model architectures that preserve the linear regularities among words. We design a new comprehensive test set for measuring both syntactic and semantic regularities 1 , and show that many…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Another interesting architecture of NNLM was presented in [13, 14], where the word vectors are first learned using neural network with a single hidden layer. The word vectors are then used to train the NNLM. Thus, the word vectors are learned even without constructing the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "To compare models fairly, the paper defines computational complexity as the number of parameters that must be accessed to fully train a model. Two existing models serve as baselines. The feedforward NNLM takes N previous words and maps each to a D-dimensional vector in a projection layer. It passes them through a non-linear hidden layer of size H, then outputs a probability for every word in a vocabulary of size V. The recurrent NNLM (RNNLM) has no projection layer. Instead, its hidden layer is connected to itself across time steps, which works as a short-term memory.",
+            "sources": [
+              {
+                "paraId": "p2-9",
+                "section": "2 Model Architectures",
+                "page": 2,
+                "quote": "Similar to [18], to compare different model architectures we define first the computational complexity of a model as the number of parameters that need to be accessed to fully train the model. Next, we will try to maximize the accuracy, while minimizing the computational…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "The probabilistic feedforward neural network language model has been proposed in [1]. It consists of input, projection, hidden and output layers. At the input layer, N previous words are encoded using 1-of- V coding, where V is size of the vocabulary. The input layer is then…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "The NNLM architecture becomes complex for computation between the projection and the hidden layer, as values in the projection layer are dense. For a common choice of N = 10 , the size of the projection layer ( P ) might be 500 to 2000, while the hidden layer size H is…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "Recurrent neural network based language model has been proposed to overcome certain limitations of the feedforward NNLM, such as the need to specify the context length (the order of the model N ), and because theoretically RNNs can efficiently represent more complex patterns…"
+              }
+            ]
+          },
+          {
+            "text": "The output layer can be made cheaper with hierarchical softmax. Instead of scoring all V words, the model walks down a binary tree and evaluates only about log2(V) nodes. The authors use a Huffman tree, which gives short codes to frequent words. With a one million word vocabulary, this gives about a two times speedup in evaluation.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "where the dominating term is H × V . However, several practical solutions were proposed for avoiding it; either using hierarchical versions of the softmax [25, 23, 18], or avoiding normalized models completely by using models that are not normalized during training [4, 9].…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "In our models, we use hierarchical softmax where the vocabulary is represented as a Huffman binary tree. This follows previous observations that the frequency of words works well for obtaining classes in neural net language models [16]. Huffman trees assign short binary codes…"
+              }
+            ]
+          },
+          {
+            "text": "The first new model is Continuous Bag-of-Words (CBOW). It removes the non-linear hidden layer and shares the projection layer across all words, so the context word vectors are simply averaged. Word order no longer matters, which is why it is called 'bag-of-words'. The best setup used four history words and four future words as input, and the training goal was to classify the middle word correctly.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "In this section, we propose two new model architectures for learning distributed representations of words that try to minimize computational complexity. The main observation from the previous section was that most of the complexity is caused by the non-linear hidden layer in…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "The first proposed architecture is similar to the feedforward NNLM, where the non-linear hidden layer is removed and the projection layer is shared for all words (not just the projection matrix); thus, all words get projected into the same position (their vectors are…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "Q = N × D + D × log 2 ( V ) . (4) We denote this model further as CBOW, as unlike standard bag-of-words model, it uses continuous distributed representation of the context. The model architecture is shown at Figure 1. Note that the weight matrix between the input and the…"
+              }
+            ]
+          },
+          {
+            "text": "The second model is Continuous Skip-gram. It flips CBOW around: the current word is the input, and the model predicts the words within a range before and after it. Distant words are usually less related, so they are sampled less. For each training word, a random number R between 1 and C is chosen, and the R history words and R future words become targets. That gives R × 2 classifications. The experiments use C = 10. All models are trained with stochastic gradient descent and backpropagation. For large runs, the authors use DistBelief, a distributed framework where many model replicas share parameters through a central server. These runs use mini-batch asynchronous gradient descent with Adagrad, a method that adapts the learning rate.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "The second architecture is similar to CBOW, but instead of predicting the current word based on the context, it tries to maximize classification of a word based on another word in the same sentence. More precisely, we use each current word as an input to a log-linear…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "where C is the maximum distance of the words. Thus, if we choose C = 5 , for each training word we will select randomly a number R in range < 1; C > , and then use R words from history and"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 New Log-linear Models",
+                "page": 5,
+                "quote": "R words from the future of the current word as correct labels. This will require us to do R × 2 word classifications, with the current word as input, and each of the R + R words as output. In the following experiments, we use C = 10 ."
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "where E is number of the training epochs, T is the number of the words in the training set and Q is defined further for each model architecture. Common choice is E = 3 − 50 and T up to one billion. All models are trained using stochastic gradient descent and backpropagation [26]."
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2 Model Architectures",
+                "page": 4,
+                "quote": "To train models on huge data sets, we have implemented several models on top of a large-scale distributed framework called DistBelief [6], including the feedforward NNLM and the new models proposed in this paper. The framework allows us to run multiple replicas of the same…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1, O = E × T × Q, says the total training cost is the number of passes over the data (E epochs, commonly 3 - 50), times the number of training words (T, up to one billion), times the cost of one training example (Q). The architectures differ only in Q.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "For all the following models, the training complexity is proportional to | O = E × T × Q, (1) | 2.1 Feedforward Neural Net Language Model (NNLM) | Q = N × D + N × D × H + H × V, (2) | 2.2 Recurrent Neural Net Language Model (RNNLM) | The complexity per training example of the…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "where E is number of the training epochs, T is the number of the words in the training set and Q is defined further for each model architecture. Common choice is E = 3 − 50 and T up to one billion. All models are trained using stochastic gradient descent and backpropagation [26]."
+              }
+            ]
+          },
+          {
+            "text": "For the feedforward NNLM, Q = N × D + N × D × H + H × V (Equation 2). The three terms are the cost of projecting N words, the dense projection-to-hidden step, and the hidden-to-output step. Hierarchical softmax shrinks the H × V part, so most of the cost then comes from N × D × H. For the RNNLM, Q = H × H + H × V (Equation 3). After hierarchical softmax, the H × H recurrent part dominates.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "For all the following models, the training complexity is proportional to | O = E × T × Q, (1) | 2.1 Feedforward Neural Net Language Model (NNLM) | Q = N × D + N × D × H + H × V, (2) | 2.2 Recurrent Neural Net Language Model (RNNLM) | The complexity per training example of the…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "The NNLM architecture becomes complex for computation between the projection and the hidden layer, as values in the projection layer are dense. For a common choice of N = 10 , the size of the projection layer ( P ) might be 500 to 2000, while the hidden layer size H is…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "where the dominating term is H × V . However, several practical solutions were proposed for avoiding it; either using hierarchical versions of the softmax [25, 23, 18], or avoiding normalized models completely by using models that are not normalized during training [4, 9].…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2 Model Architectures",
+                "page": 3,
+                "quote": "where the word representations D have the same dimensionality as the hidden layer H . Again, the term H × V can be efficiently reduced to H × log 2 ( V ) by using hierarchical softmax. Most of the complexity then comes from H × H ."
+              }
+            ]
+          },
+          {
+            "text": "The new models have no hidden layer. CBOW costs Q = N × D + D × log2(V) (Equation 4): average N context vectors, then make one tree-based prediction. Skip-gram costs Q = C × (D + D × log2(V)) (Equation 5): for up to C context positions, look up a vector and make one tree-based prediction. Neither equation has an H term. The authors point out that, by Equation 4, doubling the training data raises the cost by about as much as doubling the vector size.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "Q = N × D + D × log 2 ( V ) . (4) We denote this model further as CBOW, as unlike standard bag-of-words model, it uses continuous distributed representation of the context. The model architecture is shown at Figure 1. Note that the weight matrix between the input and the…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "2.3 Parallel Training of Neural Networks | 3.1 Continuous Bag-of-Words Model | 3.2 Continuous Skip-gram Model | The training complexity of this architecture is proportional to | Q = C × ( D + D × log 2 ( V )) , (5)"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "where C is the maximum distance of the words. Thus, if we choose C = 5 , for each training word we will select randomly a number R in range < 1; C > , and then use R words from history and"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "(such as 50 - 100). Given Equation 4, increasing amount of training data twice results in about the same increase of computational complexity as increasing vector size twice."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors built a Semantic-Syntactic Word Relationship test set with five semantic and nine syntactic question types: 8869 semantic and 10675 syntactic questions. Take the question 'big is to biggest as small is to ?'. To answer it, compute vector(\"biggest\") - vector(\"big\") + vector(\"small\"), then find the nearest word by cosine distance, leaving out the question words. Only an exact match counts as correct, so synonyms are marked as mistakes.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "4 Results",
+                "page": 5,
+                "quote": "To compare the quality of different versions of word vectors, previous papers typically use a table showing example words and their most similar words, and understand them intuitively. Although it is easy to show that word France is similar to Italy and perhaps some other…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 Results",
+                "page": 5,
+                "quote": "Somewhat surprisingly, these questions can be answered by performing simple algebraic operations with the vector representation of words. To find a word that is similar to small in the same sense as biggest is similar to big , we can simply compute vector X = vector (”…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "To measure quality of the word vectors, we define a comprehensive test set that contains five types of semantic questions, and nine types of syntactic questions. Two examples from each category are shown in Table 1. Overall, there are 8869 semantic and 10675 syntactic…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "We evaluate the overall accuracy for all question types, and for each question type separately (semantic, syntactic). Question is assumed to be correctly answered only if the closest word to the vector computed using the above method is exactly the same as the correct word in…"
+              }
+            ]
+          },
+          {
+            "text": "Training used a Google News corpus of about 6B tokens, with the vocabulary limited to the 1 million most frequent words. Table 2 used CBOW on data subsets and a 30k vocabulary. It showed diminishing returns from growing only the dimensions or only the data. For example, 600-dimensional vectors went from 24.0 on 24M words to 50.4 on 783M words, while 50-dimensional vectors reached only 23.2. Both need to grow together.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "We have used a Google News corpus for training the word vectors. This corpus contains about 6B tokens. We have restricted the vocabulary size to 1 million most frequent words. Clearly, we are facing time constrained optimization problem, as it can be expected that both using…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "It can be seen that after some point, adding more dimensions or adding more training data provides diminishing improvements. So, we have to increase both vector dimensionality and the amount of the training data together. While this observation might seem trivial, it must be…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "Dimensionality / Training words 24M 49M 98M 196M 391M 783M 50 13.4 15.7 18.6 19.1 22.5 23.2 100 19.4 23.1 27.8 28.7 33.4 32.2 300 23.2 29.2 35.3 38.6 43.7 45.9 600 24.0 30.1 36.5 40.8 46.6 50.4"
+              }
+            ]
+          },
+          {
+            "text": "Table 3 compares the architectures on the same data (320M words, 82K vocabulary) with 640-dimensional vectors. Semantic accuracy was 9 for RNNLM, 23 for NNLM, 24 for CBOW and 55 for Skip-gram. Syntactic accuracy was 36, 53, 64 and 59. CBOW was best on syntax, and Skip-gram was far ahead on semantics.",
+            "sources": [
+              {
+                "paraId": "p7-7",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "First we compare different model architectures for deriving the word vectors using the same training data and using the same dimensionality of 640 of the word vectors. In the further experiments, we use full set of questions in the new Semantic-Syntactic Word Relationship…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "The training data consists of several LDC corpora and is described in detail in [18] (320M words, 82K vocabulary). We used these data to provide a comparison to a previously trained recurrent neural network language model that took about 8 weeks to train on a single CPU. We…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "Model Semantic-Syntactic Word Relationship test set MSR Word Relatedness Architecture Semantic Accuracy [%] Syntactic Accuracy [%] Test Set [20] RNNLM 9 36 35 NNLM 23 53 47 CBOW 24 64 61 Skip-gram 55 59 56"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "In Table 3, it can be seen that the word vectors from the RNN (as used in [20]) perform well mostly on the syntactic questions. The NNLM vectors perform significantly better than the RNN - this is not surprising, as the word vectors in the RNNLM are directly connected to a…"
+              }
+            ]
+          },
+          {
+            "text": "Table 4 compares against publicly available vectors. Collobert-Weston NNLM scored 11.0 total and Mikolov RNNLM 640 scored 24.6. A 300-dimensional Skip-gram trained on 783M words on one CPU reached 53.3. Table 5 shows that one epoch on 1.6B words matches or beats three epochs on 783M. For example, CBOW scored 36.1 in 0.6 days, against 36.1 in 1 day. In Table 6, with DistBelief on 6B words, NNLM 100-dim scored 50.8 using 14 x 180 (days x CPU cores). CBOW 1000-dim scored 63.7 using 2 x 140, and Skip-gram 1000-dim scored 65.6 using 2.5 x 125.",
+            "sources": [
+              {
+                "paraId": "p7-10",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "Next, we evaluated our models trained using one CPU only and compared the results against publicly available word vectors. The comparison is given in Table 4. The CBOW model was trained on subset"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "Semantic Syntactic Total Collobert-Weston NNLM 50 660M 9.3 12.3 11.0 Turian NNLM 50 37M 1.4 2.6 2.1 Turian NNLM 200 37M 1.4 2.2 1.8 Mnih NNLM 50 37M 1.8 9.1 5.8 Mnih NNLM 100 37M 3.3 13.2 8.8 Mikolov RNNLM 80 320M 4.9 18.4 12.7 Mikolov RNNLM 640 320M 8.6 36.5 24.6 Huang NNLM…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "of the Google News data in about a day, while training time for the Skip-gram model was about three days."
+              },
+              {
+                "paraId": "p8-4",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "Model Vector Training Accuracy [%] Training time Dimensionality words [days] Semantic Syntactic Total 3 epoch CBOW 300 783M 15.5 53.1 36.1 1 3 epoch Skip-gram 300 783M 50.0 55.9 53.3 3 1 epoch CBOW 300 783M 13.8 49.9 33.6 0.3 1 epoch CBOW 300 1.6B 16.1 52.6 36.1 0.6 1 epoch…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "For experiments reported further, we used just one training epoch (again, we decrease the learning rate linearly so that it approaches zero at the end of training). Training a model on twice as much data using one epoch gives comparable or better results than iterating over…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "4 Results",
+                "page": 9,
+                "quote": "Model Vector Training Accuracy [%] Training time Dimensionality words [days x CPU cores] Semantic Syntactic Total NNLM 100 6B 34.2 64.5 50.8 14 x 180 CBOW 1000 6B 57.3 68.9 63.7 2 x 140 Skip-gram 1000 6B 66.1 65.1 65.6 2.5 x 125"
+              }
+            ]
+          },
+          {
+            "text": "The models were also tested on the Microsoft Sentence Completion Challenge: 1040 sentences, each missing one word, with five choices per sentence. Skip-gram alone scored 48.0%, below LSA similarity at 49. A weighted combination with RNNLMs reached 58.9%, a new state of the art over the earlier 55.4%.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "4 Results",
+                "page": 9,
+                "quote": "The Microsoft Sentence Completion Challenge has been recently introduced as a task for advancing language modeling and other NLP techniques [32]. This task consists of 1040 sentences, where one word is missing in each sentence and the goal is to select word that is the most…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "4 Results",
+                "page": 9,
+                "quote": "We have explored the performance of Skip-gram architecture on this task. First, we train the 640- dimensional model on 50M words provided in [32]. Then, we compute score of each sentence in the test set by using the unknown word at the input, and predict all surrounding words…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "4 Results",
+                "page": 9,
+                "quote": "A short summary of some previous results together with the new results is presented in Table 7. While the Skip-gram model itself does not perform on this task better than LSA similarity, the scores from this model are complementary to scores obtained with RNNLMs, and a…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "4 Results",
+                "page": 9,
+                "quote": "Architecture Accuracy [%] 4-gram [32] 39 Average LSA similarity [32] 49 Log-bilinear model [24] 54.8 RNNLMs [19] 55.4 Skip-gram 48.0 Skip-gram + RNNLMs 58.9"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The exact-match metric makes 100% accuracy likely impossible, partly because the models get no information about word morphology (how words are built from parts like roots and endings). Under this metric, the examples in Table 8 would score only about 60%. Some of them are clearly wrong, such as small: larger and uranium: plutonium. The authors admit that simpler models may not represent data as precisely as neural networks do. The test set leaves out multi-word entities like New York. The CPU core counts in Table 6 are only estimates, because the machines were shared with other tasks.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "We evaluate the overall accuracy for all question types, and for each question type separately (semantic, syntactic). Question is assumed to be correctly answered only if the closest word to the vector computed using the above method is exactly the same as the correct word in…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "5 Examples of the Learned Relationships",
+                "page": 10,
+                "quote": "assumes exact match, the results in Table 8 would score only about 60%). We believe that word vectors trained on even larger data sets with larger dimensionality will perform significantly better, and will enable the development of new innovative applications. Another way to…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "5 Examples of the Learned Relationships",
+                "page": 10,
+                "quote": "Relationship Example 1 Example 2 Example 3 France - Paris Italy: Rome Japan: Tokyo Florida: Tallahassee big - bigger small: larger cold: colder quick: quicker Miami - Florida Baltimore: Maryland Dallas: Texas Kona: Hawaii Einstein - scientist Messi: midfielder Mozart:…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 New Log-linear Models",
+                "page": 4,
+                "quote": "In this section, we propose two new model architectures for learning distributed representations of words that try to minimize computational complexity. The main observation from the previous section was that most of the complexity is caused by the non-linear hidden layer in…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "To measure quality of the word vectors, we define a comprehensive test set that contains five types of semantic questions, and nine types of syntactic questions. Two examples from each category are shown in Table 1. Overall, there are 8869 semantic and 10675 syntactic…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "4 Results",
+                "page": 9,
+                "quote": "estimate since the data center machines are shared with other production tasks, and the usage can fluctuate quite a bit. Note that due to the overhead of the distributed framework, the CPU usage of the CBOW model and the Skip-gram model are much closer to each other than…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors released single-machine, multi-threaded C++ code for both architectures. It trains at billions of words per hour. They also released more than 1.4 million named-entity vectors trained on more than 100 billion words, and said a NIPS 2013 paper would follow. They found that averaging ten examples into one relationship vector, instead of using one, improved accuracy by about 10% absolute. They also claim DistBelief could train these models on one trillion words. Planned directions include extending and checking facts in knowledge bases, machine translation, and comparisons with Latent Relational Analysis.",
+            "sources": [
+              {
+                "paraId": "p11-1",
+                "section": "7 Follow-Up Work",
+                "page": 11,
+                "quote": "After the initial version of this paper was written, we published single-machine multi-threaded C++ code for computing the word vectors, using both the continuous bag-of-words and skip-gram architectures 4 . The training speed is significantly higher than reported earlier in…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "5 Examples of the Learned Relationships",
+                "page": 10,
+                "quote": "assumes exact match, the results in Table 8 would score only about 60%). We believe that word vectors trained on even larger data sets with larger dimensionality will perform significantly better, and will enable the development of new innovative applications. Another way to…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "6 Conclusion",
+                "page": 10,
+                "quote": "In this paper we studied the quality of vector representations of words derived by various models on a collection of syntactic and semantic language tasks. We observed that it is possible to train high quality word vectors using very simple model architectures, compared to…"
+              },
+              {
+                "paraId": "p10-7",
+                "section": "6 Conclusion",
+                "page": 10,
+                "quote": "Our ongoing work shows that the word vectors can be successfully applied to automatic extension of facts in Knowledge Bases, and also for verification of correctness of existing facts. Results from machine translation experiments also look very promising. In the future, it…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Training text from Google News] --> B[Pick current word w t]\n  B --> C{Architecture}\n  C --> D[CBOW uses 4 history and 4 future words]\n  D --> E[Shared projection averages their vectors]\n  E --> F[Huffman tree hierarchical softmax]\n  F --> G[Predict the middle word w t]\n  C --> H[Skip-gram uses current word as input]\n  H --> I[Projection gives its vector]\n  I --> J[Sample R between 1 and C]\n  J --> K[Hierarchical softmax predicts R history and R future words]\n  G --> L[Update with SGD and backpropagation]\n  K --> L\n  L --> M[Learned word vectors]",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Vectors and cosine similarity",
+        "explainer": "A vector is a list of numbers, and you can think of it as a point in space. Cosine similarity measures the angle between two vectors: if they point the same way, the score is close to 1. Word vectors use this to measure how close two words are in meaning."
+      },
+      {
+        "name": "Softmax and classification",
+        "explainer": "A classifier gives each possible answer a score. Softmax turns those scores into probabilities that add up to 1. When there are a million possible words, computing softmax over all of them is slow, which is why tricks like hierarchical softmax exist."
+      },
+      {
+        "name": "Language models",
+        "explainer": "A language model predicts which word is likely to come next given the words around it. N-gram models do this by counting word sequences. Neural language models learn a vector for each word and use a network to make the prediction."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "word embeddings",
+      "nlp",
+      "skip-gram",
+      "cbow",
+      "language models"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write CBOW and Skip-gram from scratch in NumPy or PyTorch, with Huffman-tree hierarchical softmax. Train them on a Wikipedia subset, or on a Hindi or Tamil news corpus. Then build a small analogy test set like the paper's, and compare accuracy as you change the vector size and the amount of training data."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
