@@ -32,31 +32,629 @@
     "cs.AI"
   ],
   "topic": "systems",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1605.08695",
   "pageUrl": "https://arxiv.org/abs/1605.08695",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "TensorFlow is a machine learning system that operates at large scale and in heterogeneous environments. TensorFlow uses dataflow graphs to represent computation, shared state, and the operations that mutate that state. It maps the nodes of a dataflow graph across many machines in a cluster, and within a machine across multiple computational devices, including multicore CPUs, general-purpose GPUs, and custom designed ASICs known as Tensor Processing Units (TPUs). This architecture gives flexibility to the application developer: whereas in previous \"parameter server\" designs the management of shared state is built into the system, TensorFlow enables developers to experiment with novel optimizations and training algorithms. TensorFlow supports a variety of applications, with particularly strong support for training and inference on deep neural networks. Several Google services use TensorFlow in production, we have released it as an open-source project, and it has become widely used for machine learning research. In this paper, we describe the TensorFlow dataflow model in contrast to existing systems, and demonstrate the compelling performance that TensorFlow achieves for several real-world applications.",
   "content": {
-    "kind": "abstract",
-    "hook": "The engine room of TensorFlow",
-    "whyItMatters": "It explains the dataflow design that lets ML run from phones to clusters.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "One graph for everything: how TensorFlow scaled ML training",
+    "whyItMatters": "It shows how one dataflow graph can power research experiments and large-scale production training across CPUs, GPUs and TPUs.",
+    "heroStat": {
+      "value": "2,300 images/sec",
+      "label": "Inception-v3 training throughput with 200 workers"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Earlier tools each fell short. Single-machine frameworks could not scale out, batch dataflow systems needed immutable data, and parameter servers buried state-handling in C++ code that most researchers could not easily change.",
+        "visual": {
+          "kind": "stat",
+          "value": "20 seconds",
+          "label": "SparkNet time to broadcast weights and collect updates from five workers"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Put everything in one dataflow graph: maths, parameters, update rules and input preprocessing. Vertices may own mutable state, so parameter-server behaviour becomes ordinary user-level code that researchers can change.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "One graph holds computation and state",
+            "Vertices can own mutable state",
+            "Edges carry tensors",
+            "Update rules are user-level code"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A client builds the graph. The runtime prunes it, places operations on devices, and splits it into per-device subgraphs joined by Send and Recv operations. Subgraphs are cached and reused every step.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Client builds graph] --> B[Master prunes and places ops]\nB --> C[Per-device subgraphs]\nC --> D[Send and Recv link devices]\nD --> E[Executor runs kernels on CPU or GPU]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On GoogleNet, TensorFlow took 445 ms per step versus Caffe's 1935 ms and Torch's 470 ms. Neon was fastest at 270 ms. At cluster scale, Inception-v3 reached 2,300 images per second with 200 workers.",
+        "visual": {
+          "kind": "bars",
+          "unit": "GoogleNet training step time in ms, lower is better",
+          "data": [
+            {
+              "label": "Caffe",
+              "value": 1935,
+              "highlight": false
+            },
+            {
+              "label": "Neon",
+              "value": 270,
+              "highlight": false
+            },
+            {
+              "label": "Torch",
+              "value": 470,
+              "highlight": false
+            },
+            {
+              "label": "TensorFlow",
+              "value": 445,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper reports more than 60 teams at Google using TensorFlow, an open-source release, and 500,000 binary downloads. It plans work on automatic placement, kernel fusion, stronger consistency and dynamic computation.",
+        "visual": {
+          "kind": "stat",
+          "value": "500,000",
+          "label": "binary downloads reported in the paper since open-sourcing"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "The authors say machine learning has advanced because of more sophisticated models, large datasets, and software platforms that make large amounts of computing easy to use. TensorFlow is Google Brain's system for experimenting with new models, training them on large datasets, and moving them into production. It builds on the first-generation system DistBelief, and it runs anywhere from datacenter clusters down to mobile devices.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In recent years, machine learning has driven advances in many different fields [3, 5, 23, 24, 30, 27, 40, 45, 48, 50, 55, 68, 69, 73, 76]. We attribute this success to the invention of more sophisticated machine learning models [42, 51], the availability of large datasets for…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "We introduce the TensorFlow system 1 for experimenting with new models, training them on large datasets, and moving them into production. We have based TensorFlow on years of experience with our first-generation system, DistBelief [21], both simplifying and generalizing it to…"
+              }
+            ]
+          },
+          {
+            "text": "The paper lists requirements for such a system. Datasets are big (ImageNet has 136 gigabytes of images), so training is spread across workers that each process a subset of data in parallel. Models are big too: a language model trained on the One Billion Word Benchmark has 1.04 billion parameters, so the model itself must be sharded, meaning split across many processes. The system must also support accelerators such as GPUs and TPUs, use one common system for training and inference, and stay extensible for new research ideas.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2.1 Requirements",
+                "page": 2,
+                "quote": "Machine learning algorithms generally perform better with more training data. For example, recent breakthroughs in image classification models have benefited from the public ImageNet dataset, which contains 136 gigabytes of digital images [65]; and language modeling has…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2.1 Requirements",
+                "page": 2,
+                "quote": "Effective learned models for image recognition, language modeling, document clustering, and many other problems have a large number of parameters. For example, the current state-of-the-art image classification model, ResNet, uses 2.3 million floating-point parameters to…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2.1 Requirements",
+                "page": 2,
+                "quote": "In addition to general-purpose devices, many specialpurpose accelerators for deep learning have achieved significant performance improvements and power savings. At Google, our colleagues have built the Tensor Processing Unit (TPU) specifically for machine learning, and it…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2.1 Requirements",
+                "page": 3,
+                "quote": "nature of the application, the inference may be required to produce results with very low latency in an interactive service, or execute on a disconnected mobile device. If the model is large, it might require multiple servers to participate in each inference computation, and…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2.1 Requirements",
+                "page": 3,
+                "quote": "Extensibility Single-machine machine learning frameworks [36, 2, 17] have extensible programming models that enable their users to advance the state of the art with new approaches, such as adversarial learning [25] and deep reinforcement learning [51]. We seek a system that…"
+              }
+            ]
+          },
+          {
+            "text": "Related systems each miss something. Single-machine frameworks (Caffe, Theano, Torch) are flexible but not distributed. Batch dataflow systems such as Spark need immutable input data so they can re-run failed work, which makes updating a model heavy: SparkNet needs 20 seconds to broadcast weights and collect updates from five workers. Parameter servers, which keep shared model state on dedicated servers, work well, but adding a new optimiser means editing performance-tuned C++ server code that most users cannot do.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2.2 Related work",
+                "page": 3,
+                "quote": "Single-machine frameworks Many machine learning researchers carry out their work on a single—often GPU- equipped—computer [41, 42], and many flexible singlemachine frameworks have emerged to support this scenario. Caffe [36] is a high-performance framework for training…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2.2 Related work",
+                "page": 3,
+                "quote": "The principal limitation of a batch dataflow system is that it requires the input data to be immutable, and all of the subcomputations to be deterministic, so that the system can re-execute subcomputations when machines in the cluster fail. This feature—which is beneficial…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2.2 Related work",
+                "page": 4,
+                "quote": "The parameter server architecture meets most of our requirements, and our DistBelief [21] uses parameter servers with a Caffe-like model definition format [36] to great effect. We found this architecture to be insufficiently extensible, because adding a new optimization…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "TensorFlow represents all computation and state in a single dataflow graph: the mathematical operations, the parameters and their update rules, and input preprocessing. Unlike batch dataflow systems, it supports multiple concurrent executions on overlapping subgraphs, and vertices may hold mutable state shared between executions. Edges carry tensors, which are dense multi-dimensional arrays. Sparse data is encoded either as variable-length strings or as a tuple of dense tensors.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3 TensorFlow execution model",
+                "page": 4,
+                "quote": "TensorFlow uses a single dataflow graph to represent all computation and state in a machine learning algorithm, including the individual mathematical operations, the parameters and their update rules, and the input preprocessing (Figure 1). Dataflow makes the communication…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "• The model supports multiple concurrent executions on overlapping subgraphs of the overall graph. | • Individual vertices may have mutable state that can be shared between different executions of the graph."
+              },
+              {
+                "paraId": "p4-8",
+                "section": "3.1 Dataflow graph elements",
+                "page": 4,
+                "quote": "Tensors In TensorFlow, we model all data as tensors (dense n -dimensional arrays) with each element having one of a small number of primitive types, such as int32 , float32 , or string . Tensors naturally represent the inputs to and results of the common mathematical…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3.1 Dataflow graph elements",
+                "page": 4,
+                "quote": "All tensors in TensorFlow are dense. This decision ensures that the lowest levels of the system can have simple implementations for memory allocation and serialization, which reduces the overhead imposed by the framework. To represent sparse tensors, TensorFlow offers two…"
+              }
+            ]
+          },
+          {
+            "text": "Operations take zero or more tensors in and produce zero or more out, with compile-time attributes setting their behaviour. A Variable operation owns a mutable buffer and hands out a reference handle that Read and Assign-style operations use. Queues such as FIFOQueue block Enqueue when full and Dequeue when empty. This gives backpressure in input pipelines and also supports synchronisation.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "3.1 Dataflow graph elements",
+                "page": 4,
+                "quote": "Operations An operation takes m ≥ 0 tensors as input, and produces n ≥ 0 tensors as output. An operation has a named “type” (such as Const , MatMul , or Assign ) and may have zero or more compile-time attributes that determine its behavior. An operation can be generic and…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3.1 Dataflow graph elements",
+                "page": 5,
+                "quote": "For example, the simplest operation Const has no inputs and a single output. Const has an attribute T that determines the type of its output, and an attribute Value that determines the value that it produces. AddN is variadic: it has a type attribute T , and an integer…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.1 Dataflow graph elements",
+                "page": 5,
+                "quote": "Stateful operations: variables An operation can contain mutable state that is read and/or written each time it executes. A Variable operation owns a mutable buffer that is used to store the shared parameters of a model as it is trained. A Variable has no inputs, and produces…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3.1 Dataflow graph elements",
+                "page": 5,
+                "quote": "Stateful operations: queues TensorFlow includes several queue implementations, which support more advanced forms of coordination. The simplest queue is FIFOQueue , which owns an internal queue of tensors, and supports concurrent access. Like a Variable , the FIFOQueue…"
+              }
+            ]
+          },
+          {
+            "text": "A client runs part of the graph by choosing edges to feed and edges to fetch; the runtime prunes the graph to the needed operations. Each call is a step, and many steps can run concurrently, for example several training steps, preprocessing steps and a checkpointing subgraph all sharing variables and queues. The runtime then places operations on devices, keeps stateful operations together with their state, and splits the graph into per-device subgraphs. Edges crossing devices become Send and Recv operations. These subgraphs are cached, so one small message per task can start a step.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "3.2 Partial and concurrent execution",
+                "page": 5,
+                "quote": "API for executing a graph allows the client to specify the subgraph that should be executed. A subgraph is specified declaratively: the client selects zero or more edges to feed input tensors into the dataflow, and one or more edges to fetch output tensors from the dataflow;…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3.2 Partial and concurrent execution",
+                "page": 5,
+                "quote": "Figure 1 shows a typical training application, with multiple subgraphs that execute concurrently, and interact through shared variables and queues. The core training subgraph depends on a set of model parameters, and input batches from a queue. Many concurrent steps of the…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "3.3 Distributed execution",
+                "page": 6,
+                "quote": "The TensorFlow runtime places operations on devices, subject to implicit or explicit device constraints in the graph. The placement algorithm computes a feasible set of devices for each operation, calculates the sets of operations that must be colocated, and selects a…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "3.3 Distributed execution",
+                "page": 6,
+                "quote": "Once the operations in a graph have been placed, and the partial subgraph has been computed for a step ( § 3.2), TensorFlow partitions the operations into per-device subgraphs. A per-device subgraph for device d contains all of the operations that were assigned to d , with…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "3.3 Distributed execution",
+                "page": 6,
+                "quote": "We optimized TensorFlow for executing large subgraphs repeatedly with low latency. Once the graph for a step has been pruned, placed, and partitioned, its subgraphs are cached in their respective devices. A client session maintains the mapping from step definitions to cached…"
+              }
+            ]
+          },
+          {
+            "text": "For dynamic control flow, Switch and Merge operations implement conditionals. Switch sends a value down one of two outputs and marks the other with a special dead value. Merge forwards the one live input. Loops use the same primitives, with constraints borrowed from timely dataflow.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "3.4 Dynamic control flow",
+                "page": 6,
+                "quote": "Most evaluation in TensorFlow is strict : all inputs to an operation must be computed before the operation executes. Advanced algorithms—such as efficiently training a recurrent neural network [37]—require dynamic control flow, which for efficiency requires non-strict evaluation."
+              },
+              {
+                "paraId": "p6-6",
+                "section": "3.4 Dynamic control flow",
+                "page": 6,
+                "quote": "TensorFlow supports conditional control flow using the primitive Switch and Merge operations, which are based on Arvind and Culler’s original dynamic dataflow architectures [4]. Switch acts like a demultiplexer: it takes a data input and a control input, and uses the control…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "3.4 Dynamic control flow",
+                "page": 6,
+                "quote": "Switch and Merge also support iteration. The implementation of loops in TensorFlow is based on Switch and Merge [4], with additional structural constraints based on timely dataflow [54] to simplify the distributed execution state. Like timely dataflow, TensorFlow supports…"
+              }
+            ]
+          },
+          {
+            "text": "On top of this, users built four extensions with ordinary graph operations. They are automatic differentiation, sharded embedding layers (using Gather, Part and Stitch), user-level checkpointing with Save and Restore, and synchronous replication with backup workers, where an update uses the first m of n gradients to arrive. The runtime is a C++ library with over 200 standard operations. It uses Eigen, cuDNN, quantisation and gemmlowp, and its executor dispatches about 2,000,000 null operations per second.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "4.1 Differentiation and optimization",
+                "page": 7,
+                "quote": "brary for TensorFlow that automatically differentiates expressions. A user can, for example, define a neural network as a composition of layers and a loss function, and the library will derive the backpropagation [64]."
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4.1 Differentiation and optimization",
+                "page": 7,
+                "quote": "The differentiation algorithm performs breadth-first search to identify all of the backwards paths from the target operation (e.g., a loss function) to a set of parameters, and sums the partial gradients that each path contributes. Our users frequently specialize the…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "4.2 Handling very large models",
+                "page": 7,
+                "quote": "We implement sparse embedding layers in the Tensor- Flow graph as a composition of primitive operations. Figure 3 shows a simplified graph for an embedding layer that is split across two parameter server tasks. The core operation of this subgraph is Gather , which extracts a…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4.3 Fault tolerance",
+                "page": 8,
+                "quote": "We implement user-level checkpointing for fault tolerance in TensorFlow, using primitive operations in the graph (Figure 1): Save writes one or more tensors to a checkpoint file, and Restore reads one or more tensors from a checkpoint file. Our typical configuration connects…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "4.4 Synchronous replica coordination",
+                "page": 9,
+                "quote": "To mitigate stragglers, we implement backup workers (Figure 4(c), [11]), which are similar to MapReduce backup tasks [22]. Whereas MapReduce starts backup tasks reactively—after detecting a straggler—our backup workers run proactively, and the aggregation takes the first m of…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "5 Implementation",
+                "page": 9,
+                "quote": "The dataflow executor in each task handles requests from the master, and schedules the execution of the kernels that comprise a local subgraph. We optimize the dataflow executor for running large, fine-grained graphs with low overhead; our current implementation dispatches…"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "5 Implementation",
+                "page": 9,
+                "quote": "The runtime contains over 200 standard operations, including mathematical, array manipulation, control flow, and state management operations. Many of the operation kernels are implemented using Eigen::Tensor [34], which uses C++ templates to generate efficient parallel code…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The SGD update is W′ ← W − α × ∂L/∂W. Here W is a parameter, ∂L/∂W is how much the loss L changes as W changes, and α is the learning rate. In words: nudge each parameter a small step opposite to its gradient. A parameter server can do this with a subtract-assign write. Momentum needs a velocity per parameter, which is hard as a single write, but easy with Variables and maths operations in TensorFlow.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "4.1 Differentiation and optimization",
+                "page": 7,
+                "quote": "TensorFlow users can also experiment with a wide range of optimization algorithms , which compute new values for the parameters in each training step. SGD is easy to implement in a parameter server: for each parameter W , gradient ∂L/∂W , and learning rate α , the update rule…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4.1 Differentiation and optimization",
+                "page": 7,
+                "quote": "However, there are many more advanced optimization schemes that are difficult to express as a single write operation. For example, the Momentum algorithm accumulates a “velocity” for each parameter based on its gradient over multiple iterations, then computes the parameter…"
+              }
+            ]
+          },
+          {
+            "text": "AssignAdd performs State′[r] ← State[r] + x. The variable behind handle r takes its old value plus the tensor x, and later reads see the new value. This is the basic in-place update that lets the graph act like a parameter server.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3.1 Dataflow graph elements",
+                "page": 5,
+                "quote": "Stateful operations: variables An operation can contain mutable state that is read and/or written each time it executes. A Variable operation owns a mutable buffer that is used to store the shared parameters of a model as it is trained. A Variable has no inputs, and produces…"
+              }
+            ]
+          },
+          {
+            "text": "An embedding lookup multiplies b sparse vectors by an n × d matrix, where n is the vocabulary size and d the embedding size. This gives a small dense b × d result. Training changes only the rows that were read.",
+            "sources": [
+              {
+                "paraId": "p7-7",
+                "section": "4.2 Handling very large models",
+                "page": 7,
+                "quote": "Inference proceeds by multiplying a batch of b sparse vectors against an n × d embedding matrix , where n is the number of words in the vocabulary, and d is the desired dimensionality, to produce a much smaller b × d dense matrix representation; for training, most…"
+              }
+            ]
+          },
+          {
+            "text": "Normalised speedup is t(b)/t(0) × 50/(50+b), where t(b) is the median step time with b backup workers. It compares step time with and without backups and discounts the gain by the extra workers used.",
+            "sources": [
+              {
+                "paraId": "p11-7",
+                "section": "6.3 Image classification",
+                "page": 11,
+                "quote": "To mitigate tail latency, we can add backup workers, so that a step completes when the first m of n tasks produce gradients. Figure 8 shows the effect on step time of adding backup workers to a 50-worker Inception training job. Each additional backup worker up to and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Experiments ran on a shared production cluster, with medians plotted and error bars at the 10th and 90th percentiles. The authors measure system performance rather than time to accuracy. On one GPU, Table 1 shows TensorFlow step times of 81, 279, 540 and 445 ms for AlexNet, Overfeat, OxfordNet and GoogleNet. These beat Caffe on all four models and are within 6% of Torch. Neon is faster on three models because it uses hand-optimised assembly kernels.",
+            "sources": [
+              {
+                "paraId": "p10-5",
+                "section": "6 Evaluation",
+                "page": 10,
+                "quote": "In this section, we evaluate the performance of Tensor- Flow on several synthetic and realistic workloads. Unless otherwise stated, we run all experiments on a shared production cluster, and all figures plot median values with error bars showing the 10th and 90th percentiles."
+              },
+              {
+                "paraId": "p10-6",
+                "section": "6 Evaluation",
+                "page": 10,
+                "quote": "Here we focus on system performance metrics, rather than learning objectives like time to accuracy. TensorFlow is a system that allows machine learning practitioners and"
+              },
+              {
+                "paraId": "p10-8",
+                "section": "6.1 Single-machine benchmarks",
+                "page": 10,
+                "quote": "Although TensorFlow is a system for “large-scale” machine learning, it is imperative that scalability does not mask poor performance at small scales [49]. Table 1 contains results from Chintala’s independent benchmark of convolutional models on TensorFlow and three…"
+              },
+              {
+                "paraId": "p10-9",
+                "section": "6.1 Single-machine benchmarks",
+                "page": 10,
+                "quote": "Training step time (ms) Library AlexNet Overfeat OxfordNet GoogleNet Caffe [36] 324 823 1068 1935 Neon [56] 87 211 320 270 Torch [17] 81 268 529 470 TensorFlow 81 279 540 445"
+              },
+              {
+                "paraId": "p10-11",
+                "section": "6.1 Single-machine benchmarks",
+                "page": 10,
+                "quote": "Table 1 shows that TensorFlow achieves shorter step times than Caffe [36], and performance within 6% of the latest version of Torch [17]. We attribute the similar performance of TensorFlow and Torch to the fact that both use the same version of the cuDNN library [13], which…"
+              }
+            ]
+          },
+          {
+            "text": "A null-model microbenchmark tests synchronisation overhead. With a scalar model, the median step time is 1.8 ms with one worker and 8.8 ms with 100 workers. For a 100 MB model it rises from 147 ms to 613 ms, and for 1 GB from 1.01 s to 7.16 s. Sparse embedding lookups of 32 entries from 1 GB or 16 GB matrices take 5 to 20 ms, and step times do not vary with embedding size.",
+            "sources": [
+              {
+                "paraId": "p11-1",
+                "section": "6.2 Synchronous replica microbenchmark",
+                "page": 11,
+                "quote": "The Scalar curve in Figure 6 shows the best performance that we could expect for a synchronous training step, because only a single 4-byte value is fetched from each PS task. The median step time is 1.8 ms using a single worker, growing to 8.8 ms with 100 workers. These times…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "6.2 Synchronous replica microbenchmark",
+                "page": 11,
+                "quote": "The Dense curves show the performance of a null step when the worker fetches the entire model. We repeat the experiment with models of size 100 MB and 1 GB, with the parameters sharded equally over 16 PS tasks. The median step time for 100 MB increases from 147 ms with one…"
+              },
+              {
+                "paraId": "p11-3",
+                "section": "6.2 Synchronous replica microbenchmark",
+                "page": 11,
+                "quote": "For large models, it is typical that a training step accesses only a subset of the parameters, and the Sparse curves show the throughput of the embedding lookup operation from Subsection 4.2. Each worker reads 32 randomly selected entries from a large embedding matrix…"
+              }
+            ]
+          },
+          {
+            "text": "For Inception-v3 image classification, with 17 PS tasks and one K40 GPU per worker, throughput reaches 2,300 images per second at 200 workers, with diminishing returns as PS contention grows. Median synchronous steps are about 10% longer than asynchronous ones. With 50 workers, 4 backup workers give the shortest step time (1.93 s), while 3 give the best normalised speedup (9.5%).",
+            "sources": [
+              {
+                "paraId": "p11-5",
+                "section": "6.3 Image classification",
+                "page": 11,
+                "quote": "tation across a cluster of GPU-enabled servers. In these experiments, we focus on Google’s Inception-v3 model, which achieves 78.8% accuracy the ILSVRC 2012 image classification challenge [70]; the same techniques apply to other deep convolutional models—such as Microsoft’s…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "6.3 Image classification",
+                "page": 11,
+                "quote": "Training throughput improves to 2,300 images per second as we increase the number of workers to 200, but with diminishing returns (Figure 7(a)). Figures 7(b) and (c) explain the limits to scaling: as we add more workers, the step time increases, because there is more…"
+              },
+              {
+                "paraId": "p11-7",
+                "section": "6.3 Image classification",
+                "page": 11,
+                "quote": "To mitigate tail latency, we can add backup workers, so that a step completes when the first m of n tasks produce gradients. Figure 8 shows the effect on step time of adding backup workers to a 50-worker Inception training job. Each additional backup worker up to and…"
+              }
+            ]
+          },
+          {
+            "text": "For language modelling, an LSTM-512-512 on the One Billion Word Benchmark with a 40,000-word vocabulary gains throughput as PS tasks are added. A sampled softmax with 512 sampled classes cuts softmax data transfer and computation by a factor of 78.",
+            "sources": [
+              {
+                "paraId": "p12-1",
+                "section": "6.4 Language modeling",
+                "page": 12,
+                "quote": "Given a sequence of words, a language model predicts the most probable next word [6]. Therefore, language models are integral to predictive text, speech recognition, and translation applications. In this experiment, we investigate how TensorFlow can train a recurrent neural…"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "6.4 Language modeling",
+                "page": 12,
+                "quote": "words per second, for varying numbers of PS and worker tasks, and two softmax implementations. The full softmax (dashed lines) multiplies each output by a 512 × 40 , 000 weight matrix sharded across the PS tasks. Adding more PS tasks increases the throughput, because…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "6.4 Language modeling",
+                "page": 12,
+                "quote": "The sampled softmax (solid lines) reduces the data transferred and the computation performed at the PS tasks [35]. Instead of a dense weight matrix, it multiplies the output by a random sparse matrix containing weights for the true class and a random sample of false classes.…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The evaluation covers system metrics only. Faster convergence from synchronous replication is left to other papers. Scaling shows diminishing returns, and synchronous performance degrades sharply above the 90th percentile because stragglers hurt the tail. The checkpointing library does not make consistent checkpoints, which is fine for asynchronous training but not for every use. The current mutable state and fault tolerance suit applications with weak consistency needs.",
+            "sources": [
+              {
+                "paraId": "p10-6",
+                "section": "6 Evaluation",
+                "page": 10,
+                "quote": "Here we focus on system performance metrics, rather than learning objectives like time to accuracy. TensorFlow is a system that allows machine learning practitioners and"
+              },
+              {
+                "paraId": "p10-7",
+                "section": "6 Evaluation",
+                "page": 10,
+                "quote": "researchers to experiment with new techniques, and this evaluation demonstrates that the system (i) has little overhead, and (ii) can employ large amounts of computation to accelerate real-world applications. While techniques like synchronous replication can enable some…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "6.3 Image classification",
+                "page": 11,
+                "quote": "Training throughput improves to 2,300 images per second as we increase the number of workers to 200, but with diminishing returns (Figure 7(a)). Figures 7(b) and (c) explain the limits to scaling: as we add more workers, the step time increases, because there is more…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "4.3 Fault tolerance",
+                "page": 8,
+                "quote": "The checkpointing library does not attempt to produce consistent checkpoints: if training and checkpointing execute concurrently, the checkpoint may include none, all, or some of the updates from the training step. This is no problem for models that we train by asynchronous…"
+              },
+              {
+                "paraId": "p13-3",
+                "section": "7 Conclusions",
+                "page": 13,
+                "quote": "TensorFlow is a work in progress. Its flexible dataflow representation enables power users to achieve excellent performance, but we have not yet determined default policies that work well for most users. Further research on automatic optimization should bridge this gap. On…"
+              }
+            ]
+          },
+          {
+            "text": "The design favours static, reusable graphs, and the authors admit some users find a static graph limiting, for example in deep reinforcement learning. They also have not found default policies that work well for most users, so power users get the best performance.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "3.3 Distributed execution",
+                "page": 6,
+                "quote": "We optimized TensorFlow for executing large subgraphs repeatedly with low latency. Once the graph for a step has been pruned, placed, and partitioned, its subgraphs are cached in their respective devices. A client session maintains the mapping from step definitions to cached…"
+              },
+              {
+                "paraId": "p13-3",
+                "section": "7 Conclusions",
+                "page": 13,
+                "quote": "TensorFlow is a work in progress. Its flexible dataflow representation enables power users to achieve excellent performance, but we have not yet determined default policies that work well for most users. Further research on automatic optimization should bridge this gap. On…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors name their own next steps. They are building algorithms for automatic placement, kernel fusion, memory management and scheduling. They are investigating automatic kernel fusion with Halide and GPU-to-GPU collective operations. They also plan user-level policies for stronger consistency, and a way to run dynamically changing computation efficiently on distributed resources. They hope sharing the system will spur further research in distributed systems and machine learning.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "5 Implementation",
+                "page": 10,
+                "quote": "We specialize Send and Recv operations for each pair of source and destination device types. Transfers between local CPU and GPU devices use the cudaMemcpyAsync() API to overlap computation and data transfer; transfers between two local GPUs use DMA to relieve pressure on the…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "5 Implementation",
+                "page": 10,
+                "quote": "If it is difficult or inefficient to represent a subcomputation as a composition of operations, users can register additional kernels that provide an efficient implementation written in C++. We have found it profitable to hand-implement fused kernels for some performance…"
+              },
+              {
+                "paraId": "p13-3",
+                "section": "7 Conclusions",
+                "page": 13,
+                "quote": "TensorFlow is a work in progress. Its flexible dataflow representation enables power users to achieve excellent performance, but we have not yet determined default policies that work well for most users. Further research on automatic optimization should bridge this gap. On…"
+              },
+              {
+                "paraId": "p13-4",
+                "section": "7 Conclusions",
+                "page": 13,
+                "quote": "By sharing the implementation of TensorFlow and engaging with the research community, we hope that this work will spur further research in distributed systems and machine learning."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Client builds dataflow graph] --> B[Feed and fetch edges pick a subgraph]\nB --> C[Distributed master prunes graph]\nC --> D[Optimise with constant folding]\nD --> E[Place ops on devices]\nE --> F[Partition into per-device subgraphs]\nF --> G[Insert Send and Recv on cross-device edges]\nG --> H[Cache subgraphs on devices]\nH --> I[Dataflow executor in each task]\nI --> J[Kernels on CPU or GPU]\nJ --> K[Variables and queues hold shared state]\nK --> L[Next step reuses cached subgraphs]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "distributed systems",
-      "ai"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Mini-batch gradient descent",
+        "explainer": "Training repeatedly takes a small batch of examples, measures how wrong the model is (the loss), and nudges each parameter opposite to its gradient. Many such steps gradually reduce the loss."
+      },
+      {
+        "name": "Data parallelism and parameter servers",
+        "explainer": "Many workers each process different data batches while sharing one model. A parameter server stores the shared parameters, and workers read them and send back updates."
+      },
+      {
+        "name": "Dataflow graphs",
+        "explainer": "A program is drawn as a graph. Nodes are operations and edges carry data between them. Because dependencies are explicit, independent nodes can run in parallel on different devices."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "tensorflow",
+      "distributed-systems",
+      "deep-learning",
+      "dataflow",
+      "parameter-server"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a tiny dataflow-graph engine in Python. Nodes are operations, a Variable node holds mutable state, and you can feed and fetch edges. Then train linear regression with a user-written SGD update using your own AssignAdd node."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
