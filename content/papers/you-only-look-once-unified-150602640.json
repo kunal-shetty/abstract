@@ -13,30 +13,662 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1506.02640",
   "pageUrl": "https://arxiv.org/abs/1506.02640",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present YOLO, a new approach to object detection. Prior work on object detection repurposes classifiers to perform detection. Instead, we frame object detection as a regression problem to spatially separated bounding boxes and associated class probabilities. A single neural network predicts bounding boxes and class probabilities directly from full images in one evaluation. Since the whole detection pipeline is a single network, it can be optimized end-to-end directly on detection performance. Our unified architecture is extremely fast. Our base YOLO model processes images in real-time at 45 frames per second. A smaller version of the network, Fast YOLO, processes an astounding 155 frames per second while still achieving double the mAP of other real-time detectors. Compared to state-of-the-art detection systems, YOLO makes more localization errors but is far less likely to predict false detections where nothing exists. Finally, YOLO learns very general representations of objects. It outperforms all other detection methods, including DPM and R-CNN, by a wide margin when generalizing from natural images to artwork on both the Picasso Dataset and the People-Art Dataset.",
   "content": {
-    "kind": "abstract",
-    "hook": "Detect every object in an image with a single glance",
-    "whyItMatters": "YOLO made real-time object detection possible and is used in cameras and robots everywhere.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision"
+    "kind": "story",
+    "hook": "One look, one network: object detection at 45 frames per second",
+    "whyItMatters": "It showed a single neural network can detect objects in real time, replacing slow multi-stage detection pipelines.",
+    "heroStat": {
+      "value": "45 frames per second",
+      "label": "Speed of the base YOLO model on a Titan X GPU, with 63.4% mAP on PASCAL VOC 2007"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Older detectors reused classifiers, running them at many image locations or on proposed boxes, then cleaning up with post-processing. These pipelines are slow and hard to optimize because each part is trained separately.",
+        "visual": {
+          "kind": "stat",
+          "value": "40 seconds",
+          "label": "R-CNN takes more than this per image at test time"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Treat detection as one regression problem. A single convolutional network looks at the full image once and directly predicts bounding boxes and class probabilities, so the whole system can be trained end-to-end.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Resize the input image to 448 × 448",
+            "Run a single convolutional network on the image",
+            "Threshold the detections by the model's confidence"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The image is split into an S × S grid. Each cell predicts B boxes with confidence scores and C class probabilities. For PASCAL VOC this gives a 7 × 7 × 30 output tensor.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Input image 448 x 448] --> B[Split into S x S grid]\n  B --> C[Each cell predicts B boxes with confidence]\n  B --> D[Each cell predicts C class probabilities]\n  C --> E[7 x 7 x 30 output tensor]\n  D --> E\n  E --> F[Non-max suppression]\n  F --> G[Final detections]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On PASCAL VOC 2007, YOLO reaches 63.4% mAP at 45 frames per second. Fast YOLO reaches 52.7% mAP at 155. Faster R-CNN VGG-16 is more accurate at 73.2 but runs at 7.",
+        "visual": {
+          "kind": "bars",
+          "unit": "mAP in % (higher is better)",
+          "data": [
+            {
+              "label": "100Hz DPM",
+              "value": 16,
+              "highlight": false
+            },
+            {
+              "label": "30Hz DPM",
+              "value": 26.1,
+              "highlight": false
+            },
+            {
+              "label": "Fast YOLO",
+              "value": 52.7,
+              "highlight": false
+            },
+            {
+              "label": "YOLO",
+              "value": 63.4,
+              "highlight": true
+            },
+            {
+              "label": "Faster R-CNN VGG-16",
+              "value": 73.2,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors released all training and testing code as open source, with pretrained models. They say YOLO's speed and ability to generalize suit applications that need fast, robust object detection.",
+        "visual": {
+          "kind": "stat",
+          "value": "155",
+          "label": "frames per second for Fast YOLO, which the paper calls the fastest general-purpose object detector in the literature"
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Object detection means finding which objects are in an image and drawing a box around each one. Before this paper, most detectors reused image classifiers (models that say what is in an image patch). Deformable parts models (DPM) slid a classifier over evenly spaced locations across the whole image. R-CNN first generated candidate boxes, called region proposals, ran a classifier on each one, and then used post-processing to refine the boxes and remove duplicates.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Current detection systems repurpose classifiers to perform detection. To detect an object, these systems take a classifier for that object and evaluate it at various locations and scales in a test image. Systems like deformable parts models (DPM) use a sliding window approach…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "methods to first generate potential bounding boxes in an image and then run a classifier on these proposed boxes. After classification, post-processing is used to refine the bounding boxes, eliminate duplicate detections, and rescore the boxes based on other objects in the…"
+              },
+              {
+                "paraId": "t1",
+                "section": "Tables, captions and short text (page 1)",
+                "page": 1,
+                "quote": "You Only Look Once: Unified, Real-Time Object Detection | Joseph Redmon ∗ , Santosh Divvala ∗† , Ross Girshick ¶ , Ali Farhadi ∗† | University of Washington ∗ , Allen Institute for AI † , Facebook AI Research ¶ | http://pjreddie.com/yolo/ | More recent approaches like R-CNN…"
+              }
+            ]
+          },
+          {
+            "text": "The authors argue that these pipelines are slow and hard to optimize because every component must be trained separately. R-CNN, for example, takes more than 40 seconds per image at test time. YOLO, short for You Only Look Once, treats detection as a single regression problem: one neural network goes straight from image pixels to box coordinates and class probabilities in one evaluation. Because it is a single network, it can be trained end-to-end (all parts together) directly on detection performance.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "methods to first generate potential bounding boxes in an image and then run a classifier on these proposed boxes. After classification, post-processing is used to refine the bounding boxes, eliminate duplicate detections, and rescore the boxes based on other objects in the…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3. Comparison to Other Detection Systems",
+                "page": 5,
+                "quote": "Search [ 35 ] generates potential bounding boxes, a convolutional network extracts features, an SVM scores the boxes, a linear model adjusts the bounding boxes, and non-max suppression eliminates duplicate detections. Each stage of this complex pipeline must be precisely…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "We reframe object detection as a single regression problem, straight from image pixels to bounding box coordinates and class probabilities. Using our system, you only look once (YOLO) at an image to predict what objects are present and where they are."
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We present YOLO, a new approach to object detection. Prior work on object detection repurposes classifiers to perform detection. Instead, we frame object detection as a regression problem to spatially separated bounding boxes and associated class probabilities. A single…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "YOLO divides the input image into an S × S grid. If the centre of an object falls inside a grid cell, that cell is responsible for detecting the object. Each cell predicts B bounding boxes, and each box has 5 numbers: x, y, w, h and a confidence score. The x and y values give the box centre relative to the grid cell, while the width and height are relative to the whole image. Each cell also predicts C class probabilities, with only one set per cell regardless of the number of boxes.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "Our system divides the input image into an S × S grid. If the center of an object falls into a grid cell, that grid cell is responsible for detecting that object."
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "Each grid cell predicts B bounding boxes and confidence scores for those boxes. These confidence scores reflect how confident the model is that the box contains an object and also how accurate it thinks the box is that it predicts. Formally we define confidence as Pr( Object…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "Each bounding box consists of 5 predictions: x , y , w , h , and confidence. The ( x, y ) coordinates represent the center of the box relative to the bounds of the grid cell. The width and height are predicted relative to the whole image. Finally the confidence prediction…"
+              },
+              {
+                "paraId": "p2-10",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "Each grid cell also predicts C conditional class probabilities, Pr( Class i | Object ) . These probabilities are conditioned on the grid cell containing an object. We only predict"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "one set of class probabilities per grid cell, regardless of the number of boxes B . | At test time we multiply the conditional class probabilities and the individual box confidence predictions, | Pr( Class i | Object ) ∗ Pr( Object ) ∗ IOU truth | pred = Pr( Class i ) ∗…"
+              }
+            ]
+          },
+          {
+            "text": "For the PASCAL VOC dataset the authors use S = 7 and B = 2, and the dataset has 20 labelled classes, so C = 20. The final output is a 7 × 7 × 30 tensor (a multi-dimensional array of numbers). This gives 98 bounding boxes per image, compared to about 2000 from Selective Search, the proposal method used by R-CNN.",
+            "sources": [
+              {
+                "paraId": "p2-12",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "For evaluating YOLO on P ASCAL VOC, we use S = 7 , B = 2 . P ASCAL VOC has 20 labelled classes so C = 20 . Our final prediction is a 7 × 7 × 30 tensor."
+              },
+              {
+                "paraId": "p4-6",
+                "section": "2.3. Inference",
+                "page": 4,
+                "quote": "Just like in training, predicting detections for a test image only requires one network evaluation. On P ASCAL VOC the network predicts 98 bounding boxes per image and class probabilities for each box. YOLO is extremely fast at test time since it only requires a single…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3. Comparison to Other Detection Systems",
+                "page": 5,
+                "quote": "YOLO shares some similarities with R-CNN. Each grid cell proposes potential bounding boxes and scores those boxes using convolutional features. However, our system puts spatial constraints on the grid cell proposals which helps mitigate multiple detections of the same object.…"
+              }
+            ]
+          },
+          {
+            "text": "The network is inspired by GoogLeNet and has 24 convolutional layers followed by 2 fully connected layers. The convolutional layers extract features and the fully connected layers predict the probabilities and coordinates. Instead of inception modules it uses 1 × 1 reduction layers followed by 3 × 3 convolutional layers. A smaller version, Fast YOLO, uses 9 convolutional layers instead of 24 and fewer filters, with all other training and testing parameters kept the same.",
+            "sources": [
+              {
+                "paraId": "p2-13",
+                "section": "2.1. Network Design",
+                "page": 2,
+                "quote": "We implement this model as a convolutional neural network and evaluate it on the P ASCAL VOC detection dataset [ 9 ]. The initial convolutional layers of the network extract features from the image while the fully connected layers predict the output probabilities and coordinates."
+              },
+              {
+                "paraId": "p2-14",
+                "section": "2.1. Network Design",
+                "page": 2,
+                "quote": "Our network architecture is inspired by the GoogLeNet model for image classification [ 34 ]. Our network has 24 convolutional layers followed by 2 fully connected layers. Instead of the inception modules used by GoogLeNet, we simply use 1 × 1 reduction layers followed by 3 ×…"
+              },
+              {
+                "paraId": "p2-15",
+                "section": "2.1. Network Design",
+                "page": 2,
+                "quote": "We also train a fast version of YOLO designed to push the boundaries of fast object detection. Fast YOLO uses a neural network with fewer convolutional layers (9 instead of 24) and fewer filters in those layers. Other than the size of the network, all training and testing…"
+              }
+            ]
+          },
+          {
+            "text": "Training has two stages. First, the first 20 convolutional layers are pretrained on the ImageNet 1000-class dataset for approximately a week, reaching a single crop top-5 accuracy of 88% on the ImageNet 2012 validation set. Then four convolutional layers and two fully connected layers with random weights are added, and the input resolution is raised from 224 × 224 to 448 × 448 because detection needs fine-grained visual information. The detection network is trained for about 135 epochs on PASCAL VOC 2007 and 2012 data with a batch size of 64, a momentum of 0.9 and a decay of 0.0005. The learning rate is slowly raised from 10^-3 to 10^-2 at the start, because starting high often makes the model diverge, and is later lowered to 10^-3 and then 10^-4. Dropout and data augmentation are used to avoid overfitting.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "We pretrain our convolutional layers on the ImageNet 1000-class competition dataset [ 30 ]. For pretraining we use the first 20 convolutional layers from Figure 3 followed by a average-pooling layer and a fully connected layer. We train this network for approximately a week…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "We then convert the model to perform detection. Ren et al. show that adding both convolutional and connected layers to pretrained networks can improve performance [ 29 ]. Following their example, we add four convolutional layers and two fully connected layers with randomly…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2.2. Training",
+                "page": 4,
+                "quote": "We train the network for about 135 epochs on the training and validation data sets from P ASCAL VOC 2007 and 2012. When testing on 2012 we also include the VOC 2007 test data for training. Throughout training we use a batch size of 64, a momentum of 0.9 and a decay of 0.0005 ."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2.2. Training",
+                "page": 4,
+                "quote": "Our learning rate schedule is as follows: For the first epochs we slowly raise the learning rate from 10 − 3 to 10 − 2 . If we start at a high learning rate our model often diverges due to unstable gradients. We continue training with 10 − 2"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "loss function: | λ coord | S 2 X | i =0 | B X | j =0 | 1 obj ij | h | + λ coord | S 2 X | i =0 | B X | j =0 | 1 obj ij | √ w i − | p | ˆ w i | 2 + | p | h i − | q | ˆ h i | + | S 2 X | i =0 | B X | j =0 | 1 obj ij |  | C i − ˆ C i | + λ noobj | S 2 X | i =0 | B X | j =0 | 1…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2.2. Training",
+                "page": 4,
+                "quote": "To avoid overfitting we use dropout and extensive data augmentation. A dropout layer with rate = .5 after the first connected layer prevents co-adaptation between layers [ 18 ]. For data augmentation we introduce random scaling and translations of up to 20% of the original…"
+              }
+            ]
+          },
+          {
+            "text": "At test time, one pass through the network gives all boxes and class probabilities. Large objects, or objects near the border of several cells, may be detected by more than one cell. Non-maximal suppression, a step that removes duplicate boxes for the same object, fixes this and adds 2-3% in mAP.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "2.3. Inference",
+                "page": 4,
+                "quote": "Just like in training, predicting detections for a test image only requires one network evaluation. On P ASCAL VOC the network predicts 98 bounding boxes per image and class probabilities for each box. YOLO is extremely fast at test time since it only requires a single…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2.3. Inference",
+                "page": 4,
+                "quote": "The grid design enforces spatial diversity in the bounding box predictions. Often it is clear which grid cell an object falls in to and the network only predicts one box for each object. However, some large objects or objects near"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "2.3. Inference",
+                "page": 4,
+                "quote": "the border of multiple cells can be well localized by multiple cells. Non-maximal suppression can be used to fix these multiple detections. While not critical to performance as it is for R-CNN or DPM, non-maximal suppression adds 2- 3% in mAP."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Box confidence is defined as Pr(Object) multiplied by the IOU between the predicted box and the ground truth box. IOU (intersection over union) measures how much two boxes overlap. In words: if no object exists in the cell, the confidence should be zero; otherwise it should equal how well the predicted box overlaps the true box.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "Each grid cell predicts B bounding boxes and confidence scores for those boxes. These confidence scores reflect how confident the model is that the box contains an object and also how accurate it thinks the box is that it predicts. Formally we define confidence as Pr( Object…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "pred . If no object exists in that cell, the confidence scores should be zero. Otherwise we want the confidence score to equal the intersection over union (IOU) between the predicted box and the ground truth."
+              }
+            ]
+          },
+          {
+            "text": "Equation 1 is used at test time. The conditional class probability Pr(Class i | Object) is multiplied by the box confidence, giving a class-specific confidence score for each box. This one score captures both the probability that the class appears in the box and how well the box fits the object. The output size follows the formula S × S × (B ∗ 5 + C): every cell stores 5 numbers for each of its B boxes plus C class probabilities.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "one set of class probabilities per grid cell, regardless of the number of boxes B . | At test time we multiply the conditional class probabilities and the individual box confidence predictions, | Pr( Class i | Object ) ∗ Pr( Object ) ∗ IOU truth | pred = Pr( Class i ) ∗…"
+              },
+              {
+                "paraId": "p2-11",
+                "section": "2. Unified Detection",
+                "page": 2,
+                "quote": "which gives us class-specific confidence scores for each box. These scores encode both the probability of that class appearing in the box and how well the predicted box fits the object."
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 is the leaky rectified linear activation used in every layer except the last. It passes x through unchanged if x is greater than 0 and outputs 0.1 x otherwise. The final layer uses a linear activation.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "We use a linear activation function for the final layer and all other layers use the following leaky rectified linear activation:"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Conv. Layer | 7x7x64-s-2 Maxpool Layer | 2x2-s-2 | Conn. Layer | 4096 | Conn. Layer Conv. Layer | 3x3x192 Maxpool Layer | 2x2-s-2 | Conv. Layers | 1x1x128 3x3x256 1x1x256 3x3x512 Maxpool Layer | 2x2-s-2 | Conv. Layers | 1x1x256 3x3x512 1x1x512 3x3x1024 Maxpool Layer | 2x2-s-2…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 3 is the training loss, a sum of squared errors with five parts: error in the box centre (x, y); error in the square roots of width and height; confidence error for boxes that contain objects; confidence error for boxes that do not; and class probability error for cells that contain an object. Two weights balance these parts. Setting λcoord = 5 increases the importance of box coordinates. Setting λnoobj = .5 reduces the pull from the many empty cells, which could otherwise overpower the gradient from cells with objects and make training diverge. Square roots are used so that a small deviation matters less in a large box than in a small box. Only the predictor with the highest IOU with the ground truth is held \"responsible\" for an object.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "loss function: | λ coord | S 2 X | i =0 | B X | j =0 | 1 obj ij | h | + λ coord | S 2 X | i =0 | B X | j =0 | 1 obj ij | √ w i − | p | ˆ w i | 2 + | p | h i − | q | ˆ h i | + | S 2 X | i =0 | B X | j =0 | 1 obj ij |  | C i − ˆ C i | + λ noobj | S 2 X | i =0 | B X | j =0 | 1…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "model. We use sum-squared error because it is easy to optimize, however it does not perfectly align with our goal of maximizing average precision. It weights localization error equally with classification error which may not be ideal. Also, in every image many grid cells do…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "To remedy this, we increase the loss from bounding box coordinate predictions and decrease the loss from confidence predictions for boxes that don’t contain objects. We use two parameters, λ coord and λ noobj to accomplish this. We set λ coord = 5 and λ noobj = . 5 ."
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "Sum-squared error also equally weights errors in large boxes and small boxes. Our error metric should reflect that small deviations in large boxes matter less than in small boxes. To partially address this we predict the square root of the bounding box width and height…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2.2. Training",
+                "page": 3,
+                "quote": "YOLO predicts multiple bounding boxes per grid cell. At training time we only want one bounding box predictor to be responsible for each object. We assign one predictor to be “responsible” for predicting an object based on which prediction has the highest current IOU with the…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "2.2. Training",
+                "page": 4,
+                "quote": "Note that the loss function only penalizes classification error if an object is present in that grid cell (hence the conditional class probability discussed earlier). It also only penalizes bounding box coordinate error if that predictor is “responsible” for the ground truth…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On PASCAL VOC 2007, the authors compare speed in frames per second (FPS) and accuracy in mAP (mean average precision, the accuracy score used throughout the paper). They define real-time as 30 frames per second or better. YOLO reaches 63.4% mAP at 45 FPS, and Fast YOLO reaches 52.7% mAP at 155 FPS. The earlier real-time detectors, 30Hz DPM and 100Hz DPM, score 26.1 and 16.0 mAP. More accurate systems are slower: Fast R-CNN gets 70.0 mAP at 0.5 FPS and Faster R-CNN with VGG-16 gets 73.2 mAP at 7 FPS.",
+            "sources": [
+              {
+                "paraId": "p5-11",
+                "section": "4.1. Comparison to Other Real-Time Systems",
+                "page": 5,
+                "quote": "Many research efforts in object detection focus on making standard detection pipelines fast. [ 5 ] [ 38 ] [ 31 ] [ 14 ] [ 17 ] [ 28 ] However, only Sadeghi et al. actually produce a detection system that runs in real-time (30 frames per second or better) [ 31 ]. We compare…"
+              },
+              {
+                "paraId": "p5-12",
+                "section": "4.1. Comparison to Other Real-Time Systems",
+                "page": 5,
+                "quote": "Fast YOLO is the fastest object detection method on P ASCAL ; as far as we know, it is the fastest extant object detector. With 52.7% mAP, it is more than twice as accurate as prior work on real-time detection. YOLO pushes mAP to 63.4% while still maintaining real-time…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4.1. Comparison to Other Real-Time Systems",
+                "page": 6,
+                "quote": "Real-Time Detectors Train mAP FPS 100Hz DPM [ 31 ] 2007 16.0 100 30Hz DPM [ 31 ] 2007 26.1 30 Fast YOLO 2007+2012 52.7 155 YOLO 2007+2012 63.4 45 Less Than Real-Time Fastest DPM [ 38 ] 2007 30.4 15 R-CNN Minus R [ 20 ] 2007 53.5 6 Fast R-CNN [ 14 ] 2007+2012 70.0 0.5 Faster…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4.1. Comparison to Other Real-Time Systems",
+                "page": 6,
+                "quote": "Table 1: Real-Time Systems on P ASCAL VOC 2007. Comparing the performance and speed of fast detectors. Fast YOLO is the fastest detector on record for P ASCAL VOC detection and is still twice as accurate as any other real-time detector. YOLO is 10 mAP more accurate than the…"
+              }
+            ]
+          },
+          {
+            "text": "An error analysis on VOC 2007 shows that the two approaches fail in different ways. For YOLO, localization errors (correct class but a poorly placed box) are 19.0% and background errors are 4.75%. For Fast R-CNN, localization errors are 8.6% but background errors are 13.6%. The authors explain that YOLO sees the entire image and so uses context, whereas Fast R-CNN mistakes background patches for objects.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "4.2. VOC 2007 Error Analysis",
+                "page": 6,
+                "quote": "YOLO struggles to localize objects correctly. Localization errors account for more of YOLO’s errors than all other sources combined. Fast R-CNN makes much fewer localization errors but far more background errors. 13.6% of it’s top detections are false positives that don’t…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "R-CNN, it still falls short of real-time and takes a significant accuracy hit from not having good proposals. | • Correct: correct class and IOU > . 5 | • Localization: correct class, . 1 < IOU < . 5 | • Similar: class is similar, IOU > . 1 | Correct: 71.6% Correct: 65.5% |…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "making predictions. Unlike sliding window and region proposal-based techniques, YOLO sees the entire image during training and test time so it implicitly encodes contextual information about classes as well as their appearance. Fast R-CNN, a top detection method [ 14 ],…"
+              }
+            ]
+          },
+          {
+            "text": "Since the mistakes differ, the authors use YOLO to rescore Fast R-CNN boxes. The best Fast R-CNN model has 71.8% mAP on the VOC 2007 test set; combined with YOLO, it increases by 3.2% to 75.0%. Combining it with other versions of Fast R-CNN gives only between .3 and .6%. The combination does not benefit from YOLO's speed, since each model is run separately.",
+            "sources": [
+              {
+                "paraId": "p6-8",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 6,
+                "quote": "YOLO makes far fewer background mistakes than Fast R-CNN. By using YOLO to eliminate background detections from Fast R-CNN we get a significant boost in performance. For every bounding box that R-CNN predicts we check to see if YOLO predicts a similar box. If it does, we give…"
+              },
+              {
+                "paraId": "p6-9",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 6,
+                "quote": "The best Fast R-CNN model achieves a mAP of 71.8% on the VOC 2007 test set. When combined with YOLO, its"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 7,
+                "quote": "mAP increases by 3.2% to 75.0%. We also tried combining the top Fast R-CNN model with several other versions of Fast R-CNN. Those ensembles produced small increases in mAP between .3 and .6%, see Table 2 for details."
+              },
+              {
+                "paraId": "p6-10",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 6,
+                "quote": "mAP Combined Gain Fast R-CNN 71.8 - - Fast R-CNN (2007 data) 66.9 72.4 .6 Fast R-CNN (VGG-M) 59.2 72.4 .6 Fast R-CNN (CaffeNet) 57.1 72.1 .3 YOLO 63.4 75.0 3.2"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 7,
+                "quote": "The boost from YOLO is not simply a byproduct of model ensembling since there is little benefit from combining different versions of Fast R-CNN. Rather, it is precisely because YOLO makes different kinds of mistakes at test time that it is so effective at boosting Fast…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 7,
+                "quote": "Unfortunately, this combination doesn’t benefit from the speed of YOLO since we run each model seperately and then combine the results. However, since YOLO is so fast it doesn’t add any significant computational time compared to Fast R-CNN."
+              }
+            ]
+          },
+          {
+            "text": "On the VOC 2012 test set YOLO scores 57.9% mAP, lower than the state of the art, while Fast R-CNN + YOLO scores 70.7, a 2.3% improvement over Fast R-CNN. To test generalization, the models are evaluated on person detection in artwork. On the Picasso Dataset YOLO gets an AP of 53.3, against 37.8 for DPM and 10.4 for R-CNN. On the People-Art Dataset the APs are 45, 32 and 26 respectively.",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "4.4. VOC 2012 Results",
+                "page": 7,
+                "quote": "On the VOC 2012 test set, YOLO scores 57.9% mAP. This is lower than the current state of the art, closer to the original R-CNN using VGG-16, see Table 3 . Our system struggles with small objects compared to its closest competitors. On categories like bottle , sheep , and…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.4. VOC 2012 Results",
+                "page": 7,
+                "quote": "Our combined Fast R-CNN + YOLO model is one of the highest performing detection methods. Fast R-CNN gets a 2.3% improvement from the combination with YOLO, boosting it 5 spots up on the public leaderboard."
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 7,
+                "quote": "VOC 2012 test mAP aero bike bird boat bottle bus car cat chair cow table dog horse mbike personplant sheep sofa train tv MR CNN MORE DATA [ 11 ] 73.9 85.5 82.9 76.6 57.8 62.7 79.4 77.2 86.6 55.0 79.1 62.2 87.0 83.4 84.7 78.9 45.3 73.4 65.8 80.3 74.0 HyperNet VGG 71.4 84.2…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.5. Generalizability: Person Detection in Artwork",
+                "page": 7,
+                "quote": "the test data can diverge from what the system has seen before [ 3 ]. We compare YOLO to other detection systems on the Picasso Dataset [ 12 ] and the People-Art Dataset [ 3 ], two datasets for testing person detection on artwork."
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5. Real-Time Detection In The Wild",
+                "page": 8,
+                "quote": "VOC 2007 Picasso People-Art AP AP Best F 1 AP YOLO 59.2 53.3 0.590 45 R-CNN 54.2 10.4 0.226 26 DPM 43.2 37.8 0.458 32 Poselets [ 2 ] 36.5 17.8 0.271 D&T [ 4 ] - 1.9 0.051"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper is open about YOLO's weaknesses. Each grid cell predicts only two boxes and can have only one class, which limits how many nearby objects the model can predict. It struggles with small objects that appear in groups, such as flocks of birds. Because it learns to predict boxes from data, it also struggles with objects in new or unusual aspect ratios, and it uses relatively coarse features because the architecture has multiple downsampling layers.",
+            "sources": [
+              {
+                "paraId": "p4-9",
+                "section": "2.4. Limitations of YOLO",
+                "page": 4,
+                "quote": "YOLO imposes strong spatial constraints on bounding box predictions since each grid cell only predicts two boxes and can only have one class. This spatial constraint limits the number of nearby objects that our model can predict. Our model struggles with small objects that…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "2.4. Limitations of YOLO",
+                "page": 4,
+                "quote": "Since our model learns to predict bounding boxes from data, it struggles to generalize to objects in new or unusual aspect ratios or configurations. Our model also uses relatively coarse features for predicting bounding boxes since our architecture has multiple downsampling…"
+              }
+            ]
+          },
+          {
+            "text": "The loss function treats errors the same in small and large boxes, even though a small error in a small box has a much greater effect on IOU. The main source of error is incorrect localization, and YOLO still lags behind state-of-the-art detection systems in accuracy. On VOC 2012 categories like bottle, sheep and tv/monitor it scores 8-10% lower than R-CNN or Feature Edit.",
+            "sources": [
+              {
+                "paraId": "p4-11",
+                "section": "2.4. Limitations of YOLO",
+                "page": 4,
+                "quote": "Finally, while we train on a loss function that approximates detection performance, our loss function treats errors the same in small bounding boxes versus large bounding boxes. A small error in a large box is generally benign but a small error in a small box has a much…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "YOLO still lags behind state-of-the-art detection systems in accuracy. While it can quickly identify objects in images it struggles to precisely localize some objects, especially small ones. We examine these tradeoffs further in our experiments."
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4.4. VOC 2012 Results",
+                "page": 7,
+                "quote": "On the VOC 2012 test set, YOLO scores 57.9% mAP. This is lower than the current state of the art, closer to the original R-CNN using VGG-16, see Table 3 . Our system struggles with small objects compared to its closest competitors. On categories like bottle , sheep , and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not include a dedicated future work section, so this part only covers what the authors say they did or made available. They state that all training and testing code is open source and that a variety of pretrained models can be downloaded.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "All of our training and testing code is open source. A variety of pretrained models are also available to download."
+              }
+            ]
+          },
+          {
+            "text": "They also connect YOLO to a webcam and verify that it maintains real-time performance, including the time to fetch images from the camera and display the detections. Although YOLO processes images individually, on a webcam it functions like a tracking system. In the conclusion, the authors describe Fast YOLO as the fastest general-purpose object detector in the literature and say YOLO generalizes well to new domains, making it suited to applications that rely on fast, robust object detection. Combining YOLO with Fast R-CNN is the one extension explored within the paper itself.",
+            "sources": [
+              {
+                "paraId": "p7-14",
+                "section": "5. Real-Time Detection In The Wild",
+                "page": 7,
+                "quote": "YOLO is a fast, accurate object detector, making it ideal for computer vision applications. We connect YOLO to a webcam and verify that it maintains real-time performance,"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Poselets RCNN | D&T | Humans | DPM | YOLO | (a) Picasso Dataset precision-recall curves. | Figure 5: Generalization results on Picasso and People-Art datasets. | Figure 6: Qualitative Results. YOLO running on sample artwork and natural images from the internet. It is mostly…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "5. Real-Time Detection In The Wild",
+                "page": 8,
+                "quote": "The resulting system is interactive and engaging. While YOLO processes images individually, when attached to a webcam it functions like a tracking system, detecting objects as they move around and change in appearance. A demo of the system and the source code can be found on…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6. Conclusion",
+                "page": 8,
+                "quote": "Fast YOLO is the fastest general-purpose object detector in the literature and YOLO pushes the state-of-the-art in real-time object detection. YOLO also generalizes well to new domains making it ideal for applications that rely on fast, robust object detection."
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4.3. Combining Fast R-CNN and YOLO",
+                "page": 6,
+                "quote": "YOLO makes far fewer background mistakes than Fast R-CNN. By using YOLO to eliminate background detections from Fast R-CNN we get a significant boost in performance. For every bounding box that R-CNN predicts we check to see if YOLO predicts a similar box. If it does, we give…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  P[Pretrain first 20 conv layers on ImageNet at 224 x 224] --> B\n  A[Input image resized to 448 x 448] --> B[24 convolutional layers extract features]\n  B --> C[2 fully connected layers]\n  C --> D[Output tensor 7 x 7 x 30]\n  D --> E[Per grid cell 2 boxes each with x y w h and confidence]\n  D --> F[Per grid cell 20 conditional class probabilities]\n  E --> G[Multiply class probabilities by box confidence]\n  F --> G\n  G --> H[Class-specific scores for 98 boxes]\n  H --> I[Threshold and non-max suppression]\n  I --> J[Final detections]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "A CNN is a neural network that slides small filters over an image to pick up patterns such as edges, textures and shapes. Stacking many such layers lets the network recognise whole objects. Fully connected layers at the end turn these features into final predictions."
+      },
+      {
+        "name": "Bounding boxes and IOU",
+        "explainer": "A bounding box is a rectangle drawn around an object, described by its centre, width and height. Intersection over union (IOU) compares two boxes by dividing their overlapping area by the total area they cover together. A higher IOU means the predicted box matches the true box more closely."
+      },
+      {
+        "name": "Regression vs classification",
+        "explainer": "Classification picks a label from a fixed list, such as dog or cat. Regression predicts continuous numbers, such as the coordinates of a box. YOLO treats detection as regression: the network outputs numbers for box positions and class probabilities in one go."
+      }
+    ],
+    "tags": [
+      "object-detection",
+      "computer-vision",
+      "deep-learning",
+      "real-time",
+      "cnn"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a webcam object detector in Python using an openly available pretrained YOLO model. Write the IOU and non-max suppression functions yourself, draw the boxes and class scores on each frame, and measure the frames per second you get on your own laptop."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
