@@ -12,30 +12,634 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1312.6114",
   "pageUrl": "https://arxiv.org/abs/1312.6114",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "How can we perform efficient inference and learning in directed probabilistic models, in the presence of continuous latent variables with intractable posterior distributions, and large datasets? We introduce a stochastic variational inference and learning algorithm that scales to large datasets and, under some mild differentiability conditions, even works in the intractable case. Our contributions are two-fold. First, we show that a reparameterization of the variational lower bound yields a lower bound estimator that can be straightforwardly optimized using standard stochastic gradient methods. Second, we show that for i.i.d. datasets with continuous latent variables per datapoint, posterior inference can be made especially efficient by fitting an approximate inference model (also called a recognition model) to the intractable posterior using the proposed lower bound estimator. Theoretical advantages are reflected in experimental results.",
   "content": {
-    "kind": "abstract",
-    "hook": "The autoencoder that can dream up new data",
-    "whyItMatters": "VAEs are a foundation of generative AI and sit inside Stable Diffusion.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "How one noise trick lets neural nets learn hidden variables",
+    "whyItMatters": "It introduces the variational auto-encoder, a way to train generative models with hidden variables using ordinary stochastic gradient methods.",
+    "heroStat": {
+      "value": "L = 1",
+      "label": "sample per datapoint was enough in the experiments when the minibatch size was M = 100"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Many models assume each datapoint comes from a hidden variable z. Working out z from the data needs an integral that cannot be computed, and sampling methods like Monte Carlo EM are too slow for large datasets.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "The marginal likelihood integral is intractable",
+            "The true posterior is intractable, so EM cannot be used",
+            "Batch optimization is too costly on large datasets",
+            "Sampling per datapoint is too slow"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Rewrite the random hidden variable z as a fixed function of the input and separate random noise. The lower bound on the data likelihood then becomes differentiable, so standard stochastic gradient methods can train it.",
+        "visual": {
+          "kind": "stat",
+          "value": "z = μ + σε",
+          "label": "A Gaussian sample rewritten as mean plus standard deviation times noise, with ε drawn from N(0, 1)"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "An encoder network outputs a mean and standard deviation for z. Noise is mixed in to get a sample, a decoder network scores how well it explains x, and a KL term keeps z near the prior.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Datapoint x] --> B[Encoder MLP]\n  B --> C[Mean and std dev]\n  D[Random noise] --> E[Sample z]\n  C --> E\n  E --> F[Decoder MLP]\n  F --> G[Reconstruction term]\n  C --> H[KL term]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On MNIST and Frey Face, AEVB converged considerably faster and reached a better lower bound than the wake-sleep algorithm in all experiments. Adding more latent variables did not cause more overfitting.",
+        "visual": {
+          "kind": "stat",
+          "value": "20-40 minutes",
+          "label": "computation per million training samples on an Intel Xeon CPU running at an effective 40 GFLOPS"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say the estimator applies to almost any inference and learning problem with continuous latent variables, and they list future directions such as deep convolutional encoders and decoders and time-series models.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Hierarchical architectures with deep networks as encoders and decoders",
+            "Time-series models",
+            "Applying SGVB to the global parameters",
+            "Supervised models with latent variables"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "This paper is about models that explain data using hidden causes. The assumed story is simple: for every datapoint x, a hidden (or \"latent\") continuous variable z is first drawn from a prior distribution, and then x is drawn from a conditional distribution that depends on z. Both steps are controlled by parameters θ. We only see x; the true parameters and the z values are hidden from us.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "i =1 consisting of N i.i.d. samples of some continuous or discrete variable x . We assume that the data are generated by some random process, involving an unobserved continuous random variable z . The process consists of two steps: (1) a value z ( i )"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "is generated from some prior distribution p θ ∗ ( z ) ; (2) a value x ( i ) is generated from some conditional distribution p θ ∗ ( x | z ) . We assume that the prior p θ ∗ ( z ) and likelihood p θ ∗ ( x | z ) come from parametric families of distributions p θ ( z ) and p θ (…"
+              }
+            ]
+          },
+          {
+            "text": "Learning such a model runs into two obstacles. The first is intractability. The marginal likelihood, which is the probability of x after averaging over every possible z, is an integral that cannot be evaluated or differentiated. Because of that, the true posterior (the distribution of z given x) is also out of reach, so the EM algorithm cannot be used, and the integrals needed by mean-field variational Bayes are intractable too. The paper notes this already happens when a neural network with a nonlinear hidden layer links z to x. The second obstacle is dataset size: batch optimization is too costly, and sampling-based methods such as Monte Carlo EM need an expensive sampling loop per datapoint.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "p θ ( z ) p θ ( x | z ) d z is intractable (so we cannot evaluate or differentiate the marginal likelihood), where the true posterior density p θ ( z | x ) = p θ ( x | z ) p θ ( z ) /p θ ( x ) is intractable (so the EM algorithm cannot be used), and where the required…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "2. A large dataset : we have so much data that batch optimization is too costly; we would like to make parameter updates using small minibatches or even single datapoints. Samplingbased solutions, e.g. Monte Carlo EM, would in general be too slow, since it involves a…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "x | z φ θ | N | Figure 1: The type of directed graphical model under consideration. Solid lines denote the generative model p θ ( z ) p θ ( x | z ) , dashed lines denote the variational approximation q φ ( z | x ) to the intractable posterior p θ ( z | x ) . The variational…"
+              }
+            ]
+          },
+          {
+            "text": "The authors want to solve three related problems: estimate the parameters θ efficiently, infer z for a given x efficiently (useful for coding or representing data), and do approximate marginal inference of x, which supports tasks like image denoising, inpainting and super-resolution.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "1. Efficient approximate ML or MAP estimation for the parameters θ . The parameters can be of interest themselves, e.g. if we are analyzing some natural process. They also allow us to mimic the hidden random process and generate artificial data that resembles the real data."
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "2. Efficient approximate posterior inference of the latent variable z given an observed value x for a choice of parameters θ . This is useful for coding or data representation tasks."
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "3. Efficient approximate marginal inference of the variable x . This allows us to perform all kinds of inference tasks where a prior over x is required. Common applications in computer vision include image denoising, inpainting and super-resolution."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The first ingredient is a recognition model q_φ(z|x). It is an approximation to the true posterior, with its own parameters φ, and it is learned jointly with the generative parameters θ. The paper also calls it a probabilistic encoder, because given a datapoint x it produces a distribution over the codes z that could have generated x. In the same way, p_θ(x|z) is called a probabilistic decoder: given a code z it produces a distribution over possible values of x.",
+            "sources": [
+              {
+                "paraId": "p3-1",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "For the purpose of solving the above problems, let us introduce a recognition model q φ ( z | x ) : an approximation to the intractable true posterior p θ ( z | x ) . Note that in contrast with the approximate posterior in mean-field variational inference, it is not…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "From a coding theory perspective, the unobserved variables z have an interpretation as a latent representation or code . In this paper we will therefore also refer to the recognition model q φ ( z | x ) as a probabilistic encoder , since given a datapoint x it produces a…"
+              }
+            ]
+          },
+          {
+            "text": "Training maximises a variational lower bound, a quantity that is never larger than the log-likelihood of the data. The difficulty is taking its gradient with respect to φ. The usual Monte Carlo gradient estimator for this situation has very high variance, and the authors call it impractical for their purposes.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "log p θ ( x ( i ) ) ≥L ( θ , φ ; x ( i ) ) = E q φ ( z | x ) [ − log q φ ( z | x ) + log p θ ( x , z )] (2) which can also be written as:"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "We want to differentiate and optimize the lower bound L ( θ , φ ; x ( i ) ) w.r.t. both the variational parameters φ and generative parameters θ . However, the gradient of the lower bound w.r.t. φ is a bit problematic. The usual (na ̈ıve) Monte Carlo gradient estimator for…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "l =1 f ( z ) ∇ q φ ( z ( l ) ) log q φ ( z ( l ) ) where z ( l ) ∼ q φ ( z | x ( i ) ) . This gradient estimator exhibits exhibits very high variance (see e.g. [BJP12]) and is impractical for our purposes."
+              }
+            ]
+          },
+          {
+            "text": "The fix is the reparameterization trick. Instead of sampling z directly from q_φ(z|x), we sample an auxiliary noise variable ε from a fixed distribution and compute z with a differentiable function, z = g_φ(ε, x). For a univariate Gaussian with mean μ and standard deviation σ, this is z = μ + σε, with ε drawn from N(0, 1). The Monte Carlo estimate of the expectation is then differentiable with respect to φ. The paper lists three ways to find such a function: a tractable inverse CDF, the location plus scale times noise form for location-scale families, and composition of transformations of auxiliary variables.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "Under certain mild conditions outlined in section 2.4 for a chosen approximate posterior q φ ( z | x ) we can reparameterize the random variable e z ∼ q φ ( z | x ) using a differentiable transformation g φ ( ε , x ) of an (auxiliary) noise variable ε :"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "e z = g φ ( ε , x ) with ε ∼ p ( ε ) (4) See section 2.4 for general strategies for chosing such an approriate distribution p ( ε ) and function g φ ( ε , x ) . We can now form Monte Carlo estimates of expectations of some function f ( z ) w.r.t. q φ ( z | x ) as follows:"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "In order to solve our problem we invoked an alternative method for generating samples from q φ ( z | x ) . The essential parameterization trick is quite simple. Let z be a continuous random variable, and z ∼ q φ ( z | x ) be some conditional distribution. It is then often…"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "This reparameterization is useful for our case since it can be used to rewrite an expectation w.r.t q φ ( z | x ) such that the Monte Carlo estimate of the expectation is differentiable w.r.t. φ . A proof is as follows. Given the deterministic mapping z = g φ ( ε , x ) we…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2 Method",
+                "page": 5,
+                "quote": "Take, for example, the univariate Gaussian case: let z ∼ p ( z | x ) = N ( μ, σ 2 ) . In this case, a valid reparameterization is z = μ + σε , where ε is an auxiliary noise variable ε ∼N (0 , 1) . Therefore, E N ( z ; μ,σ 2 ) [ f ( z )] = E N ( ε ;0 , 1) [ f ( μ + σε )] ≃ 1"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "2 Method",
+                "page": 5,
+                "quote": "1. Tractable inverse CDF. In this case, let ε ∼U ( 0 , I ) , and let g φ ( ε , x ) be the inverse CDF of q φ ( z | x ) . Examples: Exponential, Cauchy, Logistic, Rayleigh, Pareto, Weibull, Reciprocal, Gompertz, Gumbel and Erlang distributions. 2. Analogous to the Gaussian…"
+              }
+            ]
+          },
+          {
+            "text": "Applying the trick to the lower bound gives the Stochastic Gradient Variational Bayes (SGVB) estimator. The Auto-Encoding VB (AEVB) algorithm uses it in a loop: draw a random minibatch of M datapoints, draw noise samples, compute gradients of the minibatch estimator with respect to θ and φ, update the parameters with SGD or Adagrad, and repeat until the parameters converge. The authors found that one sample per datapoint (L = 1) is enough as long as the minibatch is large enough, e.g. M = 100.",
+            "sources": [
+              {
+                "paraId": "p3-14",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "We apply this technique to the variational lower bound (eq. (2)), yielding our generic Stochastic Gradient Variational Bayes (SGVB) estimator e L A ( θ , φ ; x ( i ) ) ≃L ( θ , φ ; x ( i ) ) :"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "Algorithm 1 Minibatch version of the Auto-Encoding VB (AEVB) algorithm. Either of the two SGVB estimators in section 2.3 can be used. We use settings M = 100 and L = 1 in experiments."
+              },
+              {
+                "paraId": "p4-2",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "X M ← Random minibatch of M datapoints (drawn from full dataset) ε ← Random samples from noise distribution p ( ε ) g ←∇ θ , φ e L M ( θ , φ ; X M , ε ) (Gradients of minibatch estimator (8)) θ , φ ← Update parameters using gradients g (e.g. SGD or Adagrad [DHS10]) until…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "i =1 is a randomly drawn sample of M datapoints from the full dataset X with N datapoints. In our experiments we found that the number of samples L per datapoint can be set to 1 as long as the minibatch size M was large enough, e.g. M = 100 . Derivatives ∇ θ , φ e L ( θ ; X M…"
+              }
+            ]
+          },
+          {
+            "text": "When a neural network is used as the recognition model, the result is the variational auto-encoder. In the paper's example, the prior over z is a centered isotropic Gaussian N(0, I). The decoder is an MLP (a fully-connected neural network with a single hidden layer) that outputs the parameters of a Gaussian for real-valued data or a Bernoulli for binary data. The encoder is an MLP that outputs the mean μ and standard deviation σ of a Gaussian with diagonal covariance, and a sample is formed as z = μ + σ ⊙ ε, where ⊙ is an element-wise product.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "For the case of an i.i.d. dataset and continuous latent variables per datapoint, we propose the Auto- Encoding VB (AEVB) algorithm. In the AEVB algorithm we make inference and learning especially efficient by using the SGVB estimator to optimize a recognition model that…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "In this section we’ll give an example where we use a neural network for the probabilistic encoder q φ ( z | x ) (the approximation to the posterior of the generative model p θ ( x , z ) ) and where the parameters φ and θ are optimized jointly with the AEVB algorithm."
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "Let the prior over the latent variables be the centered isotropic multivariate Gaussian p θ ( z ) = N ( z ; 0 , I ) . Note that in this case, the prior lacks parameters. We let p θ ( x | z ) be a multivariate Gaussian (in case of real-valued data) or Bernoulli (in case of…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "where the mean and s.d. of the approximate posterior, μ ( i ) and σ ( i ) , are outputs of the encoding MLP, i.e. nonlinear functions of datapoint x ( i ) and the variational parameters φ (see appendix C)."
+              },
+              {
+                "paraId": "p5-11",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "As explained in section 2.4, we sample from the posterior z ( i,l ) ∼ q φ ( z | x ( i ) ) using z ( i,l ) = g φ ( x ( i ) , ε ( l ) ) = μ ( i ) + σ ( i ) ⊙ ε ( l ) where ε ( l ) ∼N ( 0 , I ) . With ⊙ we signify an element-wise product. In this model both p θ ( z ) (the prior)…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation (1) says that the log-likelihood of a datapoint equals two pieces added together: the KL divergence between the approximate posterior and the true posterior, plus a term L. KL divergence measures how far one distribution is from another and is never negative, so L can only be less than or equal to the log-likelihood. That is why L is called the variational lower bound, and pushing L up is the training goal.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "log p θ ( x ( i ) ) = D KL ( q φ ( z | x ( i ) ) || p θ ( z | x ( i ) )) + L ( θ , φ ; x ( i ) ) (1) The first RHS term is the KL divergence of the approximate from the true posterior. Since this KL-divergence is non-negative, the second RHS term L ( θ , φ ; x ( i ) ) is…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "log p θ ( x ( i ) ) ≥L ( θ , φ ; x ( i ) ) = E q φ ( z | x ) [ − log q φ ( z | x ) + log p θ ( x , z )] (2) which can also be written as:"
+              }
+            ]
+          },
+          {
+            "text": "Equation (3) rewrites L as two terms. The first is minus the KL divergence between the encoder's distribution q_φ(z|x) and the prior p_θ(z). The second is the expected value of log p_θ(x|z) when z is drawn from the encoder. The paper reads the first term as a regularizer that encourages the approximate posterior to stay close to the prior, and the second as a negative reconstruction error in auto-encoder language. This is where the link with auto-encoders comes from.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "L ( θ , φ ; x ( i ) ) = − D KL ( q φ ( z | x ( i ) ) || p θ ( z )) + E q φ ( z | x ( i ) )"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "2.2 The variational bound | i =1 log p θ ( x ( i ) ) , which can each be rewritten as: | h | log p θ ( x ( i ) | z ) | i | (3) | | f ( z ) ∇ q φ ( z ) log q φ ( z ) | | ≃ 1 | L | P L | 2.3 The SGVB estimator and AEVB algorithm | h | f ( g φ ( ε , x ( i ) )) | i | ≃ 1 | L…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "requires estimation by sampling. The KL-divergence term can then be interpreted as regularizing φ , encouraging the approximate posterior to be close to the prior p θ ( z ) . This yields a second version of the SGVB estimator e L B ( θ , φ ; x ( i ) ) ≃L ( θ , φ ; x ( i ) ) ,…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "A connection with auto-encoders becomes clear when looking at the objective function given at eq. (7). The first term is (the KL divergence of the approximate posterior from the prior) acts as a regularizer, while the second term is a an expected negative reconstruction…"
+              }
+            ]
+          },
+          {
+            "text": "Equations (4) and (5) state the trick itself: set z = g_φ(ε, x) with ε drawn from p(ε), and then approximate any expectation over z by averaging the function over L noise samples pushed through g.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "e z = g φ ( ε , x ) with ε ∼ p ( ε ) (4) See section 2.4 for general strategies for chosing such an approriate distribution p ( ε ) and function g φ ( ε , x ) . We can now form Monte Carlo estimates of expectations of some function f ( z ) w.r.t. q φ ( z | x ) as follows:"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "E q φ ( z | x ( i ) ) [ f ( z )] = E p ( ε )"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "f ( g φ ( ε ( l ) , x ( i ) )) where ε ( l ) ∼ p ( ε ) (5)"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "2.2 The variational bound | i =1 log p θ ( x ( i ) ) , which can each be rewritten as: | h | log p θ ( x ( i ) | z ) | i | (3) | | f ( z ) ∇ q φ ( z ) log q φ ( z ) | | ≃ 1 | L | P L | 2.3 The SGVB estimator and AEVB algorithm | h | f ( g φ ( ε , x ( i ) )) | i | ≃ 1 | L…"
+              }
+            ]
+          },
+          {
+            "text": "Equations (6) and (7) are the two SGVB estimators. Version A averages log p_θ(x, z) minus log q_φ(z|x) over the L samples. Version B is used when the KL term can be integrated analytically, so only the reconstruction term needs sampling; the paper says this version typically has less variance. Equation (8) extends this to the whole dataset: sum the per-datapoint estimates over a minibatch of M points and scale by N/M, where N is the dataset size.",
+            "sources": [
+              {
+                "paraId": "p3-15",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "log p θ ( x ( i ) , z ( i,l ) ) − log q φ ( z ( i,l ) | x ( i ) )"
+              },
+              {
+                "paraId": "p3-16",
+                "section": "2 Method",
+                "page": 3,
+                "quote": "where z ( i,l ) = g φ ( ε ( i,l ) , x ( i ) ) and ε ( l ) ∼ p ( ε ) (6)"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "Often, the KL-divergence D KL ( q φ ( z | x ( i ) ) || p θ ( z )) of eq. (3) can be integrated analytically (see appendix B), such that only the expected reconstruction error E q φ ( z | x ( i ) )"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "requires estimation by sampling. The KL-divergence term can then be interpreted as regularizing φ , encouraging the approximate posterior to be close to the prior p θ ( z ) . This yields a second version of the SGVB estimator e L B ( θ , φ ; x ( i ) ) ≃L ( θ , φ ; x ( i ) ) ,…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "e L B ( θ , φ ; x ( i ) ) = − D KL ( q φ ( z | x ( i ) ) || p θ ( z )) + 1"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2 Method",
+                "page": 4,
+                "quote": "L ( θ , φ ; X ) ≃ e L M ( θ , φ ; X M ) = N"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "θ , φ ← Initialize parameters repeat | | log p θ ( x ( i ) | z ) | | L | L X | l =1 | (log p θ ( x ( i ) | z ( i,l ) )) | M | M X | i =1 | e L ( θ , φ ; x ( i ) ) (8) | where the minibatch X M = { x ( i ) } M | 2.4 The reparameterization trick | i dz i = p ( ε ) Q | i dε…"
+              }
+            ]
+          },
+          {
+            "text": "Equation (10) is the estimator for the Gaussian variational auto-encoder. Because both the prior and the encoder distribution are Gaussian, the KL part can be computed and differentiated without estimation. It is built from a sum, over the components j of the mean and standard deviation vectors, of 1 + log(σ_j²) − μ_j² − σ_j². The second part is the average of log p_θ(x|z) over the sampled codes.",
+            "sources": [
+              {
+                "paraId": "p5-11",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "As explained in section 2.4, we sample from the posterior z ( i,l ) ∼ q φ ( z | x ( i ) ) using z ( i,l ) = g φ ( x ( i ) , ε ( l ) ) = μ ( i ) + σ ( i ) ⊙ ε ( l ) where ε ( l ) ∼N ( 0 , I ) . With ⊙ we signify an element-wise product. In this model both p θ ( z ) (the prior)…"
+              },
+              {
+                "paraId": "p5-12",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "where z ( i,l ) = μ ( i ) + σ ( i ) ⊙ ε ( l ) and ε ( l ) ∼N (0 , I ) (10)"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "that a differentiable estimator can be constructed: | R | q φ ( z | x ) f ( z ) d z ≃ 1 L | P L | L | P L | L ( θ , φ ; x ( i ) ) ≃ 1 | J X | j =1 | | 1 + log(( σ ( i ) j ) 2 ) − ( μ ( i ) | j ) 2 − ( σ ( i ) | j ) 2 | + 1 | L | L X | l =1 | log p θ ( x ( i ) | z ( i,l )…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors trained generative models of images from the MNIST and Frey Face datasets and compared AEVB with the wake-sleep algorithm, which to the best of their knowledge is the only other on-line learning method applicable to the same general class of continuous latent variable models. Both methods used the same encoder. The networks had 500 hidden units for MNIST and 200 for Frey Face, the smaller number chosen to prevent overfitting on the considerably smaller dataset. Stepsizes were adapted with Adagrad, and training used minibatches of size M = 100 with L = 1 sample per datapoint.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "5 Experiments",
+                "page": 6,
+                "quote": "We trained generative models of images from the MNIST and Frey Face datasets 3 and compared learning algorithms in terms of the variational lower bound, and the estimated marginal likelihood."
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Related work",
+                "page": 6,
+                "quote": "The wake-sleep algorithm [HDFN95] is, to the best of our knowledge, the only other on-line learning method in the literature that is applicable to the same general class of continuous latent variable models. Like our method, the wake-sleep algorithm employs a recognition…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "We compared performance of AEVB to the wake-sleep algorithm [HDFN95]. We employed the same encoder (also called recognition model) for the wake-sleep algorithm and the variational autoencoder. All parameters, both variational and generative, were initialized by random…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "Likelihood lower bound We trained generative models (decoders) and corresponding encoders (a.k.a. recognition models) having 500 hidden units in case of MNIST, and 200 hidden units in case of the Frey Face dataset (to prevent overfitting, since it is a considerably smaller…"
+              }
+            ]
+          },
+          {
+            "text": "Figure 2 compares the lower bound reached by each method for different sizes of latent space. According to its caption, AEVB converged considerably faster and reached a better solution in all experiments. The authors also point out that using more latent variables did not lead to more overfitting, which they explain by the regularizing effect of the lower bound. Computation took around 20-40 minutes per million training samples on an Intel Xeon CPU running at an effective 40 GFLOPS.",
+            "sources": [
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "10 5 10 6 10 7 10 8 | # Training samples evaluated | L | MNIST, N z =3 | 10 5 10 6 10 7 10 8 150 | 100 MNIST, N z =5 | 10 5 10 6 10 7 10 8 150 | 100 MNIST, N z =10 | 10 5 10 6 10 7 10 8 150 | 100 MNIST, N z =20 | 10 5 10 6 10 7 10 8 150 | 100 MNIST, N z =200 | 10 5 10 6 10 7…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "Likelihood lower bound We trained generative models (decoders) and corresponding encoders (a.k.a. recognition models) having 500 hidden units in case of MNIST, and 200 hidden units in case of the Frey Face dataset (to prevent overfitting, since it is a considerably smaller…"
+              }
+            ]
+          },
+          {
+            "text": "A second experiment looked at the estimated marginal likelihood on MNIST, using networks with 100 hidden units and 3 latent variables. Here AEVB and wake-sleep were also compared with Monte Carlo EM using a Hybrid Monte Carlo sampler, on a small and a large training set (Figure 3 shows N train = 1000 and 50000). The caption notes that Monte Carlo EM is not an on-line algorithm and cannot be applied efficiently to the full MNIST dataset. Finally, with a 2D latent space, the learned encoder can project high-dimensional data to a low-dimensional manifold for visualisation.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "Marginal likelihood For very low-dimensional latent space it is possible to estimate the marginal likelihood of the learned generative models using an MCMC estimator. More information about the marginal likelihood estimator is available in the appendix. For the encoder and…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "0 10 20 30 40 50 60 # Training samples evaluated (millions) | Marginal log-likelihood | N train = 1000 | 0 10 20 30 40 50 60 160 | 125 N train = 50000 | Wake-Sleep (train) Wake-Sleep (test) MCEM (train) MCEM (test) AEVB (train) AEVB (test) | Figure 3: Comparison of AEVB to…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5 Experiments",
+                "page": 8,
+                "quote": "Visualisation of high-dimensional data If we choose a low-dimensional latent space (e.g. 2D), we can use the learned encoders (recognition model) to project high-dimensional data to a lowdimensional manifold. See appendix A for visualisations of the 2D latent manifolds for…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The method is built for continuous latent variables and needs mild differentiability conditions: the prior and likelihood must be differentiable almost everywhere with respect to θ and z. The paper itself notes that wake-sleep has the advantage of also applying to models with discrete latent variables.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "How can we perform efficient inference and learning in directed probabilistic models, in the presence of continuous latent variables with intractable posterior distributions, and large datasets? We introduce a stochastic variational inference and learning algorithm that…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "is generated from some prior distribution p θ ∗ ( z ) ; (2) a value x ( i ) is generated from some conditional distribution p θ ∗ ( x | z ) . We assume that the prior p θ ∗ ( z ) and likelihood p θ ∗ ( x | z ) come from parametric families of distributions p θ ( z ) and p θ (…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Related work",
+                "page": 6,
+                "quote": "The wake-sleep algorithm [HDFN95] is, to the best of our knowledge, the only other on-line learning method in the literature that is applicable to the same general class of continuous latent variable models. Like our method, the wake-sleep algorithm employs a recognition…"
+              }
+            ]
+          },
+          {
+            "text": "Some parts are left open. The marginal likelihood could only be estimated for a very low-dimensional latent space, because the estimates became unreliable in higher dimensions. Experiments with variational inference on the global parameters are left to future work, and a fixed dataset is assumed for simplicity even though the authors say the method can be applied to streaming data. The Gaussian encoder with diagonal covariance is described as a simplifying choice, not a limitation of the method.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "5 Experiments",
+                "page": 7,
+                "quote": "Marginal likelihood For very low-dimensional latent space it is possible to estimate the marginal likelihood of the learned generative models using an MCMC estimator. More information about the marginal likelihood estimator is available in the appendix. For the encoder and…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2 Method",
+                "page": 2,
+                "quote": "straightforward to extend this scenario to the case where we also perform variational inference on the global parameters; that algorithm is put in the appendix, but experiments with that case are left to future work. Note that our method can be applied to online,…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3 Example: Variational Auto-Encoder",
+                "page": 5,
+                "quote": "Let the prior over the latent variables be the centered isotropic multivariate Gaussian p θ ( z ) = N ( z ; 0 , I ) . Note that in this case, the prior lacks parameters. We let p θ ( x | z ) be a multivariate Gaussian (in case of real-valued data) or Bernoulli (in case of…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "that a differentiable estimator can be constructed: | R | q φ ( z | x ) f ( z ) d z ≃ 1 L | P L | L | P L | L ( θ , φ ; x ( i ) ) ≃ 1 | J X | j =1 | | 1 + log(( σ ( i ) j ) 2 ) − ( μ ( i ) | j ) 2 − ( σ ( i ) | j ) 2 | + 1 | L | L X | l =1 | log p θ ( x ( i ) | z ( i,l )…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list four future directions: hierarchical generative architectures with deep neural networks (such as convolutional networks) for the encoders and decoders, time-series models (dynamic Bayesian networks), applying SGVB to the global parameters, and supervised models with latent variables for learning complicated noise distributions.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "7 Future work",
+                "page": 8,
+                "quote": "Since the SGVB estimator and the AEVB algorithm can be applied to almost any inference and learning problem with continuous latent variables, there are plenty of future directions: (i) learning hierarchical generative architectures with deep neural networks (e.g.…"
+              }
+            ]
+          },
+          {
+            "text": "They also mention recent related work. [RMW14] independently made the connection between auto-encoders, directed probabilistic models and stochastic variational inference using the same reparameterization trick, and the DARN method [GMW13] learns a directed probabilistic model with an auto-encoding structure, but for binary latent variables.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "4 Related work",
+                "page": 6,
+                "quote": "The recently proposed DARN method [GMW13], also learns a directed probabilistic model using an auto-encoding structure, however their method applies to binary latent variables. Even more recently, [RMW14] also make the connection between auto-encoders, directed proabilistic…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Random minibatch of M datapoints] --> B[Encoder MLP with parameters phi]\n  B --> C[Mean mu and std dev sigma]\n  D[Noise epsilon from standard Gaussian] --> E[Latent code z from mu, sigma and epsilon]\n  C --> E\n  E --> F[Decoder MLP with parameters theta]\n  F --> G[Log likelihood of x given z]\n  C --> H[KL divergence from prior computed analytically]\n  G --> I[SGVB lower bound estimate]\n  H --> I\n  I --> J[Gradients for theta and phi]\n  J --> K[Update with SGD or Adagrad]\n  K --> A",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Bayes' rule and posteriors",
+        "explainer": "Bayes' rule tells you how to update a belief after seeing data. The prior is what you believed about a hidden quantity before the data, and the posterior is what you believe after. Computing the posterior exactly often needs a hard integral, which is why approximations are used."
+      },
+      {
+        "name": "KL divergence",
+        "explainer": "KL divergence is a number that measures how different one probability distribution is from another. It is zero when the two are identical and never negative. It is not symmetric, so the order of the two distributions matters."
+      },
+      {
+        "name": "Stochastic gradient descent with minibatches",
+        "explainer": "Instead of computing the gradient on the full dataset, you take a small random batch, compute the gradient on it, and nudge the parameters a little. Repeating this many times trains the model much more cheaply than full-batch updates."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "variational-autoencoder",
+      "generative-models",
+      "variational-inference",
+      "reparameterization-trick",
+      "deep-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Train a small variational auto-encoder on MNIST with single-hidden-layer MLPs for the encoder and decoder, a 2D latent space, minibatches of 100 and one noise sample per image. Plot the 2D codes coloured by digit, decode a grid of z values into images, and then compare the lower bound for a few different latent sizes."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
