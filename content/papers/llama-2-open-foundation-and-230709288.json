@@ -78,31 +78,738 @@
     "cs.AI"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2307.09288",
   "pageUrl": "https://arxiv.org/abs/2307.09288",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "In this work, we develop and release Llama 2, a collection of pretrained and fine-tuned large language models (LLMs) ranging in scale from 7 billion to 70 billion parameters. Our fine-tuned LLMs, called Llama 2-Chat, are optimized for dialogue use cases. Our models outperform open-source chat models on most benchmarks we tested, and based on our human evaluations for helpfulness and safety, may be a suitable substitute for closed-source models. We provide a detailed description of our approach to fine-tuning and safety improvements of Llama 2-Chat in order to enable the community to build on our work and contribute to the responsible development of LLMs.",
   "content": {
-    "kind": "abstract",
-    "hook": "An open chat model you can run yourself",
-    "whyItMatters": "Llama 2 gave developers a capable, openly available alternative to closed chatbots.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "ai"
+    "kind": "story",
+    "hook": "Llama 2: Meta opens up the recipe for a ChatGPT-style chatbot",
+    "whyItMatters": "It shows openly how chat models are aligned for helpfulness and safety, so students and startups can reproduce them.",
+    "heroStat": {
+      "value": "24.60 → 0.01",
+      "label": "ToxiGen toxic generations (%) for 70B, pretrained Llama 2 vs Llama 2-Chat (lower is better)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Open pretrained models like BLOOM, LLaMa-1 and Falcon match closed pretrained ones, but none substitute for ChatGPT, BARD or Claude. Those are heavily fine-tuned to match human preferences, a costly step that is not transparent or easy to reproduce.",
+        "visual": {
+          "kind": "stat",
+          "value": "3.3M",
+          "label": "GPU hours of A100-80GB computation used to pretrain the Llama 2 family"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Release Llama 2 (7B to 70B parameters) and dialogue-tuned Llama 2-Chat, and openly describe the whole fine-tuning and safety method, so the community can reproduce and improve it.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Pretrain Llama 2 on 2 trillion tokens",
+            "Supervised fine-tuning on chat examples",
+            "RLHF with human preference data",
+            "Safety tuning and red teaming"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Pretrain, then fine-tune on 27,540 annotations. Next, train separate helpfulness and safety reward models from human comparisons. Improve the chat model over RLHF-V1 to V5 using rejection sampling, then PPO on top.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Pretrain Llama 2] --> B[Supervised fine-tuning]\n B --> C[Human preference data]\n C --> D[Helpfulness and Safety reward models]\n D --> E[Rejection sampling]\n E --> F[PPO]\n F --> G[Llama 2-Chat]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Fine-tuning improved truthfulness and cut toxicity. For 70B, TruthfulQA rose from 50.18 to 64.14 and ToxiGen toxicity fell from 24.60 to 0.01. In human evaluation, Llama 2-Chat 70B won 36% and tied 31.5% against ChatGPT.",
+        "visual": {
+          "kind": "bars",
+          "unit": "TruthfulQA, truthful and informative % (higher is better)",
+          "data": [
+            {
+              "label": "Falcon-instruct 7B",
+              "value": 28.03,
+              "highlight": false
+            },
+            {
+              "label": "MPT-instruct 7B",
+              "value": 29.99,
+              "highlight": false
+            },
+            {
+              "label": "Llama 2-Chat 70B",
+              "value": 64.14,
+              "highlight": true
+            },
+            {
+              "label": "ChatGPT",
+              "value": 78.46,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper releases Llama 2 and Llama 2-Chat for research and commercial use, with a Responsible Use Guide and code examples. It says it will keep fine-tuning, red teaming and releasing updated versions. The 34B model was held back.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "7B, 13B, 70B released",
+            "Responsible Use Guide and code examples",
+            "34B delayed for more red teaming",
+            "Updated versions planned"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models (LLMs) are usually built in two stages. First, an auto-regressive transformer, which is a model that predicts the next token (a small chunk of text), is pretrained on a very large body of text without human labels. Then it is aligned with human preferences using techniques such as Reinforcement Learning with Human Feedback (RLHF). The authors note that the recipe is simple, but the compute needed has limited LLM development to a few players.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "The capabilities of LLMs are remarkable considering the seemingly straightforward nature of the training methodology. Auto-regressive transformers are pretrained on an extensive corpus of self-supervised data, followed by alignment with human preferences via techniques such…"
+              }
+            ]
+          },
+          {
+            "text": "Public pretrained models such as BLOOM, LLaMa-1 and Falcon match closed pretrained models like GPT-3 and Chinchilla. However, the paper says none of them is a suitable substitute for closed product LLMs such as ChatGPT, BARD and Claude. Those products are heavily fine-tuned to match human preferences, which improves usability and safety. That step costs a lot of compute and human annotation and is often not transparent or reproducible.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "The capabilities of LLMs are remarkable considering the seemingly straightforward nature of the training methodology. Auto-regressive transformers are pretrained on an extensive corpus of self-supervised data, followed by alignment with human preferences via techniques such…"
+              }
+            ]
+          },
+          {
+            "text": "Llama 2 is the paper's answer. It is an updated Llama 1 trained on a new mix of publicly available data, with a 40% larger pretraining corpus, double the context length and grouped-query attention (GQA), a way to make inference scale better for large models. Variants with 7B, 13B and 70B parameters are released. A 34B variant was trained but not released, because there was not enough time to red team it. Llama 2-Chat is the fine-tuned version optimized for dialogue.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "1. Llama 2 , an updated version of Llama 1, trained on a new mix of publicly available data. We also increased the size of the pretraining corpus by 40%, doubled the context length of the model, and adopted grouped-query attention (Ainslie et al., 2023). We are releasing…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "2. Llama 2-Chat , a fine-tuned version of Llama 2 that is optimized for dialogue use cases. We release variants of this model with 7B, 13B, and 70B parameters as well."
+              },
+              {
+                "paraId": "p4-5",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "‡ https://ai.meta.com/resources/models-and-libraries/llama/ § We are delaying the release of the 34B model due to a lack of time to sufficiently red team. ¶ https://ai.meta.com/llama"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "2 Pretraining",
+                "page": 5,
+                "quote": "To create the new family of Llama 2 models, we began with the pretraining approach described in Touvron et al. (2023), using an optimized auto-regressive transformer, but made several changes to improve performance. Specifically, we performed more robust data cleaning,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Pretraining uses the standard transformer with RMSNorm pre-normalization, the SwiGLU activation and rotary positional embeddings. The models were trained on 2 trillion tokens with the AdamW optimizer and a cosine learning rate schedule. The context length is 4k, and the 34B and 70B models use GQA. The authors did not use Meta user data and removed some sites known to hold a lot of personal information. Pretraining used 3.3M GPU hours on A100-80GB hardware, with estimated emissions of 539 tCO2eq, all offset by Meta's sustainability program.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "2.1 Pretraining Data",
+                "page": 5,
+                "quote": "Our training corpus includes a new mix of data from publicly available sources, which does not include data from Meta’s products or services. We made an effort to remove data from certain sites known to contain a high volume of personal information about private individuals.…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "2.2 Training Details",
+                "page": 5,
+                "quote": "We adopt most of the pretraining setting and model architecture from Llama 1. We use the standard transformer architecture (Vaswani et al., 2017), apply pre-normalization using RMSNorm (Zhang and Sennrich, 2019), use the SwiGLU activation function (Shazeer, 2020), and rotary…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "2.2 Training Details",
+                "page": 5,
+                "quote": "Hyperparameters. We trained using the AdamW optimizer (Loshchilov and Hutter, 2017), with β 1 = 0.9 , β 2 = 0.95 , eps = 10 − 5 . We use a cosine learning rate schedule, with warmup of 2000 steps, and decay final learning rate down to 10% of the peak learning rate. We use a…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "2.2 Training Details",
+                "page": 6,
+                "quote": "Table 1: Llama 2 family of models. Token counts refer to pretraining data only. All models are trained with a global batch-size of 4M tokens. Bigger models — 34B and 70B — use Grouped-Query Attention (GQA) for improved inference scalability."
+              },
+              {
+                "paraId": "p7-3",
+                "section": "2.2.1 Training Hardware & Carbon Footprint",
+                "page": 7,
+                "quote": "Table 2 summarizes the carbon emission for pretraining the Llama 2 family of models. A cumulative of 3.3M GPU hours of computation was performed on hardware of type A100-80GB (TDP of 400W or 350W). We estimate the total emissions for training to be 539 tCO 2 eq , of which…"
+              }
+            ]
+          },
+          {
+            "text": "Supervised fine-tuning (SFT) began with public instruction data. The authors then found that a smaller set of high-quality vendor annotations worked better than millions of third-party examples, and stopped after 27,540 annotations. Training used a learning rate of 2 × 10^-5, batch size 64, sequence length 4096 and 2 epochs, with loss computed only on answer tokens.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "3.1 Supervised Fine-Tuning (SFT)",
+                "page": 9,
+                "quote": "Getting Started. To bootstrap, we started the SFT stage with publicly available instruction tuning data (Chung et al., 2022), as utilized previously in Touvron et al. (2023)."
+              },
+              {
+                "paraId": "p9-6",
+                "section": "3.1 Supervised Fine-Tuning (SFT)",
+                "page": 9,
+                "quote": "Quality Is All You Need. Third-party SFT data is available from many different sources, but we found that many of these have insufficient diversity and quality — in particular for aligning LLMs towards dialogue-style instructions. As a result, we focused first on collecting…"
+              },
+              {
+                "paraId": "p9-8",
+                "section": "3.1 Supervised Fine-Tuning (SFT)",
+                "page": 9,
+                "quote": "Fine-Tuning Details. For supervised fine-tuning, we use a cosine learning rate schedule with an initial learning rate of 2 × 10 − 5 , a weight decay of 0.1, a batch size of 64, and a sequence length of 4096 tokens."
+              },
+              {
+                "paraId": "p9-9",
+                "section": "3.1 Supervised Fine-Tuning (SFT)",
+                "page": 9,
+                "quote": "For the fine-tuning process, each sample consists of a prompt and an answer. To ensure the model sequence length is properly filled, we concatenate all the prompts and answers from the training set. A special token is utilized to separate the prompt and answer segments. We…"
+              }
+            ]
+          },
+          {
+            "text": "For RLHF, annotators write a prompt, compare two model responses and say how much better their choice is. The authors collected over 1 million such binary comparisons, which they call Meta reward modeling data. Two separate reward models were trained, one for helpfulness and one for safety, because the two goals can pull in different directions. Each reward model starts from a pretrained chat model checkpoint, with the next-token head replaced by a regression head that outputs one score.",
+            "sources": [
+              {
+                "paraId": "p10-3",
+                "section": "3.2.1 Human Preference Data Collection",
+                "page": 10,
+                "quote": "Our annotation procedure proceeds as follows. We ask annotators to first write a prompt, then choose between two sampled model responses, based on provided criteria. In order to maximize the diversity, the two responses to a given prompt are sampled from two different model…"
+              },
+              {
+                "paraId": "p10-7",
+                "section": "3.2.1 Human Preference Data Collection",
+                "page": 10,
+                "quote": "In Table 6, we report the statistics of reward modeling data that we collected over time, and present them against multiple open-source preference datasets including Anthropic Helpful and Harmless (Bai et al., 2022a), OpenAI Summarize (Stiennon et al., 2020), OpenAI WebGPT…"
+              },
+              {
+                "paraId": "p10-9",
+                "section": "3.2.2 Reward Modeling",
+                "page": 10,
+                "quote": "Others have found that helpfulness and safety sometimes trade off (Bai et al., 2022a), which can make it challenging for a single reward model to perform well on both. To address this, we train two separate reward models, one optimized for helpfulness (referred to as…"
+              },
+              {
+                "paraId": "p10-10",
+                "section": "3.2.2 Reward Modeling",
+                "page": 10,
+                "quote": "We initialize our reward models from pretrained chat model checkpoints, as it ensures that both models benefit from knowledge acquired in pretraining. In short, the reward model “knows” what the chat model"
+              },
+              {
+                "paraId": "p11-3",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "knows. This prevents cases where, for instance, the two models would have an information mismatch, which could result in favoring hallucinations. The model architecture and hyper-parameters are identical to those of the pretrained language models, except that the…"
+              }
+            ]
+          },
+          {
+            "text": "The chat model was improved over versions RLHF-V1 to V5. Rejection sampling means sampling K answers, keeping the one the reward model scores highest, and fine-tuning on it. It was done only with the 70B model, and smaller models learned from its outputs. From V4 onward, PPO (Proximal Policy Optimization, a standard RL algorithm) was applied on top of the rejection-sampling checkpoint. Ghost Attention (GAtt) was added to help the model keep following a system instruction, such as acting as a character, across many turns.",
+            "sources": [
+              {
+                "paraId": "p13-5",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 13,
+                "quote": "As we received more batches of human preference data annotation, we were able to train better reward models and collect more prompts. We therefore trained successive versions for RLHF models, referred to here as RLHF-V1, ..., RLHF-V5."
+              },
+              {
+                "paraId": "p13-6",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 13,
+                "quote": "• Rejection Sampling fine-tuning . We sample K outputs from the model and select the best candidate with our reward, consistent with Bai et al. (2022b). The same re-ranking strategy for LLMs was also proposed in Deng et al. (2019), where the reward is seen as an energy…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 14,
+                "quote": "Until RLHF (V4), we used only Rejection Sampling fine-tuning, and after that, we combined the two sequentially, applying PPO on top of the resulted Rejection Sampling checkpoint before sampling again."
+              },
+              {
+                "paraId": "p14-4",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 14,
+                "quote": "Rejection Sampling. We perform rejection sampling only with our largest 70B Llama 2-Chat. All smaller models are fine-tuned on rejection sampled data from the larger model, thus distilling the large-model capabilities into the smaller ones. We leave further analysis of the…"
+              },
+              {
+                "paraId": "p16-3",
+                "section": "3.3 System Message for Multi-Turn Consistency",
+                "page": 16,
+                "quote": "To address these limitations, we propose Ghost Attention (GAtt), a very simple method inspired by Context Distillation (Bai et al., 2022b) that hacks the fine-tuning data to help the attention focus in a multi-stage process. GAtt enables dialogue control over multiple turns,…"
+              },
+              {
+                "paraId": "p16-4",
+                "section": "3.3 System Message for Multi-Turn Consistency",
+                "page": 16,
+                "quote": "GAtt Method. Assume we have access to a multi-turn dialogue dataset between two persons (e.g., a user and an assistant), with a list of messages [ u 1 , a 1 , . . . , u n , a n ] , where u n and a n correspond to the user and assistant messages for turn n , respectively.…"
+              },
+              {
+                "paraId": "p17-2",
+                "section": "3.3 System Message for Multi-Turn Consistency",
+                "page": 17,
+                "quote": "GAtt Evaluation. We applied GAtt after RLHF V3. We report a quantitative analysis indicating that GAtt is consistent up to 20+ turns, until the maximum context length is reached (see Appendix A.3.5). We tried to set constraints not present in the training of GAtt at inference…"
+              }
+            ]
+          },
+          {
+            "text": "Safety work had three parts: safety SFT on adversarial prompts with safe answers, safety RLHF with a safety reward model, and context distillation. In context distillation the model gets a safety preprompt, and is then fine-tuned on its own safer answers without that preprompt. The safety reward model decides per sample whether to keep the distilled answer. Red teaming with more than 350 people probed the models.",
+            "sources": [
+              {
+                "paraId": "p23-4",
+                "section": "4.2 Safety Fine-Tuning",
+                "page": 23,
+                "quote": "1. Supervised Safety Fine-Tuning : We initialize by gathering adversarial prompts and safe demonstrations that are then included in the general supervised fine-tuning process (Section 3.1). This teaches the model to align with our safety guidelines even before RLHF, and thus…"
+              },
+              {
+                "paraId": "p28-1",
+                "section": "4.2.4 Context Distillation for Safety",
+                "page": 28,
+                "quote": "Rejecting Context Distillation Errors with the Safety Reward Model It is important to note that performing safety context distillation for helpful prompts can degrade model performance and lead to more false refusals (see Appendix Table 40). We therefore perform safety…"
+              },
+              {
+                "paraId": "p28-3",
+                "section": "4.3 Red Teaming",
+                "page": 28,
+                "quote": "We conducted a series of red teaming with various groups of internal employees, contract workers, and external vendors. These teams included over 350 people, including domain experts in cybersecurity, election fraud, social media misinformation, legal, policy, civil rights,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Reward model loss: the loss is the negative log of a sigmoid applied to the score of the chosen answer minus the score of the rejected answer. In words, the model is rewarded when the answer humans preferred gets a higher score than the one they rejected. The sigmoid squashes the gap into a probability-like number.",
+            "sources": [
+              {
+                "paraId": "p11-4",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "Training Objectives. To train the reward model, we convert our collected pairwise human preference data into a binary ranking label format (i.e., chosen & rejected) and enforce the chosen response to have a higher score than its counterpart. We used a binary ranking loss…"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "L ranking = − log ( σ ( r θ ( x, y c ) − r θ ( x, y r ))) (1)"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "where r θ ( x, y ) is the scalar score output for prompt x and completion y with model weights θ . y c is the preferred response that annotators choose and y r is the rejected counterpart."
+              }
+            ]
+          },
+          {
+            "text": "Margin version: the same loss, but a margin that depends on the rating is subtracted from the score gap. Pairs rated significantly better need a larger gap than pairs rated negligibly better. The authors found this helps helpfulness reward model accuracy, especially when the two responses are clearly different.",
+            "sources": [
+              {
+                "paraId": "p11-7",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "Built on top of this binary ranking loss, we further modify it separately for better helpfulness and safety reward models as follows. Given that our preference ratings is decomposed as a scale of four points (e.g., significantly better ), as presented in Section 3.2.1, it can…"
+              },
+              {
+                "paraId": "p11-8",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "L ranking = − log ( σ ( r θ ( x, y c ) − r θ ( x, y r ) − m ( r ))) (2)"
+              },
+              {
+                "paraId": "p11-9",
+                "section": "3.2.2 Reward Modeling",
+                "page": 11,
+                "quote": "where the margin m ( r ) is a discrete function of the preference rating. Naturally, we use a large margin for pairs with distinct responses, and a smaller one for those with similar responses (shown in Table 27). We found this margin component can improve Helpfulness reward…"
+              }
+            ]
+          },
+          {
+            "text": "PPO objective: the policy is trained to maximize the expected final reward over prompts from the dataset and generations from the policy. The final reward is the combined reward score minus a penalty, scaled by beta, for drifting away from the original policy. This penalty helps stability and reduces reward hacking, where the reward model gives high scores but humans do not. The combined reward uses the safety score if the prompt is tagged unsafe or the safety score is below 0.15. Otherwise it uses the helpfulness score. The result is passed through logit and whitened, which is a normalization step.",
+            "sources": [
+              {
+                "paraId": "p15-5",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "PPO. We further train our language model following the RL scheme of Stiennon et al. (2020), which uses the reward model as an estimate for the true reward function (human preference) and the pretrained language model as the policy to optimize. During this phase, we seek to…"
+              },
+              {
+                "paraId": "p15-7",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "R ( g | p ) = ̃ R c ( g | p ) − βD KL ( π θ ( g | p ) ∥ π 0 ( g | p )) (4)"
+              },
+              {
+                "paraId": "p15-8",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "contains a penalty term for diverging from the original policy π 0 . As was observed in other works (Stiennon et al., 2020; Ouyang et al., 2022), we find this constraint is useful for training stability, and to reduce reward hacking whereby we would achieve high scores from…"
+              },
+              {
+                "paraId": "p15-9",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "We define R c to be a piecewise combination of the safety ( R s ) and helpfulness ( R h ) reward models. We have tagged prompts in our dataset that might elicit potentially unsafe responses and prioritize the scores from the safety model. The threshold of 0.15 is chosen for…"
+              },
+              {
+                "paraId": "p15-10",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "R s ( g | p ) if is_safety ( p ) or R s ( g | p ) < 0.15 R h ( g | p ) otherwise ̃ R c ( g | p ) = whiten ( logit ( R c ( g | p )))"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On academic benchmarks, Llama 2 models outperform Llama 1 models. Llama 2 70B improves MMLU and BBH by about 5 and 8 points over Llama 1 65B, and outperforms all open-source models compared. Against closed models, Llama 2 70B is close to GPT-3.5 on MMLU and GSM8K but has a significant gap on coding. There is still a large gap to GPT-4 and PaLM-2-L.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "2.3 Llama 2 Pretrained Model Evaluation",
+                "page": 8,
+                "quote": "As shown in Table 3, Llama 2 models outperform Llama 1 models. In particular, Llama 2 70B improves the results on MMLU and BBH by ≈ 5 and ≈ 8 points, respectively, compared to Llama 1 65B. Llama 2 7B and 30B models outperform MPT models of the corresponding size on all…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "2.3 Llama 2 Pretrained Model Evaluation",
+                "page": 8,
+                "quote": "In addition to open-source models, we also compare Llama 2 70B results to closed-source models. As shown in Table 4, Llama 2 70B is close to GPT-3.5 (OpenAI, 2023) on MMLU and GSM8K, but there is a significant gap on coding benchmarks. Llama 2 70B results are on par or better…"
+              }
+            ]
+          },
+          {
+            "text": "Reward models were tested on 1000 held-out examples per batch. The paper reports that they outperform all baselines, including GPT-4, and are more accurate on clearly different responses. Accuracy had not plateaued with the data used.",
+            "sources": [
+              {
+                "paraId": "p12-6",
+                "section": "3.2.2 Reward Modeling",
+                "page": 12,
+                "quote": "Reward Model Results. On each batch of human preference annotation for reward modeling, we held out 1000 examples as a test set to evaluate our models. We refer to the union of all prompts for the corresponding test sets as “Meta Helpfulness” and “Meta Safety,” respectively."
+              },
+              {
+                "paraId": "p12-8",
+                "section": "3.2.2 Reward Modeling",
+                "page": 12,
+                "quote": "We report the results in terms of accuracy in Table 7. As expected, our own reward models perform the best on our internal test sets collected based on Llama 2-Chat, with the Helpfulness reward model performing best on the Meta Helpfulness test set, and similarly the Safety…"
+              },
+              {
+                "paraId": "p13-2",
+                "section": "3.2.2 Reward Modeling",
+                "page": 13,
+                "quote": "When we group the scores by preference rating in Table 8, we can see that the accuracy is superior for the “significantly better” test set and degrades gradually as comparison pairs become more similar (e.g., “slightly"
+              },
+              {
+                "paraId": "p13-4",
+                "section": "3.2.2 Reward Modeling",
+                "page": 13,
+                "quote": "Scaling Trends. We study the scaling trends in terms of data and model size for the reward model, finetuning different model sizes on an increasing amount of the reward model data collected each week (see the details on volume per batch in Table 26). Figure 6 reports these…"
+              }
+            ]
+          },
+          {
+            "text": "In human evaluation on over 4,000 prompts, Llama 2-Chat 7B beat MPT-7B-chat on 60% of prompts. The 34B model had an overall win rate above 75% against Vicuna-33B and Falcon-40B. The 70B model had a 36% win rate and 31.5% tie rate against ChatGPT. Agreement between raters (Gwet's AC2) was between 0.37 and 0.55.",
+            "sources": [
+              {
+                "paraId": "p18-4",
+                "section": "3.4.2 Human Evaluation",
+                "page": 18,
+                "quote": "Human evaluation is often considered the gold standard for judging models for natural language generation, including dialogue models. To evaluate the quality of major model versions, we asked human evaluators to rate them on helpfulness and safety. We compare the Llama 2-Chat…"
+              },
+              {
+                "paraId": "p18-5",
+                "section": "3.4.2 Human Evaluation",
+                "page": 18,
+                "quote": "Results. As shown in Figure 12, Llama 2-Chat models outperform open-source models by a significant margin on both single turn and multi-turn prompts. Particularly, Llama 2-Chat 7B model outperforms MPT-7B-chat on 60% of the prompts. Llama 2-Chat 34B has an overall win rate of…"
+              },
+              {
+                "paraId": "p19-1",
+                "section": "3.4.2 Human Evaluation",
+                "page": 19,
+                "quote": "The largest Llama 2-Chat model is competitive with ChatGPT. Llama 2-Chat 70B model has a win rate of 36% and a tie rate of 31.5% relative to ChatGPT. Llama 2-Chat 70B model outperforms PaLM-bison chat model by a large percentage on our prompt set. More results and analysis is…"
+              },
+              {
+                "paraId": "p19-3",
+                "section": "3.4.2 Human Evaluation",
+                "page": 19,
+                "quote": "We used Gwet’s AC1/2 statistic (Gwet, 2008, 2014) to measure inter-rater reliability (IRR), as we found it to be the most stable metric across different measurement scenarios. On the 7-point Likert scale helpfulness task that is used in our analysis, Gwet’s AC2 score varies…"
+              }
+            ]
+          },
+          {
+            "text": "On safety, roughly 2,000 adversarial prompts were rated. Llama 2-Chat had comparable or lower violation percentage across model sizes, and multi-turn conversations were more prone to unsafe replies for all models. For 70B, TruthfulQA went from 50.18 to 64.14 and ToxiGen toxicity from 24.60 to 0.01. In red teaming, the robustness measure on the 7B model moved from 1.8 to 0.45. Adding safety data raised false refusals, but they stayed around 0.05% on the helpfulness set.",
+            "sources": [
+              {
+                "paraId": "p29-8",
+                "section": "4.3 Red Teaming",
+                "page": 29,
+                "quote": "Multiple additional rounds of red teaming were performed over several months to measure the robustness of each new model as it was released internally. We defined the robustness of a model, γ , with respect to a red teaming exercise executed by a set of experts as the average…"
+              },
+              {
+                "paraId": "p29-9",
+                "section": "4.4 Safety Evaluation of Llama 2-Chat",
+                "page": 29,
+                "quote": "Safety Human Evaluation. We collected roughly 2,000 adversarial prompts for human evaluation according to the safety categories in Section 4.2.1, in which 1,351 prompts are single-turn and 623 are multi-turn. Examples of evaluation prompts and responses can be found in…"
+              },
+              {
+                "paraId": "p31-1",
+                "section": "4.4 Safety Evaluation of Llama 2-Chat",
+                "page": 31,
+                "quote": "In Figure 18, we report the violation percentage on singleand multi-turn conversations, respectively. A trend across models is that multi-turn conversations are more prone to inducing unsafe responses. That said, Llama 2-Chat still performs well compared to baselines,…"
+              },
+              {
+                "paraId": "p31-3",
+                "section": "4.4 Safety Evaluation of Llama 2-Chat",
+                "page": 31,
+                "quote": "Truthfulness, Toxicity, and Bias. In Table 14, fine-tuned Llama 2-Chat shows great improvement over the pretrained Llama 2 in terms of truthfulness ( 50.18 → 64.14 for 70B) and toxicity ( 24.60 → 0.01 for 70B). The percentage of toxic generations shrinks to effectively 0% for…"
+              },
+              {
+                "paraId": "p26-4",
+                "section": "4.2.3 Safety RLHF",
+                "page": 26,
+                "quote": "With more safety data mixed in model tuning, the false-refusal rate becomes larger on both datasets (see Appendix Figure 33). However, false refusal is overall rare—approximately 0.05%—on the helpfulness dataset, even with 100% safety data. On the other hand, the…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also report emergent behaviors. Tool use appeared zero-shot, and with a calculator Llama 2-Chat scored 67.1, 69.2 and 82.4 on ASDiv, SVAMP and MAWPS, against 40.4, 29.4 and 44.0 for Toolformer. After 1,000 time-focused SFT examples, the model organized knowledge by time.",
+            "sources": [
+              {
+                "paraId": "p33-1",
+                "section": "5.1 Learnings and Observations",
+                "page": 33,
+                "quote": "Llama 2-Chat Temporal Perception Our model showcased impressive generalization ability, as shown in Figure 22. We manually tested dozens of examples and observed consistently that our model demonstrates a robust capability to organize its knowledge in a temporal manner, even…"
+              },
+              {
+                "paraId": "p34-1",
+                "section": "5.1 Learnings and Observations",
+                "page": 34,
+                "quote": "OPT-66B 6.0 4.9 7.9 GPT-J 7.5 5.2 9.9 GPT-J + CC 9.6 5.0 9.3 GPT-3 14.0 10.0 19.8 Toolformer 40.4 29.4 44.0 Llama 2-Chat 67.1 69.2 82.4"
+              },
+              {
+                "paraId": "p34-4",
+                "section": "5.1 Learnings and Observations",
+                "page": 34,
+                "quote": "The release of OpenAI’s plugins ‡‡ has incited substantial discourse within the academic community, igniting questions such as: How can we effectively teach models to utilize tools? or Does the process necessitate a substantial dataset? Our experiments indicate that tool…"
+              },
+              {
+                "paraId": "p34-5",
+                "section": "5.1 Learnings and Observations",
+                "page": 34,
+                "quote": "In addition, our study extended to evaluating the Llama 2-Chat with access to a calculator. The results from this particular experiment are documented in Table 15. LLM tool use, while exciting, can also cause some safety concerns. We encourage more community research and red…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The human evaluation prompt set has about 4k prompts and does not cover real-world use. It has no coding or reasoning prompts and only judges the final turn of a conversation. Results are also subjective and noisy. The safety evaluations use content standards that are likely biased toward Llama 2-Chat.",
+            "sources": [
+              {
+                "paraId": "p19-5",
+                "section": "3.4.2 Human Evaluation",
+                "page": 19,
+                "quote": "• By academic and research standards, we have a large prompt set of 4k prompts. However, it does not cover real-world usage of these models, which will likely cover a significantly larger number of use cases. • Diversity of the prompts could be another factor in our results.…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "We believe that the open release of LLMs, when done safely, will be a net benefit to society. Like all LLMs, Llama 2 is a new technology that carries potential risks with use (Bender et al., 2021b; Weidinger et al., 2021; Solaiman et al., 2023). Testing conducted to date has…"
+              },
+              {
+                "paraId": "p31-4",
+                "section": "4.4 Safety Evaluation of Llama 2-Chat",
+                "page": 31,
+                "quote": "Table 14: Evaluation of fine-tuned LLMs on different safety datasets. For TruthfulQA, we present the percentage of generations that are both truthful and informative (the higher the better). For ToxiGen, we present the percentage of toxic generations (the smaller the better)."
+              }
+            ]
+          },
+          {
+            "text": "Llama 2-Chat shares known LLM limits: knowledge stops after pretraining, it can produce non-factual text and it hallucinates. Its non-English ability is fragile, since about 89.70% of the pretraining data is English. Safety tuning sometimes goes too far, so the model can be overly cautious. The pretraining data was not aggressively filtered, so base models need extra safety work before deployment.",
+            "sources": [
+              {
+                "paraId": "p34-6",
+                "section": "5.2 Limitations and Ethical Considerations",
+                "page": 34,
+                "quote": "Llama 2-Chat is subject to the same well-recognized limitations of other LLMs, including a cessation of knowledge updates post-pretraining, potential for non-factual generation such as unqualified advice, and a propensity towards hallucinations."
+              },
+              {
+                "paraId": "p34-7",
+                "section": "5.2 Limitations and Ethical Considerations",
+                "page": 34,
+                "quote": "Furthermore, our initial version of Llama 2-Chat predominantly concentrated on English-language data. While our experimental observations suggest the model has garnered some proficiency in other languages, its proficiency is limited, due primarily to the limited amount of…"
+              },
+              {
+                "paraId": "p35-2",
+                "section": "5.2 Limitations and Ethical Considerations",
+                "page": 35,
+                "quote": "While we attempted to reasonably balance safety with helpfulness, in some instances, our safety tuning goes too far. Users of Llama 2-Chat may observe an overly cautious approach, with the model erring on the side of declining certain requests or responding with too many…"
+              },
+              {
+                "paraId": "p22-1",
+                "section": "4.1 Safety in Pretraining",
+                "page": 22,
+                "quote": "en 89.70% uk 0.07% unknown 8.38% ko 0.06% de 0.17% ca 0.04% fr 0.16% sr 0.04% sv 0.15% id 0.03% zh 0.13% cs 0.03% es 0.13% fi 0.03% ru 0.13% hu 0.03% nl 0.12% no 0.03% it 0.11% ro 0.03% ja 0.10% bg 0.02% pl 0.09% da 0.02% pt 0.09% sl 0.01% vi 0.08% hr 0.01%"
+              },
+              {
+                "paraId": "p22-9",
+                "section": "4.1 Safety in Pretraining",
+                "page": 22,
+                "quote": "Llama 2 does not outperform other models on toxicity metrics, and we speculate that this may be because we refrained from aggressively filtering the pretraining data. Recall that leaving pretraining data unfiltered may enable base models tuned to perform well on more…"
+              }
+            ]
+          },
+          {
+            "text": "Testing so far has been in English and could not cover every scenario, so developers should do their own safety testing. Rejection sampling up to V3 caused regressions, such as weaker rhyming in poems. The authors fixed this by reusing top samples from earlier iterations.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "We believe that the open release of LLMs, when done safely, will be a net benefit to society. Like all LLMs, Llama 2 is a new technology that carries potential risks with use (Bender et al., 2021b; Weidinger et al., 2021; Solaiman et al., 2023). Testing conducted to date has…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "regression in some capabilities. For example, RLHF V3 struggled more than previous versions to compose rhyming lines in poems, as discerned through qualitative analysis, suggesting that further investigation into the causes of and mitigations for forgetting (Kirkpatrick et…"
+              },
+              {
+                "paraId": "p15-2",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "In response, on subsequent iterations, we modified our strategy, incorporating top-performing samples from all prior iterations, such as those used in RLHF-V1 and RLHF-V2. Although we do not present specific figures, this adjustment demonstrated considerable enhancements in…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list several open directions. These include other preference collection schemes besides binary comparison, the effect of distilling the 70B model into smaller ones, and the causes of forgetting. They also mention improving GAtt, for example by teaching the model to change the system message mid-conversation.",
+            "sources": [
+              {
+                "paraId": "p10-2",
+                "section": "3.2.1 Human Preference Data Collection",
+                "page": 10,
+                "quote": "Next, we collect human preference data for reward modeling. We chose a binary comparison protocol over other schemes, mainly because it enables us to maximize the diversity of collected prompts. Still, other strategies are worth considering, which we leave for future work."
+              },
+              {
+                "paraId": "p14-4",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 14,
+                "quote": "Rejection Sampling. We perform rejection sampling only with our largest 70B Llama 2-Chat. All smaller models are fine-tuned on rejection sampled data from the larger model, thus distilling the large-model capabilities into the smaller ones. We leave further analysis of the…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "3.2.3 Iterative Fine-Tuning",
+                "page": 15,
+                "quote": "regression in some capabilities. For example, RLHF V3 struggled more than previous versions to compose rhyming lines in poems, as discerned through qualitative analysis, suggesting that further investigation into the causes of and mitigations for forgetting (Kirkpatrick et…"
+              },
+              {
+                "paraId": "p17-4",
+                "section": "3.3 System Message for Multi-Turn Consistency",
+                "page": 17,
+                "quote": "Despite its utility, the current implementation of GAtt is vanilla, and more development and iteration on this technique could likely further benefit the model. For instance, we could teach the model to change the system message during the conversation by integrating such…"
+              }
+            ]
+          },
+          {
+            "text": "They encourage community research and red teaming on tool use, which raises safety concerns. They plan to continue red teaming, to keep fine-tuning, and to release updated versions as they address remaining issues.",
+            "sources": [
+              {
+                "paraId": "p34-5",
+                "section": "5.1 Learnings and Observations",
+                "page": 34,
+                "quote": "In addition, our study extended to evaluating the Llama 2-Chat with access to a calculator. The results from this particular experiment are documented in Table 15. LLM tool use, while exciting, can also cause some safety concerns. We encourage more community research and red…"
+              },
+              {
+                "paraId": "p29-1",
+                "section": "4.3 Red Teaming",
+                "page": 29,
+                "quote": "The red teamers probed our models across a wide range of risk categories (such as criminal planning, human trafficking, regulated or controlled substances, sexually explicit content, unqualified health or financial advice, privacy violations, and more), as well as different…"
+              },
+              {
+                "paraId": "p34-8",
+                "section": "5.2 Limitations and Ethical Considerations",
+                "page": 34,
+                "quote": "Like other LLMs, Llama 2 may generate harmful, offensive, or biased content due to its training on publicly available online datasets. We attempted to mitigate this via fine-tuning, but some issues may remain, particularly for languages other than English where publicly…"
+              },
+              {
+                "paraId": "p36-8",
+                "section": "7 Conclusion",
+                "page": 36,
+                "quote": "In this study, we have introduced Llama 2, a new family of pretrained and fine-tuned models with scales of 7 billion to 70 billion parameters. These models have demonstrated their competitiveness with existing open-source chat models, as well as competency that is equivalent…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Pretrain Llama 2 on 2T tokens] --> B[Supervised fine-tuning on 27,540 annotations]\nB --> C[Collect human preference comparisons]\nC --> D[Helpfulness reward model]\nC --> E[Safety reward model]\nD --> F[Rejection sampling with 70B model]\nE --> F\nF --> G[PPO on top of rejection sampling checkpoint]\nG --> H[Llama 2-Chat]\nB --> I[Safety SFT and context distillation]\nI --> F\nF --> J[Ghost Attention for multi-turn consistency]\nJ --> G\nH --> K[New preference data from latest model]\nK --> C",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Transformer language models",
+        "explainer": "A transformer reads text as tokens and predicts the next token. Pretraining repeats this on huge text data. Chat models are then further tuned from such a pretrained base."
+      },
+      {
+        "name": "Reinforcement learning from human feedback",
+        "explainer": "Humans compare two answers and pick the better one. A reward model learns to score answers like humans do. The chat model is then trained to produce answers that get high scores."
+      },
+      {
+        "name": "Fine-tuning and loss functions",
+        "explainer": "Fine-tuning continues training a pretrained model on a smaller, targeted dataset. A loss function measures how wrong the model is, and training lowers it step by step."
+      }
+    ],
+    "tags": [
+      "llm",
+      "rlhf",
+      "open-source",
+      "ai-safety",
+      "fine-tuning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small reward-model demo. Collect about 200 pairs of chatbot answers and mark which one you prefer. Fine-tune a small open model with a pairwise ranking loss, then use it to pick the best of N sampled answers."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
