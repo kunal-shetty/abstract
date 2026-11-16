@@ -22,31 +22,731 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2005.11401",
   "pageUrl": "https://arxiv.org/abs/2005.11401",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
   "content": {
-    "kind": "abstract",
-    "hook": "Give a language model a search engine and it stops guessing",
-    "whyItMatters": "RAG is the standard way to make chatbots answer from your own documents.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "nlp",
-      "machine learning"
+    "kind": "story",
+    "hook": "What if your AI could look things up before it answers?",
+    "whyItMatters": "It shows how retrieving Wikipedia passages makes generated text more factual and lets you update knowledge without retraining.",
+    "heroStat": {
+      "value": "42.7%",
+      "label": "Jeopardy cases where humans judged RAG more factual than BART (BART: 7.1%)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Big language models store facts inside their weights. But they cannot easily update that memory, cannot show where an answer came from, and may hallucinate, meaning they produce fluent but wrong statements.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Hard to expand or revise knowledge",
+            "No provenance for answers",
+            "Hallucinations"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Pair a parametric memory (BART, knowledge stored in weights) with a non-parametric memory (a searchable index of Wikipedia passages). Retrieve relevant passages, then generate the answer from them, training retriever and generator jointly.",
+        "visual": {
+          "kind": "stat",
+          "value": "21M",
+          "label": "100-word Wikipedia passages in the searchable index"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A BERT query encoder turns the input into a vector. MIPS search finds the top K closest Wikipedia passages. BART reads the input plus each passage, and RAG combines the predictions, weighting each passage by its retrieval score.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Input x] --> B[BERT query encoder]\n  B --> C[MIPS search over 21M passages]\n  C --> D[Top K passages]\n  D --> E[BART generator]\n  A --> E\n  E --> F[Marginalize over passages]\n  F --> G[Output y]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "RAG-Sequence scored 44.5 Exact Match on Natural Questions, beating closed-book T5 and retrieval-based systems like REALM and DPR. Humans found RAG more factual than BART in 42.7% of Jeopardy cases, versus 7.1%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "NQ Exact Match, higher is better",
+          "data": [
+            {
+              "label": "T5-11B",
+              "value": 34.5,
+              "highlight": false
+            },
+            {
+              "label": "T5-11B+SSM",
+              "value": 36.6,
+              "highlight": false
+            },
+            {
+              "label": "REALM",
+              "value": 40.4,
+              "highlight": false
+            },
+            {
+              "label": "DPR",
+              "value": 41.5,
+              "highlight": false
+            },
+            {
+              "label": "RAG-Seq.",
+              "value": 44.5,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper shows knowledge can be updated by swapping the index, without retraining. Code is open-sourced in HuggingFace Transformers. Authors suggest jointly pre-training both memories from scratch as future work.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Swap the index to update knowledge",
+            "Readable, editable text memory",
+            "Open-source code in HuggingFace Transformers",
+            "Future: joint pre-training from scratch"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large pre-trained language models learn a lot of factual knowledge and store it in their parameters, the learned weights of the network. The paper calls this parametric memory. Such models have downsides: they cannot easily expand or revise their memory, cannot easily show where a prediction came from (provenance), and may produce \"hallucinations\", fluent but wrong statements. On knowledge-intensive tasks, which humans could not reasonably do without an external knowledge source, they lag behind task-specific architectures.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [ 47 ]. They can do so without any access to an external memory, as a parameterized implicit knowledge base [ 51 , 52 ]. While this development is exciting, such…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks —tasks that humans could not reasonably be expected to perform without access to an external knowledge source. Our RAG models achieve…"
+              }
+            ]
+          },
+          {
+            "text": "Hybrid models add a non-parametric memory: a retrieval-based store of text that can be directly revised, expanded and inspected. REALM and ORQA combined masked language models with a differentiable retriever (one trainable with gradients), but only for open-domain extractive question answering, where the answer is a span copied from a document. This paper brings the idea to sequence-to-sequence (seq2seq) models, which read input text and generate output text. Both memories are pre-trained, so the ability to access knowledge is there without extra training.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [ 47 ]. They can do so without any access to an external memory, as a parameterized implicit knowledge base [ 51 , 52 ]. While this development is exciting, such…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "but have only explored open-domain extractive question answering. Here, we bring hybrid parametric and non-parametric memory to the “workhorse of NLP,” i.e. sequence-to-sequence (seq2seq) models."
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g. memory networks [ 64 , 55 ], stackaugmented networks [ 25 ] and memory layers [ 30 ]. In contrast, we explore a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "RAG has two parts. The retriever pη(z|x) takes an input x and returns a probability distribution over the top K text passages z. The generator pθ(yi|x, z, y1:i−1) produces each output token from the input, one retrieved passage and the tokens generated so far. The retriever is Dense Passage Retriever (DPR); the generator is BART-large, a pre-trained seq2seq transformer with 400M parameters. Input and passage are simply concatenated before entering BART.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG). We build RAG models where the parametric memory is a pre-trained seq2seq…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 Methods",
+                "page": 2,
+                "quote": "We explore RAG models, which use the input sequence x to retrieve text documents z and use them as additional context when generating the target sequence y . As shown in Figure 1, our models leverage two components: (i) a retriever p η ( z | x ) with parameters η that returns…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "by θ that generates a current token based on a context of the previous i − 1 tokens y 1: i − 1 , the original input x and a retrieved passage z ."
+              },
+              {
+                "paraId": "p3-10",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "The generator component p θ ( y i | x, z, y 1: i − 1 ) could be modelled using any encoder-decoder. We use BART-large [ 32 ], a pre-trained seq2seq transformer [ 58 ] with 400M parameters. To combine the input x with the retrieved content z when generating from BART, we…"
+              }
+            ]
+          },
+          {
+            "text": "DPR is a bi-encoder: one BERT-BASE encoder turns each document into a dense vector d(z) (a list of numbers capturing its meaning), and another turns the query into q(x). Finding the top-scoring documents is a Maximum Inner Product Search (MIPS) problem, solvable approximately in sub-linear time. The index covers the December 2018 Wikipedia dump split into disjoint 100-word chunks, 21M documents in total, stored in FAISS with a Hierarchical Navigable Small World approximation. The retriever is initialised from DPR trained on TriviaQA and Natural Questions.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "The retrieval component p η ( z | x ) is based on DPR [26]. DPR follows a bi-encoder architecture:"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "d ( z ) = BERT d ( z ) , q ( x ) = BERT q ( x )"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "where d ( z ) is a dense representation of a document produced by a BERT BASE document encoder [ 8 ], and q ( x ) a query representation produced by a query encoder , also based on BERT BASE . Calculating top-k ( p η ( ·| x )) , the list of k documents z with highest prior…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 Experiments",
+                "page": 4,
+                "quote": "We experiment with RAG in a wide range of knowledge-intensive tasks. For all experiments, we use a single Wikipedia dump for our non-parametric knowledge source. Following Lee et al. [31] and Karpukhin et al. [26] , we use the December 2018 dump. Each Wikipedia article is…"
+              }
+            ]
+          },
+          {
+            "text": "The retrieved document is treated as a latent variable, a hidden choice that is summed out (marginalized). RAG-Sequence uses the same document to generate the whole output. RAG-Token can use a different document for each output token, so it can combine content from several documents. For classification, where the output is one token, the two are equivalent.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable. We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text. In one approach, RAG-Sequence , the model…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "RAG-Sequence Model The RAG-Sequence model uses the same retrieved document to generate the complete sequence . Technically, it treats the retrieved document as a single latent variable that is marginalized to get the seq2seq probability p ( y | x ) via a top-K approximation.…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "RAG-Token Model In the RAG-Token model we can draw a different latent document for each target token and marginalize accordingly. This allows the generator to choose content from several documents when producing an answer. Concretely, the top K documents are retrieved using…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "Finally, we note that RAG can be used for sequence classification tasks by considering the target class as a target sequence of length one, in which case RAG-Sequence and RAG-Token are equivalent."
+              }
+            ]
+          },
+          {
+            "text": "Training uses only input/output pairs, with no supervision on which document to retrieve. Both parts are trained jointly with stochastic gradient descent and Adam. Updating the document encoder would require periodically rebuilding the index, so the authors keep it fixed and fine-tune only the query encoder and BART. They retrieve k ∈ {5, 10} documents in training and pick the test-time k using dev data.",
+            "sources": [
+              {
+                "paraId": "p3-11",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "We jointly train the retriever and generator components without any direct supervision on what document should be retrieved. Given a fine-tuning training corpus of input/output pairs ( x j , y j ) , we"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2 Methods",
+                "page": 4,
+                "quote": "j − log p ( y j | x j ) using stochastic gradient descent with Adam [ 28 ]. Updating the document encoder BERT d during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [ 20 ]. We do not find this step necessary…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 Experiments",
+                "page": 4,
+                "quote": "We experiment with RAG in a wide range of knowledge-intensive tasks. For all experiments, we use a single Wikipedia dump for our non-parametric knowledge source. Following Lee et al. [31] and Karpukhin et al. [26] , we use the December 2018 dump. Each Wikipedia article is…"
+              }
+            ]
+          },
+          {
+            "text": "At test time, RAG-Token works like a normal generator, so standard beam search (keeping the few best partial outputs at each step) applies. RAG-Sequence runs beam search per document. \"Thorough Decoding\" runs extra forward passes so every candidate is scored under every document; \"Fast Decoding\" skips them by treating a candidate's probability as roughly zero for documents whose beam did not produce it.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "2 Methods",
+                "page": 4,
+                "quote": "At test time, RAG-Sequence and RAG-Token require different ways to approximate arg max y p ( y | x ) ."
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2 Methods",
+                "page": 4,
+                "quote": "z ∈ topk ( p ( ·| x )) p η ( z i | x ) p θ ( y i | x, z i , y 1: i − 1 ) To decode, we can plug p ′"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 Methods",
+                "page": 4,
+                "quote": "RAG-Sequence For RAG-Sequence, the likelihood p ( y | x ) does not break into a conventional pertoken likelihood, hence we cannot solve it with a single beam search. Instead, we run beam search for each document z , scoring each hypothesis using p θ ( y i | x, z, y 1: i − 1 )…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "minimize the negative marginal log-likelihood of each target, P | 2.5 Decoding | RAG-Token The RAG-Token model can be seen as a standard, autoregressive seq2seq generator with transition probability: p ′ | θ ( y i | x, y 1: i − 1 ) = P | θ ( y i | x, y 1: i − 1 ) into a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Retriever: pη(z|x) ∝ exp(d(z)ᵀq(x)). Take the dot product of the document vector and the query vector; a larger value means a closer match. Exponentiating and normalising turns these scores into probabilities over documents.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "2.1 Models | p RAG-Sequence ( y | x ) ≈ | X | z ∈ topk ( p ( ·| x )) | p η ( z | x ) p θ ( y | x, z ) = | X | z ∈ topk ( p ( ·| x )) | p η ( z | x ) | N Y | i | p θ ( y i | x, z, y 1: i − 1 ) | p RAG-Token ( y | x ) ≈ | N Y | i | X | z ∈ topk ( p ( ·| x )) | 2.2 Retriever:…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "d ( z ) = BERT d ( z ) , q ( x ) = BERT q ( x )"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "where d ( z ) is a dense representation of a document produced by a BERT BASE document encoder [ 8 ], and q ( x ) a query representation produced by a query encoder , also based on BERT BASE . Calculating top-k ( p η ( ·| x )) , the list of k documents z with highest prior…"
+              }
+            ]
+          },
+          {
+            "text": "RAG-Sequence: p(y|x) ≈ Σ over top-K z of pη(z|x) · Π over i of pθ(yi|x, z, y1:i−1). For each retrieved document, multiply the token probabilities to get the probability of the whole answer given that document, then take a weighted sum, using the retriever's probability as each document's weight.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "2.1 Models | p RAG-Sequence ( y | x ) ≈ | X | z ∈ topk ( p ( ·| x )) | p η ( z | x ) p θ ( y | x, z ) = | X | z ∈ topk ( p ( ·| x )) | p η ( z | x ) | N Y | i | p θ ( y i | x, z, y 1: i − 1 ) | p RAG-Token ( y | x ) ≈ | N Y | i | X | z ∈ topk ( p ( ·| x )) | 2.2 Retriever:…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "RAG-Sequence Model The RAG-Sequence model uses the same retrieved document to generate the complete sequence . Technically, it treats the retrieved document as a single latent variable that is marginalized to get the seq2seq probability p ( y | x ) via a top-K approximation.…"
+              }
+            ]
+          },
+          {
+            "text": "RAG-Token: p(y|x) ≈ Π over i of Σ over top-K z of pη(z|x) pθ(yi|x, z, y1:i−1). The order is swapped: at every token, the K documents' next-token predictions are blended into one distribution, then multiplied across tokens. That is why each token can lean on a different document.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "2.1 Models | p RAG-Sequence ( y | x ) ≈ | X | z ∈ topk ( p ( ·| x )) | p η ( z | x ) p θ ( y | x, z ) = | X | z ∈ topk ( p ( ·| x )) | p η ( z | x ) | N Y | i | p θ ( y i | x, z, y 1: i − 1 ) | p RAG-Token ( y | x ) ≈ | N Y | i | X | z ∈ topk ( p ( ·| x )) | 2.2 Retriever:…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "RAG-Token Model In the RAG-Token model we can draw a different latent document for each target token and marginalize accordingly. This allows the generator to choose content from several documents when producing an answer. Concretely, the top K documents are retrieved using…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "p η ( z | x ) p θ ( y i | x, z, y 1: i − 1 )"
+              }
+            ]
+          },
+          {
+            "text": "Training loss: minimise Σj −log p(yj|xj), the negative marginal log-likelihood. In words, make the correct output as likely as possible after averaging over retrieved documents; the retriever learns to favour helpful documents without being told which are correct.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "minimize the negative marginal log-likelihood of each target, P | 2.5 Decoding | RAG-Token The RAG-Token model can be seen as a standard, autoregressive seq2seq generator with transition probability: p ′ | θ ( y i | x, y 1: i − 1 ) = P | θ ( y i | x, y 1: i − 1 ) into a…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2 Methods",
+                "page": 4,
+                "quote": "j − log p ( y j | x j ) using stochastic gradient descent with Adam [ 28 ]. Updating the document encoder BERT d during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [ 20 ]. We do not find this step necessary…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "2 Methods",
+                "page": 3,
+                "quote": "We jointly train the retriever and generator components without any direct supervision on what document should be retrieved. Given a fine-tuning training corpus of input/output pairs ( x j , y j ) , we"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Open-domain QA used Natural Questions (NQ), TriviaQA (TQA), WebQuestions (WQ) and CuratedTrec (CT), scored by Exact Match (EM). RAG-Sequence reached 44.5 on NQ and RAG-Token 45.5 on WQ, versus 34.5 and 37.4 for closed-book T5-11B and 41.5 and 41.1 for DPR. On CT, RAG-Sequence scored 52.2 against DPR's 50.6. On the TQA-Wiki test set RAG-Sequence scored 68.0 versus 60.5 for T5-11B+SSM. RAG even reached 11.8% accuracy on NQ questions whose answer was in no retrieved document, where an extractive model would score 0%.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3 Experiments",
+                "page": 4,
+                "quote": "Open-domain question answering (QA) is an important real-world application and common testbed for knowledge-intensive tasks [ 20 ]. We treat questions and answers as input-output text pairs ( x, y ) and train RAG by directly minimizing the negative log-likelihood of answers.…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 Results",
+                "page": 5,
+                "quote": "Table 1 shows results for RAG along with state-of-the-art models. On all four open-domain QA tasks, RAG sets a new state of the art (only on the T5-comparable split for TQA). RAG combines the generation flexibility of the “closed-book” (parametric only) approaches and the…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "Table 1: Open-Domain QA Test Scores. For TQA, left column uses the standard test set for Open- Domain QA, right column uses the TQA-Wiki test set. See Appendix D for further details."
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Model NQ TQA WQ CT | Closed Book | T5-11B [52] 34.5 - /50.1 37.4 - T5-11B+SSM[52] 36.6 - /60.5 44.7 - | Open Book | REALM [20] 40.4 - / - 40.7 46.8 DPR [26] 41.5 57.9 / - 41.1 50.6 | RAG-Token 44.1 55.2/66.1 45.5 50.0 RAG-Seq. 44.5 56.8/ 68.0 45.2 52.2 | Model Jeopardy…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "to more effective marginalization over documents. Furthermore, RAG can generate correct answers even when the correct answer is not in any retrieved document, achieving 11.8% accuracy in such cases for NQ, where an extractive model would score 0%."
+              }
+            ]
+          },
+          {
+            "text": "On MS-MARCO NLG v2.1, used without its gold passages, RAG-Sequence beat BART by 2.6 Bleu points (44.2 vs 41.6) and 2.6 Rouge-L points (40.8 vs 38.2). The state-of-the-art scores of 49.8 and 49.9 rely on gold passages.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "3 Experiments",
+                "page": 4,
+                "quote": "RAG models can go beyond simple extractive QA and answer questions with free-form, abstractive text generation. To test RAG’s natural language generation (NLG) in a knowledge-intensive setting, we use the MSMARCO NLG task v2.1 [ 43 ]. The task consists of questions, ten gold…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3 Experiments",
+                "page": 5,
+                "quote": "MSMARCO as an open-domain abstractive QA task. MSMARCO has some questions that cannot be answered in a way that matches the reference answer without access to the gold passages, such as “What is the weather in Volcano, CA?” so performance will be lower without using gold…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "Table 2: Generation and classification Test Scores. MS-MARCO SotA is [ 4 ], FEVER-3 is [ 68 ] and FEVER-2 is [ 57 ] *Uses gold context/evidence. Best model without gold access underlined."
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "As shown in Table 2, RAG-Sequence outperforms BART on Open MS-MARCO NLG by 2.6 Bleu points and 2.6 Rouge-L points. RAG approaches state-of-the-art model performance, which is impressive given that (i) those models access gold passages with specific information required to…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Model NQ TQA WQ CT | Closed Book | T5-11B [52] 34.5 - /50.1 37.4 - T5-11B+SSM[52] 36.6 - /60.5 44.7 - | Open Book | REALM [20] 40.4 - / - 40.7 46.8 DPR [26] 41.5 57.9 / - 41.1 50.6 | RAG-Token 44.1 55.2/66.1 45.5 50.0 RAG-Seq. 44.5 56.8/ 68.0 45.2 52.2 | Model Jeopardy…"
+              }
+            ]
+          },
+          {
+            "text": "For Jeopardy question generation, Q-BLEU-1 (a BLEU variant that gives more weight to matching entities) was 22.2 for RAG-Token, 21.4 for RAG-Sequence and 19.7 for BART. Over 452 human-judged pairs, BART was more factual in 7.1% of cases and RAG-Token in 42.7%; for specificity, 16.8% versus 37.4%. Distinct-to-total tri-gram ratios on Jeopardy were 53.8% for RAG-Sequence, 46.8% for RAG-Token and 32.4% for BART, meaning more diverse output. In Figure 2, for the input \"Hemingway\", RAG-Token relies on different documents for \"The Sun Also Rises\" and \"A Farewell to Arms\".",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "3 Experiments",
+                "page": 5,
+                "quote": "To evaluate RAG’s generation abilities in a non-QA setting, we study open-domain question generation. Rather than use questions from standard open-domain QA tasks, which typically consist of short, simple questions, we propose the more demanding task of generating Jeopardy…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3 Experiments",
+                "page": 5,
+                "quote": "We use the splits from SearchQA [ 10 ], with 100K train, 14K dev, and 27K test examples. As this is a new task, we train a BART model for comparison. Following [ 67 ], we evaluate using the SQuAD-tuned Q-BLEU-1 metric [ 42 ]. Q-BLEU is a variant of BLEU with a higher weight…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "Table 2 shows that RAG-Token performs better than RAG-Sequence on Jeopardy question generation, with both models outperforming BART on Q-BLEU-1. 4 shows human evaluation results, over 452 pairs of generations from BART and RAG-Token. Evaluators indicated that BART was more…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "BART better 7.1% 16.8% RAG better 42.7% 37.4% Both good 11.7% 11.8% Both poor 17.7% 6.9% No majority 20.8% 20.1%"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Table 4: Human assessments for the Jeopardy Question Generation Task. | Factuality Specificity | Table 5: Ratio of distinct to total tri-grams for generation tasks. | MSMARCO Jeopardy QGen | Gold 89.6% 90.0% BART 70.7% 32.4% RAG-Token 77.8% 46.8% RAG-Seq. 83.5% 53.8% | Table…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "Generation Diversity Section 4.3 shows that RAG models are more factual and specific than BART for Jeopardy question generation. Following recent work on diversity-promoting decoding [ 33 , 59 , 39 ], we also investigate generation diversity by calculating the ratio of…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "Jeopardy questions often contain two separate pieces of information, and RAG-Token may perform best because it can generate responses that combine content from several documents. Figure 2 shows an example. When generating “Sun”, the posterior is high for document 2 which…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "BOS ” | The | Sun | Also | R | ises | ” | is | a | novel | by | this | authorof | ” | A | Fare | well | to | Arms” | Doc 1 Doc 2 Doc 3 Doc 4 Doc 5 | Figure 2: RAG-Token document posterior p ( z i | x, y i , y − i ) for each generated token for input “Hemingway\" for Jeopardy…"
+              }
+            ]
+          },
+          {
+            "text": "On FEVER, RAG reached 72.5 label accuracy on 3-way classification versus 76.8 for the state of the art, and 89.5 on 2-way versus 92.2, without retrieval supervision. Its top retrieved document came from a gold evidence article in 71% of cases; a gold article was in the top 10 in 90%.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "3 Experiments",
+                "page": 5,
+                "quote": "FEVER [ 56 ] requires classifying whether a natural language claim is supported or refuted by Wikipedia, or whether there is not enough information to decide. The task requires retrieving evidence from Wikipedia relating to the claim and then reasoning over this evidence to…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "Table 2 shows our results on FEVER. For 3-way classification, RAG scores are within 4.3% of state-of-the-art models, which are complex pipeline systems with domain-specific architectures and substantial engineering, trained using intermediate retrieval supervision, which RAG…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "For 2-way classification, we compare against Thorne and Vlachos [57] , who train RoBERTa [ 35 ] to classify the claim as true or false given the gold evidence sentence. RAG achieves an accuracy within 2.7% of this model, despite being supplied with only the claim and…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Model NQ TQA WQ CT | Closed Book | T5-11B [52] 34.5 - /50.1 37.4 - T5-11B+SSM[52] 36.6 - /60.5 44.7 - | Open Book | REALM [20] 40.4 - / - 40.7 46.8 DPR [26] 41.5 57.9 / - 41.1 50.6 | RAG-Token 44.1 55.2/66.1 45.5 50.0 RAG-Seq. 44.5 56.8/ 68.0 45.2 52.2 | Model Jeopardy…"
+              }
+            ]
+          },
+          {
+            "text": "Ablations on dev sets showed that freezing the retriever hurt results, e.g. RAG-Sequence's NQ EM fell from 44.0 to 41.2. Swapping in BM25, a word-overlap retriever, helped only on FEVER. For index hot-swapping with 82 world leaders, RAG answered 70% correctly with the 2016 index for 2016 leaders and 68% with the 2018 index for 2018 leaders, but only 12% and 4% with mismatched indices. Retrieving more documents at test time steadily improved NQ for RAG-Sequence, while RAG-Token peaked at 10.",
+            "sources": [
+              {
+                "paraId": "p7-10",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "Retrieval Ablations A key feature of RAG is learning to retrieve relevant information for the task. To assess the effectiveness of the retrieval mechanism, we run ablations where we freeze the retriever during training. As shown in Table 6, learned retrieval improves results…"
+              },
+              {
+                "paraId": "p7-11",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "We compare RAG’s dense retriever to a word overlap-based BM25 retriever [ 53 ]. Here, we replace RAG’s retriever with a fixed BM25 system, and use BM25 retrieval scores as logits when calculating p ( z | x ) . Table 6 shows the results. For FEVER, BM25 performs best, perhaps…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "RAG-Token-BM25 29.7 41.5 32.1 33.1 17.5 22.3 55.5 48.4 75.1 91.6 RAG-Sequence-BM25 31.8 44.1 36.6 33.8 11.1 19.5 56.5 46.9"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "RAG-Token-Frozen 37.8 50.1 37.1 51.1 16.7 21.7 55.9 49.4 72.9 89.4 RAG-Sequence-Frozen 41.2 52.1 41.8 52.6 11.8 19.6 56.7 47.3"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "RAG-Token 43.5 54.8 46.5 51.9 17.9 22.6 56.2 49.4 74.5 90.6 RAG-Sequence 44.0 55.8 44.9 53.4 15.3 21.5 57.2 47.5"
+              },
+              {
+                "paraId": "p7-12",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "Index hot-swapping An advantage of non-parametric memory models like RAG is that knowledge can be easily updated at test time. Parametric-only models like T5 or BART need further training to update their behavior as the world changes. To demonstrate, we build an index using…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "between these dates and use a template “Who is {position}?” (e.g. “Who is the President of Peru?”) to query our NQ RAG model with each index. RAG answers 70% correctly using the 2016 index for 2016 world leaders and 68% using the 2018 index for 2018 world leaders. Accuracy…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4 Results",
+                "page": 8,
+                "quote": "Effect of Retrieving more documents Models are trained with either 5 or 10 retrieved latent documents, and we do not observe significant differences in performance between them. We have the flexibility to adjust the number of retrieved documents at test time, which can affect…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The document encoder and index stay fixed, and the retriever starts from DPR, which used retrieval supervision on NQ and TriviaQA. On FEVER, RAG trails pipeline systems trained with intermediate retrieval supervision, and BM25 beat the learned retriever, perhaps because FEVER claims are entity-centric. On MS-MARCO, RAG stays below gold-passage models, partly because not every question is answerable from Wikipedia. On the standard TQA test set, DPR's 57.9 beat RAG.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "2 Methods",
+                "page": 4,
+                "quote": "j − log p ( y j | x j ) using stochastic gradient descent with Adam [ 28 ]. Updating the document encoder BERT d during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [ 20 ]. We do not find this step necessary…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4 Results",
+                "page": 5,
+                "quote": "Table 1 shows results for RAG along with state-of-the-art models. On all four open-domain QA tasks, RAG sets a new state of the art (only on the T5-comparable split for TQA). RAG combines the generation flexibility of the “closed-book” (parametric only) approaches and the…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "Table 2 shows our results on FEVER. For 3-way classification, RAG scores are within 4.3% of state-of-the-art models, which are complex pipeline systems with domain-specific architectures and substantial engineering, trained using intermediate retrieval supervision, which RAG…"
+              },
+              {
+                "paraId": "p7-11",
+                "section": "4 Results",
+                "page": 7,
+                "quote": "We compare RAG’s dense retriever to a word overlap-based BM25 retriever [ 53 ]. Here, we replace RAG’s retriever with a fixed BM25 system, and use BM25 retrieval scores as logits when calculating p ( z | x ) . Table 6 shows the results. For FEVER, BM25 performs best, perhaps…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4 Results",
+                "page": 6,
+                "quote": "As shown in Table 2, RAG-Sequence outperforms BART on Open MS-MARCO NLG by 2.6 Bleu points and 2.6 Rouge-L points. RAG approaches state-of-the-art model performance, which is impressive given that (i) those models access gold passages with specific information required to…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Model NQ TQA WQ CT | Closed Book | T5-11B [52] 34.5 - /50.1 37.4 - T5-11B+SSM[52] 36.6 - /60.5 44.7 - | Open Book | REALM [20] 40.4 - / - 40.7 46.8 DPR [26] 41.5 57.9 / - 41.1 50.6 | RAG-Token 44.1 55.2/66.1 45.5 50.0 RAG-Seq. 44.5 56.8/ 68.0 45.2 52.2 | Model Jeopardy…"
+              }
+            ]
+          },
+          {
+            "text": "The Broader Impact section notes that Wikipedia, or any knowledge source, will probably never be entirely factual or free of bias. RAG could also be misused to generate abuse, misleading news or social media content, impersonation, or spam and phishing, and advanced language models may automate various jobs.",
+            "sources": [
+              {
+                "paraId": "p10-2",
+                "section": "Broader Impact",
+                "page": 10,
+                "quote": "With these advantages also come potential downsides: Wikipedia, or any potential external knowledge source, will probably never be entirely factual and completely devoid of bias. Since RAG can be employed as a language model, similar concerns as for GPT-2 [ 50 ] are valid…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors propose testing whether both components can be jointly pre-trained from scratch, for example with a BART-like denoising objective, and studying how parametric and non-parametric memories interact and how best to combine them. They also suggest RAG may suit retrieve-and-edit settings like machine translation and semantic parsing.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "6 Discussion",
+                "page": 9,
+                "quote": "In this work, we presented hybrid generation models with access to parametric and non-parametric memory. We showed that our RAG models obtain state of the art results on open-domain QA. We found that people prefer RAG’s generation over purely parametric BART, finding RAG more…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "5 Related Work",
+                "page": 9,
+                "quote": "Retrieve-and-Edit approaches Our method shares some similarities with retrieve-and-edit style approaches, where a similar training input-output pair is retrieved for a given input, and then edited to provide a final output. These approaches have proved successful in a number…"
+              }
+            ]
+          },
+          {
+            "text": "Because the memory is raw text, it is human-readable and human-writable, so editing the index updates the model. The authors mention a medical index as one possible use. Code is open-sourced in the HuggingFace Transformers library.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "5 Related Work",
+                "page": 9,
+                "quote": "Memory-based Architectures Our document index can be seen as a large external memory for neural networks to attend to, analogous to memory networks [ 64 , 55 ]. Concurrent work [ 14 ] learns to retrieve a trained embedding for each entity in the input, rather than to retrieve…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "Broader Impact",
+                "page": 10,
+                "quote": "This work offers several positive societal benefits over previous work: the fact that it is more strongly grounded in real factual knowledge (in this case Wikipedia) makes it “hallucinate” less with generations that are more factual, and offers more control and…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 Methods",
+                "page": 2,
+                "quote": "1 Code to run experiments with RAG has been open-sourced as part of the HuggingFace Transformers Library [ 66 ] and can be found at https://github.com/huggingface/transformers/blob/master/ examples/rag/ . An interactive demo of RAG models can be found at…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Input x] --> B[Query encoder BERT q]\n  W[Wikipedia Dec 2018 split into 21M passages] --> D[Document encoder BERT d kept fixed]\n  D --> I[FAISS MIPS index]\n  B --> S[MIPS top K search]\n  I --> S\n  S --> Z[Top K passages z with retriever probabilities]\n  Z --> G[BART generator reads x concatenated with z]\n  A --> G\n  G --> M{Marginalize over passages}\n  M --> RS[RAG-Sequence one passage for whole answer]\n  M --> RT[RAG-Token passage can change per token]\n  RS --> Y[Output y]\n  RT --> Y\n  Y -.-> L[Negative marginal log likelihood updates query encoder and BART]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Sequence-to-sequence transformers",
+        "explainer": "A seq2seq model has an encoder that reads input text and a decoder that writes output text one token at a time, each new token depending on the input and the tokens already written. BART and T5 are pre-trained models of this kind that you can fine-tune for tasks like question answering or summarisation."
+      },
+      {
+        "name": "Embeddings and dot-product search",
+        "explainer": "An encoder like BERT can turn a sentence into a vector, a list of numbers that captures its meaning. Texts with similar meaning get vectors with a large dot product. To search millions of documents quickly, you store their vectors in an index, such as FAISS, and look up the ones with the highest dot product with the query vector."
+      },
+      {
+        "name": "Marginalizing a latent variable",
+        "explainer": "If an output depends on a hidden choice you never observe (here, which document was used), you can get the total probability by adding up, over every choice, P(choice) times P(output given that choice). That is like the law of total probability from your probability course, applied to the top K documents."
+      }
+    ],
+    "tags": [
+      "retrieval-augmented-generation",
+      "question-answering",
+      "nlp",
+      "dense-retrieval",
+      "language-models"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small RAG question-answering bot for your college's course handbooks and notices. Split the PDFs into 100-word chunks, embed them with a pre-trained dense encoder, index them in FAISS, and pass the top 5 chunks with each question to a small seq2seq model. Then copy the paper's hot-swap test: swap in last year's handbook and see whether the answers about fees or dates change to match."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
