@@ -16,32 +16,531 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1207.0580",
   "pageUrl": "https://arxiv.org/abs/1207.0580",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "When a large feedforward neural network is trained on a small training set, it typically performs poorly on held-out test data. This \"overfitting\" is greatly reduced by randomly omitting half of the feature detectors on each training case. This prevents complex co-adaptations in which a feature detector is only helpful in the context of several other specific feature detectors. Instead, each neuron learns to detect a feature that is generally helpful for producing the correct answer given the combinatorially large variety of internal contexts in which it must operate. Random \"dropout\" gives big improvements on many benchmark tasks and sets new records for speech and object recognition.",
   "content": {
-    "kind": "abstract",
-    "hook": "Randomly switching off neurons made networks smarter",
-    "whyItMatters": "Dropout is one of the simplest and most widely used ways to stop neural networks overfitting.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Turn off half the neurons at random, and test errors drop",
+    "whyItMatters": "A simple trick that reduces overfitting in big neural networks and set records on speech and object recognition benchmarks.",
+    "heroStat": {
+      "value": "42.4%",
+      "label": "Record ImageNet test error with dropout, down from 48.6% without it"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Big neural networks trained on little labelled data fit the training set almost perfectly but do worse on test data. Their feature detectors co-adapt: each one only helps alongside specific other detectors.",
+        "visual": {
+          "kind": "stat",
+          "value": "160",
+          "label": "MNIST test errors: best published standard feedforward net before this work"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "On every training case, each hidden unit is dropped with probability 0.5, so no unit can rely on the others. This also trains a huge number of weight-sharing networks at once, a cheap form of model averaging.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Pick a training case",
+            "Hide each hidden unit with probability 0.5",
+            "Train the thinned network",
+            "Repeat with a fresh random mask"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Train with mini-batch SGD. Instead of an L2 penalty, cap the length of each hidden unit's incoming weight vector, which allows a large, decaying learning rate. At test time, use all units with outgoing weights halved.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[Training case] --> B[Randomly drop half the hidden units]\n  B --> C[Train thinned net with SGD]\n  C --> D[Cap incoming weight length per unit]\n  D --> E[Shared weights]\n  E --> A\n  E --> F[Test with mean network, outgoing weights halved]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On ImageNet, one network without dropout got 48.6% error. Adding 50% dropout in the sixth hidden layer gave a record 42.4%, beating the 2010 winner's 47.2% and the previous best of 45.7%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "Test error % (lower is better)",
+          "data": [
+            {
+              "label": "2010 competition winner",
+              "value": 47.2,
+              "highlight": false
+            },
+            {
+              "label": "Previous state of the art",
+              "value": 45.7,
+              "highlight": false
+            },
+            {
+              "label": "Their net, no dropout",
+              "value": 48.6,
+              "highlight": false
+            },
+            {
+              "label": "Their net, with dropout",
+              "value": 42.4,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say dropout is much simpler than Bayesian model averaging and works like an extreme form of bagging for neural nets. They suggest per-unit dropout rates, and input-dependent rates that form a mixture of experts.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Simpler than Bayesian model averaging",
+            "Extreme bagging with shared weights",
+            "Adapt each unit's dropout probability",
+            "Make dropout probabilities depend on the input"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "A feedforward neural network places layers of non-linear \"hidden\" units between its inputs and outputs. By adjusting the weights going into these units, it learns feature detectors that help it predict the right output. If the input-output relationship is complicated, the network is big, and labelled data is limited, many different weight settings can fit the training set almost perfectly. Almost all of them do worse on test data, because the feature detectors have been tuned to work well together on the training data only. This is called overfitting.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "When a large feedforward neural network is trained on a small training set, it typically performs poorly on held-out test data. This “overfitting” is greatly reduced by randomly omitting half of the feature detectors on each training case. This prevents complex co-adaptations…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "A feedforward, artificial neural network uses layers of non-linear “hidden” units between its inputs and its outputs. By adapting the weights on the incoming connections of these hidden units it learns feature detectors that enable it to predict the correct output when given…"
+              }
+            ]
+          },
+          {
+            "text": "A good way to lower test error is to average the predictions of a very large number of different networks. The usual approach is to train many separate networks and run each one on the test data, which is expensive both during training and during testing. The paper's goal is a cheap way to get the benefit of that averaging.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Overfitting can be reduced by using “dropout” to prevent complex co-adaptations on the training data. On each presentation of each training case, each hidden unit is randomly omitted from the network with a probability of 0.5, so a hidden unit cannot rely on other hidden…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "way to do this is to train many separate networks and then to apply each of these networks to the test data, but this is computationally expensive during both training and testing. Random dropout makes it possible to train a huge number of different networks in a reasonable…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The method is called dropout. Every time a training case is shown to the network, each hidden unit is randomly left out with probability 0.5. Since a unit can never count on particular other units being present, the network cannot form complex co-adaptations, where one detector is only useful together with several specific others. Instead, each neuron has to learn a feature that is useful across the huge variety of internal contexts it might find itself in.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "When a large feedforward neural network is trained on a small training set, it typically performs poorly on held-out test data. This “overfitting” is greatly reduced by randomly omitting half of the feature detectors on each training case. This prevents complex co-adaptations…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Overfitting can be reduced by using “dropout” to prevent complex co-adaptations on the training data. On each presentation of each training case, each hidden unit is randomly omitted from the network with a probability of 0.5, so a hidden unit cannot rely on other hidden…"
+              }
+            ]
+          },
+          {
+            "text": "Dropout can also be seen as efficient model averaging. Almost certainly, every presentation of every training case uses a different network, but all these networks share the same weights for the hidden units that are present. So a huge number of networks gets trained in a reasonable amount of time.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "way to do this is to train many separate networks and then to apply each of these networks to the test data, but this is computationally expensive during both training and testing. Random dropout makes it possible to train a huge number of different networks in a reasonable…"
+              }
+            ]
+          },
+          {
+            "text": "Training uses standard stochastic gradient descent (SGD) on mini-batches, with one change. The usual L2 penalty punishes the squared length of the whole weight vector. Instead, the authors put an upper bound on the L2 norm of the incoming weight vector of each individual hidden unit. If an update breaks this limit, that unit's weights are renormalised by division. A hard constraint stops weights from growing very large however big the proposed update is. That lets training start with a very large learning rate that decays over time, giving a much more thorough search of weight space.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "We use the standard, stochastic gradient descent procedure for training the dropout neural networks on mini-batches of training cases, but we modify the penalty term that is normally used to prevent the weights from growing too large. Instead of penalizing the squared length…"
+              }
+            ]
+          },
+          {
+            "text": "At test time, the \"mean network\" is used. It keeps all hidden units but halves their outgoing weights, because twice as many units are active as during training. In practice this performs very similarly to averaging many dropout networks. The same idea can be applied to inputs, for example dropping a random 20% of pixels, though for inputs it is often better to keep more than 50%. When dropout is combined with generative pre-training, the authors use a small learning rate and no weight constraints, so the pre-trained feature detectors are not lost.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "At test time, we use the “mean network” that contains all of the hidden units but with their outgoing weights halved to compensate for the fact that twice as many of them are active. In practice, this gives very similar performance to averaging over a large number of dropout…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "We initially explored the effectiveness of dropout using MNIST, a widely used benchmark for machine learning algorithms. It contains 60,000 28x28 training images of individual hand written digits and 10,000 test images. Performance on the test set can be greatly improved by…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Dropout can also be combined with generative pre-training, but in this case we use a small learning rate and no weight constraints to avoid losing the feature detectors discovered by the pre-training. The publically available, pre-trained deep belief net described in ( 5 )…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "though it it often better to retain more than 50% of the inputs. It is also possible to adapt the individual dropout probability of each hidden or input unit by comparing the average performance on a validation set with the average performance when the unit is present. This…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Mean network: for a network with one hidden layer of N units and a softmax output (a layer that turns scores into class probabilities), using the mean network is exactly the same as taking the geometric mean of the label distributions predicted by all 2^N possible dropout networks. As long as those networks do not all agree, the mean network is guaranteed to give the correct answer a higher log probability than the average log probability of the individual dropout networks. For regression with linear outputs, its squared error is always better than the average squared error of the dropout networks.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "At test time, we use the “mean network” that contains all of the hidden units but with their outgoing weights halved to compensate for the fact that twice as many of them are active. In practice, this gives very similar performance to averaging over a large number of dropout…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "possible networks. Assuming the dropout networks do not all make identical predictions, the prediction of the mean network is guaranteed to assign a higher log probability to the correct answer than the mean of the log probabilities assigned by the individual dropout networks…"
+              }
+            ]
+          },
+          {
+            "text": "Weight constraint: on MNIST, each hidden unit's incoming weight vector may have a squared length of at most l. If an update pushes it above l, the vector is scaled down to have squared length exactly l. Cross-validation found l = 15 to work best.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "A.1 Details for dropout training",
+                "page": 8,
+                "quote": "The MNIST dataset consists of 28 × 28 digit images - 60,000 for training and 10,000 for testing. The objective is to classify the digit images into their correct digit class. We experimented with neural nets of different architectures (different number of hidden units and…"
+              }
+            ]
+          },
+          {
+            "text": "Update rule: the change in weights at step t equals p_t times the previous change, minus (1 − p_t) times the learning rate ε_t times the average gradient of the loss over the mini-batch. The new weights are the old weights plus this change. Here p_t is the momentum, meaning how much of the previous step is carried forward. The learning rate follows ε_t = ε_0 f^t, starting at ε_0 = 10.0 and multiplied by f = 0.998 after each epoch. Momentum starts at 0.5 and rises linearly to 0.99 over the first T = 500 epochs, then stays at 0.99. The authors explain that a high final momentum spreads gradient information over many updates. This keeps learning stable even though each gradient comes from a different random network.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "A.1 Details for dropout training",
+                "page": 8,
+                "quote": "The MNIST dataset consists of 28 × 28 digit images - 60,000 for training and 10,000 for testing. The objective is to classify the digit images into their correct digit class. We experimented with neural nets of different architectures (different number of hidden units and…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "A.1 Details for dropout training",
+                "page": 8,
+                "quote": "∆ w t = p t ∆ w t − 1 − (1 − p t ) ε t ⟨∇ w L ⟩ w t = w t − 1 + ∆ w t ,"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "A.1 Details for dropout training",
+                "page": 8,
+                "quote": "with ε 0 = 10.0 , f = 0.998 , p i = 0.5 , p f = 0.99 , T = 500 . While using a constant learning rate also gives improvements over standard backpropagation, starting with a high learning rate and decaying it provided a significant boost in performance. Constraining input…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "A Experiments on MNIST | where, | ε t = ε 0 f t | p t = | ( | t T p i + (1 − t | T ) p f t < T p f t ≥ T"
+              }
+            ]
+          },
+          {
+            "text": "For the convolutional models, neurons use the max-with-zero nonlinearity, output = max(0, z), where z is the neuron's total input. These neurons do not saturate, and the authors report much shorter training time to reach a given error rate.",
+            "sources": [
+              {
+                "paraId": "p16-2",
+                "section": "F.3 Neuron nonlinearities",
+                "page": 16,
+                "quote": "All of the neurons in our networks utilize the max-with-zero nonlinearity. That is, their output is computed as a i"
+              },
+              {
+                "paraId": "t16",
+                "section": "Tables, captions and short text (page 16)",
+                "page": 16,
+                "quote": "x,y = max(0 , z i | x,y ) where z i"
+              },
+              {
+                "paraId": "p16-3",
+                "section": "F.3 Neuron nonlinearities",
+                "page": 16,
+                "quote": "x,y is the total input to the neuron (equivalently, the output of the neuron’s linear filter added to the bias). This nonlinearity has several advantages over traditional saturating neuron models, including a significant reduction in the training time required to reach a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "MNIST (60,000 training and 10,000 test images of handwritten digits, each 28x28): without tricks such as transformed training data, convolution or pre-training, the best published result for a standard feedforward network was 160 test errors. Using 50% dropout with separate L2 constraints on each unit's incoming weights brought this to about 130. Also dropping 20% of the input pixels brought it to about 110. Four architectures were tested, from 784-800-800-10 to 784-1200-1200-1200-10, each trained for 3000 epochs.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "We initially explored the effectiveness of dropout using MNIST, a widely used benchmark for machine learning algorithms. It contains 60,000 28x28 training images of individual hand written digits and 10,000 test images. Performance on the test set can be greatly improved by…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "A.1 Details for dropout training",
+                "page": 8,
+                "quote": "The MNIST dataset consists of 28 × 28 digit images - 60,000 for training and 10,000 for testing. The objective is to classify the digit images into their correct digit class. We experimented with neural nets of different architectures (different number of hidden units and…"
+              }
+            ]
+          },
+          {
+            "text": "With pre-training, a public deep belief net got 118 errors after standard fine-tuning and 92 with dropout fine-tuning. Over five runs of a deep Boltzmann machine, standard fine-tuning gave 103, 97, 94, 93 and 88 errors, while dropout gave 83, 79, 78, 78 and 77. The mean of 79 is a record for methods that use no prior knowledge and no enhanced training sets.",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Dropout can also be combined with generative pre-training, but in this case we use a small learning rate and no weight constraints to avoid losing the feature detectors discovered by the pre-training. The publically available, pre-trained deep belief net described in ( 5 )…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "train a deep Boltzmann machine five times, the unrolled network got 103, 97, 94, 93 and 88 errors when fine-tuned using standard backpropagation and 83, 79, 78, 78 and 77 errors when using 50% dropout of the hidden units. The mean of 79 errors is a record for methods that do…"
+              }
+            ]
+          },
+          {
+            "text": "TIMIT (speech): the network takes 21 adjacent frames as input and has 4 fully-connected hidden layers of 4000 units, plus 185 softmax outputs that are merged into 39 classes. After Viterbi decoding, the reported figure goes from 22.7% without dropout to 19.7% with dropout. The authors call this a record for methods that use no speaker identity information.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Figure 2 shows the frame classification error rate on the core test set of the TIMIT benchmark when the central frame of a window is classified as belonging to the HMM state that is given the highest probability by the neural net. The input to the net is 21 adjacent frames…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "layer and 185 “softmax” output units that are subsequently merged into the 39 distinct classes used for the benchmark. Dropout of 50% of the hidden units significantly improves classification for a variety of different network architectures (see figure 2). To get the frame…"
+              }
+            ]
+          },
+          {
+            "text": "CIFAR-10 (32x32 colour images, 10 classes, 50,000 training and 10,000 test): the best published error without transformed data was 18.5%. The authors' convolutional network reached 16.6%, and adding dropout in the last hidden layer gave 15.6%. ImageNet (1000 classes): the 2010 winner, an average of six models, got 47.2%, and the state of the art was 45.7%. A single network without dropout got 48.6%, and 50% dropout in the sixth hidden layer gave a record 42.4%. The authors note that the large non-convolutional top layers help a lot with dropout but make things worse without it.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "CIFAR-10 is a benchmark task for object recognition. It uses 32x32 downsampled color images of 10 different object classes that were found by searching the web for the names of the class (e.g. dog) or its subclasses (e.g. Golden Retriever). These images were labeled by hand…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "which the winning entry, which was actually an average of six separate models, achieved an error rate of 47.2% on the test set. The current state-of-the-art result on this dataset is 45.7% ( 12 ). We achieved comparable performance of 48.6% error using a single neural network…"
+              },
+              {
+                "paraId": "p18-2",
+                "section": "F.7 Learning rates",
+                "page": 18,
+                "quote": "Our model for ImageNet without dropout is similar, but without the two globally-connected layers which create serious overfitting when used without dropout."
+              },
+              {
+                "paraId": "p18-3",
+                "section": "F.7 Learning rates",
+                "page": 18,
+                "quote": "In order to achieve state-of-the-art performance on the validation set, we found it necessary to use the very complicated network architecture described above. Fortunately, the complexity of this architecture is not the main point of our paper. What we wanted to demonstrate…"
+              }
+            ]
+          },
+          {
+            "text": "Reuters (201,369 training and 201,369 test documents, 50 classes): error dropped from 31.05% to 29.62% with 50% dropout. Looking at MNIST features, the first-layer features learned with dropout are simpler and look like strokes, while those learned by standard backpropagation are hard to interpret.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "The Reuters dataset contains documents that have been labeled with a hierarchy of classes. We created training and test sets each containing 201,369 documents from 50 mutually exclusive classes. Each document was represented by a vector of counts for 2000 common non-stop…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "A.3 Effect on features",
+                "page": 9,
+                "quote": "One reason why dropout gives major improvements over backpropagation is that it encourages each individual hidden unit to learn a useful feature without relying on specific other hidden units to correct its mistakes. In order to verify this and better understand the effect of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Dropout costs extra training time. On a single NVIDIA GTX 580 GPU, ImageNet training took roughly four days with dropout and two days without. The authors also say dropout is far less helpful in convolutional layers, because shared filters already reduce the number of parameters and the room to overfit. This is why the CIFAR-10 model used dropout only in its last hidden layer.",
+            "sources": [
+              {
+                "paraId": "p17-2",
+                "section": "F.6 Training",
+                "page": 17,
+                "quote": "where i is the iteration index, v is a momentum variable, ε is the learning rate, and < ∂E ∂w i > i is the average over the i th batch of the derivative of the objective with respect to w i . We use the publicly available cuda-convnet package to train all of our models on a…"
+              },
+              {
+                "paraId": "p15-2",
+                "section": "B.2 Dropout Finetuning",
+                "page": 15,
+                "quote": "One important consequence of this convolutional shared-filter architecture is a drastic reduction in the number of parameters relative to a neural net in which all neurons apply different filters. This reduces the net’s representational capacity, but it also reduces its…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "CIFAR-10 is a benchmark task for object recognition. It uses 32x32 downsampled color images of 10 different object classes that were found by searching the web for the names of the class (e.g. dog) or its subclasses (e.g. Golden Retriever). These images were labeled by hand…"
+              }
+            ]
+          },
+          {
+            "text": "The probability matters. More extreme probabilities than 0.5 tend to work worse for hidden layers, and for inputs it is often better to keep more than half. The exact geometric-mean result holds only for a single hidden layer with a softmax output. For deeper networks, the mean network is only reported to perform very similarly in practice. Finally, the speech and image experiments required many architecture decisions, which were made using a separate validation set.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "We have tried various dropout probabilities and almost all of them improve the generalization performance of the network. For fully connected layers, dropout in all hidden layers works better than dropout in only one hidden layer and more extreme probabilities tend to be…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "though it it often better to retain more than 50% of the inputs. It is also possible to adapt the individual dropout probability of each hidden or input unit by comparing the average performance on a validation set with the average performance when the unit is present. This…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "At test time, we use the “mean network” that contains all of the hidden units but with their outgoing weights halved to compensate for the fact that twice as many of them are active. In practice, this gives very similar performance to averaging over a large number of dropout…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "For the speech recognition dataset and both of the object recognition datasets it is necessary to make a large number of decisions in designing the architecture of the net. We made these decisions by holding out a separate validation set that was used to evaluate the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors suggest adapting each unit's dropout probability by comparing validation performance with and without the unit, which made the method work slightly better. They also suggest making dropout probabilities a learned function of the input. For data with several fairly different regimes, this would create a \"mixture of experts\" with combinatorially many experts, where each parameter still learns from a large share of the data.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "though it it often better to retain more than 50% of the inputs. It is also possible to adapt the individual dropout probability of each hidden or input unit by comparing the average performance on a validation set with the average performance when the unit is present. This…"
+              }
+            ]
+          },
+          {
+            "text": "They link dropout to other ideas. It is much simpler than Bayesian model averaging, which usually needs Markov chain Monte Carlo sampling. It can be seen as an extreme form of bagging, where each model is trained on a single case and its parameters are shared with all other models. Naive Bayes is a familiar extreme case of dropout. They also draw a parallel to a theory that sex in evolution breaks up co-adapted genes.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "Dropout is considerably simpler to implement than Bayesian model averaging which weights each model by its posterior probability given the training data. For complicated model classes, like feedforward neural networks, Bayesian methods typically use a Markov chain Monte Carlo…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "A popular alternative to Bayesian model averaging is “bagging” in which different models are trained on different random selections of cases from the training set and all models are given equal weight in the combination ( 15 ). Bagging is most often used with models such as…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "A familiar and extreme case of dropout is “naive bayes” in which each input feature is trained separately to predict the class label and then the predictive distributions of all the features are multiplied together at test time. When there is very little training data, this…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "Finally, there is an intriguing similarity between dropout and a recent theory of the role of sex in evolution ( 17 ). One possible interpretation of the theory of mixability articulated in ( 17 ) is that sex breaks up sets of co-adapted genes and this means that achieving a…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Mini-batch of training cases] --> B[Drop each input pixel with probability 0.2]\n  B --> C[Drop each hidden unit with probability 0.5]\n  C --> D[Forward pass through thinned network]\n  D --> E[Backprop through units that are present]\n  E --> F[SGD step with momentum and decaying learning rate]\n  F --> G{Incoming weight length above bound}\n  G -->|yes| H[Rescale weights down to the bound]\n  G -->|no| I[Keep weights]\n  H --> J[Shared weights for next case]\n  I --> J\n  J --> A\n  J --> K[Test time mean network]\n  K --> L[All units on, outgoing weights halved]\n  L --> M[Prediction close to average of dropout nets]",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "neural networks",
-      "computer vision",
-      "machine learning"
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Neural networks and backpropagation",
+        "explainer": "A neural network is a stack of layers. Each neuron computes a weighted sum of its inputs and passes it through a non-linear function. Backpropagation works out how much each weight contributed to the error, and stochastic gradient descent nudges every weight a little in the direction that reduces the error, using a small batch of examples at a time."
+      },
+      {
+        "name": "Overfitting and regularisation",
+        "explainer": "A model overfits when it memorises quirks of the training data and then does badly on new data. Regularisation means any technique that discourages this, such as penalising large weights. You spot overfitting when training error keeps falling while validation error starts rising."
+      },
+      {
+        "name": "Softmax and cross-entropy",
+        "explainer": "Softmax turns a list of raw scores into probabilities that add up to 1, one per class. Cross-entropy loss measures how much probability the model gave to the correct class. It is small when the model is confident and right, and large when it is confident and wrong."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "dropout",
+      "regularization",
+      "overfitting",
+      "deep learning",
+      "neural networks"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write dropout and the max-norm weight constraint from scratch in NumPy. Train a 784-800-800-10 network on MNIST with and without them, then compare test errors and plot the first-layer features to see whether the dropout features look more like strokes."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
