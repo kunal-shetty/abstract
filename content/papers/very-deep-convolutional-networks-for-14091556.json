@@ -11,30 +11,609 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1409.1556",
   "pageUrl": "https://arxiv.org/abs/1409.1556",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "In this work we investigate the effect of the convolutional network depth on its accuracy in the large-scale image recognition setting. Our main contribution is a thorough evaluation of networks of increasing depth using an architecture with very small (3x3) convolution filters, which shows that a significant improvement on the prior-art configurations can be achieved by pushing the depth to 16-19 weight layers. These findings were the basis of our ImageNet Challenge 2014 submission, where our team secured the first and the second places in the localisation and classification tracks respectively. We also show that our representations generalise well to other datasets, where they achieve state-of-the-art results. We have made our two best-performing ConvNet models publicly available to facilitate further research on the use of deep visual representations in computer vision.",
   "content": {
-    "kind": "abstract",
-    "hook": "Just stack more 3x3 layers: the idea behind VGG",
-    "whyItMatters": "VGG proved depth matters and its features are still used for style transfer and perceptual losses.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Can stacking tiny 3x3 filters 19 layers deep beat bigger networks?",
+    "whyItMatters": "It shows that simply making a plain ConvNet deeper with small filters gives much better image recognition accuracy.",
+    "heroStat": {
+      "value": "6.8%",
+      "label": "top-5 test error on ILSVRC classification using an ensemble of just 2 models"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "ConvNets were already winning the ImageNet challenge, and researchers improved them with smaller first-layer filters or multi-scale training. One design choice had not been studied carefully: how much does network depth affect accuracy?",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "ILSVRC-2012 winner: 11 × 11 first-layer filters with stride 4",
+            "ILSVRC-2013 entries: 7 × 7 first-layer filters with stride 2",
+            "Open question: what happens if we only increase depth?"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Keep everything else fixed and only add more convolutional layers. This is feasible because every layer uses very small 3 × 3 filters. Depth grows from 11 weight layers to 19.",
+        "visual": {
+          "kind": "stat",
+          "value": "3 × 3",
+          "label": "filter size used throughout, while depth grows from 11 to 19 weight layers"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A 224 × 224 image passes through stacks of 3 × 3 convolution layers with ReLU, with five max-pooling layers along the way. Three fully-connected layers and a soft-max then give scores for 1000 classes.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n  A[224 x 224 RGB image] --> B[Five stacks of 3x3 conv layers each ending in max-pooling]\n  B --> C[Two FC layers with 4096 channels]\n  C --> D[FC layer with 1000 channels]\n  D --> E[Soft-max class scores]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On ILSVRC classification, two VGG networks combined reach 6.8% top-5 test error, close to the winner GoogLeNet at 6.7%. A single VGG network gets 7.0%, beating a single GoogLeNet by 0.9%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "top-5 test error (%), lower is better",
+          "data": [
+            {
+              "label": "VGG (2 nets)",
+              "value": 6.8,
+              "highlight": true
+            },
+            {
+              "label": "GoogLeNet (7 nets)",
+              "value": 6.7,
+              "highlight": false
+            },
+            {
+              "label": "MSRA (11 nets)",
+              "value": 8.1,
+              "highlight": false
+            },
+            {
+              "label": "Clarifai (multiple nets)",
+              "value": 11.7,
+              "highlight": false
+            },
+            {
+              "label": "Krizhevsky et al. (5 nets)",
+              "value": 16.4,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors released their two best models publicly. The paper reports that other researchers have already used them for object detection, semantic segmentation, image captioning and texture recognition, outperforming shallower representations.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Two best-performing models released publicly",
+            "Features work on VOC and Caltech datasets with a linear SVM, no fine-tuning",
+            "Paper reports use by others in detection, segmentation and captioning"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Convolutional networks (ConvNets) are neural networks that slide small filters over an image to detect patterns. By the time of this paper they had become very successful at large-scale image recognition, helped by big public image collections such as ImageNet and by fast hardware such as GPUs. The ImageNet Large-Scale Visual Recognition Challenge (ILSVRC) was the common testbed on which each new generation of systems was compared.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Convolutional networks (ConvNets) have recently enjoyed a great success in large-scale image and video recognition (Krizhevsky et al., 2012; Zeiler & Fergus, 2013; Sermanet et al., 2014; Simonyan & Zisserman, 2014) which has become possible due to the large public image…"
+              }
+            ]
+          },
+          {
+            "text": "Researchers had tried several ways to improve the ILSVRC-2012 winning network of Krizhevsky et al. The best ILSVRC-2013 entries used a smaller receptive window (the patch of the image a filter looks at) and a smaller stride (the step by which the filter moves) in the first layer. Others trained and tested densely over the whole image at multiple scales. This paper studies a different design choice: depth, meaning the number of layers that have learnable weights. The authors fix the other parameters of the architecture and steadily add convolutional layers, which is feasible because every layer uses very small 3 × 3 filters.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "With ConvNets becoming more of a commodity in the computer vision field, a number of attempts have been made to improve the original architecture of Krizhevsky et al. (2012) in a bid to achieve better accuracy. For instance, the best-performing submissions to the ILSVRC- 2013…"
+              }
+            ]
+          },
+          {
+            "text": "Small filters and depth had appeared before. Ciresan et al. used small filters, but their nets were much less deep and were not evaluated on ILSVRC. GoogLeNet, developed independently, has 22 weight layers and small filters, but the authors describe its topology as more complex than theirs.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 3,
+                "quote": "Small-size convolution filters have been previously used by Ciresan et al. (2011), but their nets are significantly less deep than ours, and they did not evaluate on the large-scale ILSVRC dataset. Goodfellow et al. (2014) applied deep ConvNets ( 11 weight layers) to the task…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 4,
+                "quote": "(22 weight layers) and small convolution filters (apart from 3 × 3 , they also use 1 × 1 and 5 × 5 convolutions). Their network topology is, however, more complex than ours, and the spatial resolution of the feature maps is reduced more aggressively in the first layers to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "All networks share one layout. The training input is a fixed-size 224 × 224 RGB image, and the only preprocessing is subtracting the mean RGB value computed on the training set. The image passes through a stack of convolutional layers with 3 × 3 filters, stride 1 and 1 pixel of padding, so the spatial resolution is preserved after each convolution. Five max-pooling layers (each takes the maximum over a 2 × 2 window with stride 2) shrink the feature maps along the way. Three fully-connected (FC) layers follow: two with 4096 channels and one with 1000 channels, one per ILSVRC class. A soft-max layer comes last. All hidden layers use the ReLU non-linearity.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 2,
+                "quote": "During training, the input to our ConvNets is a fixed-size 224 × 224 RGB image. The only preprocessing we do is subtracting the mean RGB value, computed on the training set, from each pixel. The image is passed through a stack of convolutional (conv.) layers, where we use…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 2,
+                "quote": "A stack of convolutional layers (which has a different depth in different architectures) is followed by three Fully-Connected (FC) layers: the first two have 4096 channels each, the third performs 1000- way ILSVRC classification and thus contains 1000 channels (one for each…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 2,
+                "quote": "All hidden layers are equipped with the rectification (ReLU (Krizhevsky et al., 2012)) non-linearity. We note that none of our networks (except for one) contain Local Response Normalisation (LRN) normalisation (Krizhevsky et al., 2012): as will be shown in Sect. 4, such…"
+              }
+            ]
+          },
+          {
+            "text": "The paper evaluates configurations named A to E that differ only in depth: from 11 weight layers in A (8 convolutional and 3 FC) to 19 in E (16 convolutional and 3 FC). The number of channels starts at 64 and doubles after each max-pooling layer until it reaches 512. Configuration C also includes 1 × 1 convolution layers, which add extra non-linearity without changing the receptive field. Only one network contains Local Response Normalisation (LRN).",
+            "sources": [
+              {
+                "paraId": "p2-6",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 2,
+                "quote": "The ConvNet configurations, evaluated in this paper, are outlined in Table 1, one per column. In the following we will refer to the nets by their names (A–E). All configurations follow the generic design presented in Sect. 2.1, and differ only in the depth: from 11 weight…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 3,
+                "quote": "The incorporation of 1 × 1 conv. layers (configuration C, Table 1) is a way to increase the nonlinearity of the decision function without affecting the receptive fields of the conv. layers. Even though in our case the 1 × 1 convolution is essentially a linear projection onto…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 2,
+                "quote": "All hidden layers are equipped with the rectification (ReLU (Krizhevsky et al., 2012)) non-linearity. We note that none of our networks (except for one) contain Local Response Normalisation (LRN) normalisation (Krizhevsky et al., 2012): as will be shown in Sect. 4, such…"
+              }
+            ]
+          },
+          {
+            "text": "Training uses mini-batch gradient descent with momentum: batch size 256, momentum 0.9, weight decay with multiplier 5 · 10^-4, and dropout with ratio 0.5 on the first two FC layers. The learning rate starts at 10^-2 and is decreased by a factor of 10 when validation accuracy stops improving. It was decreased 3 times in total, and training stopped after 370K iterations (74 epochs). Because bad initialisation can stall learning in deep nets, the authors first trained the shallow configuration A from random weights, then used its first four convolutional layers and last three FC layers to initialise the deeper nets.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "The ConvNet training procedure generally follows Krizhevsky et al. (2012) (except for sampling the input crops from multi-scale training images, as explained later). Namely, the training is carried out by optimising the multinomial logistic regression objective using…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "The initialisation of the network weights is important, since bad initialisation can stall learning due to the instability of gradient in deep nets. To circumvent this problem, we began with training the configuration A (Table 1), shallow enough to be trained with random…"
+              }
+            ]
+          },
+          {
+            "text": "Training crops of 224 × 224 are cut randomly from rescaled images, with random horizontal flipping and random RGB colour shift. S denotes the smallest side of the rescaled training image. The authors try fixed scales (S = 256 and S = 384) and multi-scale training, where S is sampled randomly for each image from the range 256 to 512. They call this scale jittering.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "To obtain the fixed-size 224 × 224 ConvNet input images, they were randomly cropped from rescaled training images (one crop per image per SGD iteration). To further augment the training set, the crops underwent random horizontal flipping and random RGB colour shift…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "Training image size. Let S be the smallest side of an isotropically-rescaled training image, from which the ConvNet input is cropped (we also refer to S as the training scale). While the crop size is fixed to 224 × 224 , in principle S can take on any value not less than 224…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "We consider two approaches for setting the training scale S . The first is to fix S , which corresponds to single-scale training (note that image content within the sampled crops can still represent multiscale image statistics). In our experiments, we evaluated models trained…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "The second approach to setting S is multi-scale training, where each training image is individually rescaled by randomly sampling S from a certain range [ S min , S max ] (we used S min = 256 and S max = 512 ). Since objects in images can be of different size, it is…"
+              }
+            ]
+          },
+          {
+            "text": "At test time the image is rescaled so that its smallest side is Q. The FC layers are converted to convolutional layers, so the network can be applied densely to the whole uncropped image. This gives a map of class scores, which is averaged over space to get one score per class. Scores for the original and the horizontally flipped image are also averaged.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 5,
+                "quote": "At test time, given a trained ConvNet and an input image, it is classified in the following way. First, it is isotropically rescaled to a pre-defined smallest image side, denoted as Q (we also refer to it as the test scale). We note that Q is not necessarily equal to the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Receptive field of a stack. Two 3 × 3 convolutional layers placed one after another (with no pooling in between) have an effective 5 × 5 receptive field, and three such layers have a 7 × 7 one. So a stack of small filters can cover the same area as one large filter.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 2,
+                "quote": "Our ConvNet configurations are quite different from the ones used in the top-performing entries of the ILSVRC-2012 (Krizhevsky et al., 2012) and ILSVRC-2013 competitions (Zeiler & Fergus, 2013; Sermanet et al., 2014). Rather than using relatively large receptive fields in the…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 3,
+                "quote": "such layers have a 7 × 7 effective receptive field. So what have we gained by using, for instance, a stack of three 3 × 3 conv. layers instead of a single 7 × 7 layer? First, we incorporate three non-linear rectification layers instead of a single one, which makes the…"
+              }
+            ]
+          },
+          {
+            "text": "Parameter count. Suppose the input and output of a stack both have C channels. Three 3 × 3 layers need 3 × (3² × C²) = 27C² weights, while one 7 × 7 layer needs 7² × C² = 49C² weights, which the paper notes is 81% more. The stack also applies three ReLU non-linearities instead of one, which the authors say makes the decision function more discriminative. They view the stack as a form of regularisation on a 7 × 7 filter.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 3,
+                "quote": "such layers have a 7 × 7 effective receptive field. So what have we gained by using, for instance, a stack of three 3 × 3 conv. layers instead of a single 7 × 7 layer? First, we incorporate three non-linear rectification layers instead of a single one, which makes the…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 C ONV N ET C ONFIGURATIONS",
+                "page": 3,
+                "quote": "weights; at the same time, a single 7 × 7 conv. layer would require 7 2 C 2 = 49 C 2 parameters, i.e. 81% more. This can be seen as imposing a regularisation on the 7 × 7 conv. filters, forcing them to have a decomposition through the 3 × 3 filters (with non-linearity…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Published as a conference paper at ICLR 2015 | ConvNet Configuration | A | A-LRN | B | C | D | E | 11 weight | 11 weight | 13 weight | 16 weight | 16 weight | 19 weight | layers | layers | layers | layers | layers | layers | input ( 224 × 224 RGB image) | conv3-64 | conv3-64…"
+              }
+            ]
+          },
+          {
+            "text": "Test scale rule. For a model trained at a fixed scale, the single test scale is Q = S. For a model trained with jittered S, Q = 0.5(S_min + S_max), the midpoint of the training range. For multi-scale testing, fixed-scale models use Q = {S − 32, S, S + 32}, jittered models use Q = {S_min, 0.5(S_min + S_max), S_max}, and the class probabilities from the different scales are averaged.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "We begin with evaluating the performance of individual ConvNet models at a single scale with the layer configurations described in Sect. 2.2. The test image size was set as follows: Q = S for fixed S , and Q = 0.5( S min + S max ) for jittered S ∈ [ S min , S max ] . The…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "Having evaluated the ConvNet models at a single scale, we now assess the effect of scale jittering at test time. It consists of running a model over several rescaled versions of a test image (corresponding to different values of Q ), followed by averaging the resulting class…"
+              }
+            ]
+          },
+          {
+            "text": "Error measures. Top-1 error is the proportion of images classified incorrectly. Top-5 error, the main ILSVRC criterion, is the proportion of images whose true category is outside the top five predicted categories.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 5,
+                "quote": "Dataset. In this section, we present the image classification results achieved by the described ConvNet architectures on the ILSVRC-2012 dataset (which was used for ILSVRC 2012–2014 challenges). The dataset includes images of 1000 classes, and is split into three sets:…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "main evaluation criterion used in ILSVRC, and is computed as the proportion of images such that the ground-truth category is outside the top-5 predicted categories."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Experiments use the ILSVRC-2012 dataset: 1000 classes, 1.3M training images, 50K validation images and 100K test images. For most experiments the validation set is used as the test set.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 5,
+                "quote": "Dataset. In this section, we present the image classification results achieved by the described ConvNet architectures on the ILSVRC-2012 dataset (which was used for ILSVRC 2012–2014 challenges). The dataset includes images of 1000 classes, and is split into three sets:…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "For the majority of experiments, we used the validation set as the test set. Certain experiments were also carried out on the test set and submitted to the official ILSVRC server as a “VGG” team entry to the ILSVRC-2014 competition (Russakovsky et al., 2014)."
+              }
+            ]
+          },
+          {
+            "text": "At a single test scale, LRN did not help: A gets 29.6% top-1 and 10.4% top-5 validation error, while A-LRN gets 29.7% and 10.5%. Error falls as depth grows from 11 to 19 layers. Configuration C, which has 1 × 1 layers, does better than B but worse than D, which has the same depth and uses 3 × 3 filters throughout. The authors read this as: extra non-linearity helps, but capturing spatial context matters too. A shallow version of B, with each pair of 3 × 3 layers replaced by one 5 × 5 layer, had 7% higher top-1 error than B.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "First, we note that using local response normalisation (A-LRN network) does not improve on the model A without any normalisation layers. We thus do not employ normalisation in the deeper architectures (B–E)."
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "Second, we observe that the classification error decreases with the increased ConvNet depth: from 11 layers in A to 19 layers in E. Notably, in spite of the same depth, the configuration C (which contains three 1 × 1 conv. layers), performs worse than the configuration D,…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Published as a conference paper at ICLR 2015 | 4.1 S INGLE S CALE E VALUATION | Table 3: ConvNet performance at a single test scale. | ConvNet config. (Table 1) | smallest image side | top-1 val. error (%) | top-5 val. error (%) | train ( S ) | test ( Q ) | A | 29.6 | 10.4 |…"
+              }
+            ]
+          },
+          {
+            "text": "Scale jittering during training gave significantly better results than fixed scales, and testing at several scales helped further. The best single-network validation result is 24.8% top-1 and 7.5% top-5 error. On the test set, configuration E achieves 7.3% top-5 error. Multi-crop evaluation was slightly better than dense evaluation, and combining the two was better than either.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "Finally, scale jittering at training time ( S ∈ [256; 512] ) leads to significantly better results than training on images with fixed smallest side ( S = 256 or S = 384 ), even though a single scale is used at test time. This confirms that training set augmentation by scale…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 7,
+                "quote": "The results, presented in Table 4, indicate that scale jittering at test time leads to better performance (as compared to evaluating the same model at a single scale, shown in Table 3). As before, the deepest configurations (D and E) perform the best, and scale jittering is…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 7,
+                "quote": "In Table 5 we compare dense ConvNet evaluation with mult-crop evaluation (see Sect. 3.2 for details). We also assess the complementarity of the two evaluation techniques by averaging their softmax outputs. As can be seen, using multiple crops performs slightly better than…"
+              }
+            ]
+          },
+          {
+            "text": "The ILSVRC-2014 submission, an ensemble of 7 networks, had 7.3% test error and took 2nd place in classification. After the submission, an ensemble of only two models (D and E) reached 7.0% with dense evaluation and 6.8% with combined dense and multi-crop evaluation. The winner GoogLeNet had 6.7%. As a single network, VGG reached 7.0% test error, 0.9% better than a single GoogLeNet.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 7,
+                "quote": "The results are shown in Table 6. By the time of ILSVRC submission we had only trained the single-scale networks, as well as a multi-scale model D (by fine-tuning only the fully-connected layers rather than all layers). The resulting ensemble of 7 networks has 7.3% ILSVRC…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 7,
+                "quote": "Finally, we compare our results with the state of the art in Table 7. In the classification task of ILSVRC-2014 challenge (Russakovsky et al., 2014), our “VGG” team secured the 2nd place with"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 8,
+                "quote": "7.3% test error using an ensemble of 7 models. After the submission, we decreased the error rate to 6.8% using an ensemble of 2 models."
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 8,
+                "quote": "As can be seen from Table 7, our very deep ConvNets significantly outperform the previous generation of models, which achieved the best results in the ILSVRC-2012 and ILSVRC-2013 competitions. Our result is also competitive with respect to the classification task winner…"
+              }
+            ]
+          },
+          {
+            "text": "The appendices go beyond classification. A localisation system built on configuration D won the ILSVRC-2014 localisation challenge with 25.3% error. Used as fixed feature extractors with a linear SVM and no fine-tuning, Net-D and Net-E combined reach 89.7 mean AP on VOC-2007 and 89.3 on VOC-2012, and beat the earlier state of the art on Caltech-256 by 8.6%.",
+            "sources": [
+              {
+                "paraId": "p10-5",
+                "section": "5 C ONCLUSION",
+                "page": 10,
+                "quote": "In the main body of the paper we have considered the classification task of the ILSVRC challenge, and performed a thorough evaluation of ConvNet architectures of different depth. In this section, we turn to the localisation task of the challenge, which we have won in 2014…"
+              },
+              {
+                "paraId": "p10-6",
+                "section": "5 C ONCLUSION",
+                "page": 10,
+                "quote": "To perform object localisation, we use a very deep ConvNet, where the last fully connected layer predicts the bounding box location instead of the class scores. A bounding box is represented by a 4-D vector storing its center coordinates, width, and height. There is a choice…"
+              },
+              {
+                "paraId": "p12-2",
+                "section": "5 C ONCLUSION",
+                "page": 12,
+                "quote": "To utilise the ConvNets, pre-trained on ILSVRC, for image classification on other datasets, we remove the last fully-connected layer (which performs 1000-way ILSVRC classification), and use 4096-D activations of the penultimate layer as image features, which are aggregated…"
+              },
+              {
+                "paraId": "p13-5",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "Our models are compared to each other and the state of the art in Table 11. As can be seen, the deeper 19-layer Net-E performs better than the 16-layer Net-D, and their combination further improves the performance. On Caltech-101, our representations are competitive with the…"
+              },
+              {
+                "paraId": "t12",
+                "section": "Tables, captions and short text (page 12)",
+                "page": 12,
+                "quote": "Published as a conference paper at ICLR 2015 | Table 10: Comparison with the state of the art in ILSVRC localisation . Our method is denoted as “VGG”. | Method | top-5 val. error (%) | top-5 test error (%) | VGG | 26.9 | 25.3 | GoogLeNet (Szegedy et al., 2014) | - | 26.7 |…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The networks are expensive to train: a single net took 2–3 weeks on a system with four NVIDIA Titan Black GPUs. The deeper nets were also initialised from the shallower net A, although the authors add that they later found it is possible to initialise without pre-training by using the random initialisation procedure of Glorot & Bengio.",
+            "sources": [
+              {
+                "paraId": "p5-5",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 5,
+                "quote": "While more sophisticated methods of speeding up ConvNet training have been recently proposed (Krizhevsky, 2014), which employ model and data parallelism for different layers of the net, we have found that our conceptually much simpler scheme already provides a speedup of 3.75…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 4,
+                "quote": "The initialisation of the network weights is important, since bad initialisation can stall learning due to the instability of gradient in deep nets. To circumvent this problem, we began with training the configuration A (Table 1), shallow enough to be trained with random…"
+              }
+            ]
+          },
+          {
+            "text": "The benefit of depth is not unlimited in this study: the error rate saturates when depth reaches 19 layers. Multi-crop evaluation improves accuracy slightly, but the authors themselves believe the extra computation time does not justify the potential gain in practice. In the classification track the team placed second, behind GoogLeNet.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "Second, we observe that the classification error decreases with the increased ConvNet depth: from 11 layers in A to 19 layers in E. Notably, in spite of the same depth, the configuration C (which contains three 1 × 1 conv. layers), performs worse than the configuration D,…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 C LASSIFICATION F RAMEWORK",
+                "page": 5,
+                "quote": "Since the fully-convolutional network is applied over the whole image, there is no need to sample multiple crops at test time (Krizhevsky et al., 2012), which is less efficient as it requires network re-computation for each crop. At the same time, using a large set of crops,…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 8,
+                "quote": "As can be seen from Table 7, our very deep ConvNets significantly outperform the previous generation of models, which achieved the best results in the ILSVRC-2012 and ILSVRC-2013 competitions. Our result is also competitive with respect to the classification task winner…"
+              }
+            ]
+          },
+          {
+            "text": "Some pieces were left out. The localisation submission did not use training scale jittering because of time constraints, and did not use the resolution enhancement technique of Sermanet et al. On VOC-2012, the method of Wei et al. has 1% better mean AP, though it is pre-trained on an extended 2000-class dataset.",
+            "sources": [
+              {
+                "paraId": "p10-7",
+                "section": "5 C ONCLUSION",
+                "page": 10,
+                "quote": "Training. Training of localisation ConvNets is similar to that of the classification ConvNets (Sect. 3.1). The main difference is that we replace the logistic regression objective with a Euclidean loss, which penalises the deviation of the predicted bounding box parameters…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "5 C ONCLUSION",
+                "page": 11,
+                "quote": "Comparison with the state of the art. We compare our best localisation result with the state of the art in Table 10. With 25.3% test error, our “VGG” team won the localisation challenge of ILSVRC-2014 (Russakovsky et al., 2014). Notably, our results are considerably better…"
+              },
+              {
+                "paraId": "p13-2",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "The test set performance is reported and compared with other approaches in Table 11. Our networks “Net-D” and “Net-E” exhibit identical performance on VOC datasets, and their combination slightly improves the results. Our methods set the new state of the art across image…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors released their two best-performing models to support further research. The paper reports that since the release, other researchers have used them for a wide range of image recognition tasks. For example, Girshick et al. obtained state-of-the-art object detection results by replacing the network of Krizhevsky et al. with the 16-layer model, and similar gains are reported in semantic segmentation, image caption generation, and texture and material recognition.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "As a result, we come up with significantly more accurate ConvNet architectures, which not only achieve the state-of-the-art accuracy on ILSVRC classification and localisation tasks, but are also applicable to other image recognition datasets, where they achieve excellent…"
+              },
+              {
+                "paraId": "p13-8",
+                "section": "5 C ONCLUSION",
+                "page": 13,
+                "quote": "Other Recognition Tasks. Since the public release of our models, they have been actively used by the research community for a wide range of image recognition tasks, consistently outperforming more shallow representations. For instance, Girshick et al. (2014) achieve the state…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "5 C ONCLUSION",
+                "page": 14,
+                "quote": "served in semantic segmentation (Long et al., 2014), image caption generation (Kiros et al., 2014; Karpathy & Fei-Fei, 2014), texture and material recognition (Cimpoi et al., 2014; Bell et al., 2014)."
+              }
+            ]
+          },
+          {
+            "text": "The paper also points to open directions. The authors say even deeper models might be beneficial for larger datasets, and they expect better localisation performance if the resolution enhancement technique is added to their method.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "4 C LASSIFICATION E XPERIMENTS",
+                "page": 6,
+                "quote": "Second, we observe that the classification error decreases with the increased ConvNet depth: from 11 layers in A to 19 layers in E. Notably, in spite of the same depth, the configuration C (which contains three 1 × 1 conv. layers), performs worse than the configuration D,…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "5 C ONCLUSION",
+                "page": 11,
+                "quote": "Comparison with the state of the art. We compare our best localisation result with the state of the art in Table 10. With 25.3% test error, our “VGG” team won the localisation challenge of ILSVRC-2014 (Russakovsky et al., 2014). Notably, our results are considerably better…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n  A[Input 224 x 224 RGB image] --> B[Subtract mean RGB value]\n  B --> C[3x3 conv layers with 64 channels]\n  C --> D[Max-pool 2x2 with stride 2]\n  D --> E[3x3 conv layers with 128 channels]\n  E --> F[Max-pool]\n  F --> G[3x3 conv layers with 256 channels]\n  G --> H[Max-pool]\n  H --> I[3x3 conv layers with 512 channels]\n  I --> J[Max-pool]\n  J --> K[3x3 conv layers with 512 channels]\n  K --> L[Max-pool]\n  L --> M[FC 4096 then FC 4096 then FC 1000]\n  M --> N[Soft-max class scores]",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional layer",
+        "explainer": "A convolutional layer slides a small grid of learnable weights (a filter) across an image and computes a weighted sum at each position. Each filter learns to respond to one kind of pattern, such as an edge. Stacking many such layers lets a network build complex patterns from simple ones."
+      },
+      {
+        "name": "Receptive field",
+        "explainer": "The receptive field of a unit is the region of the input image that can influence its value. A single 3 × 3 filter sees a 3 × 3 patch. When layers are stacked, units in later layers indirectly see larger and larger patches of the original image."
+      },
+      {
+        "name": "Max-pooling and ReLU",
+        "explainer": "Max-pooling shrinks a feature map by keeping only the largest value in each small window, which reduces computation and keeps the strongest responses. ReLU is a simple function that replaces negative values with zero, which lets the network learn non-linear patterns."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "computer-vision",
+      "convolutional-networks",
+      "image-classification",
+      "deep-learning",
+      "imagenet"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a small VGG-style network in PyTorch for a small image dataset such as CIFAR-10. Train two versions: one using stacks of three 3 × 3 conv layers and one where each stack is replaced by a single 7 × 7 layer. Compare their parameter counts and validation accuracy, then add one more conv layer per stack to see how depth changes the result."
+    },
+    "version": 1,
+    "model": "claude-fable-5-2 · prompt v1"
   }
 }
