@@ -11,30 +11,670 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1603.02754",
   "pageUrl": "https://arxiv.org/abs/1603.02754",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Tree boosting is a highly effective and widely used machine learning method. In this paper, we describe a scalable end-to-end tree boosting system called XGBoost, which is used widely by data scientists to achieve state-of-the-art results on many machine learning challenges. We propose a novel sparsity-aware algorithm for sparse data and weighted quantile sketch for approximate tree learning. More importantly, we provide insights on cache access patterns, data compression and sharding to build a scalable tree boosting system. By combining these insights, XGBoost scales beyond billions of examples using far fewer resources than existing systems.",
   "content": {
-    "kind": "abstract",
-    "hook": "The algorithm that wins Kaggle competitions",
-    "whyItMatters": "XGBoost is still the top choice for tabular data in industry.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Why 17 of 29 Kaggle-winning solutions in 2015 used XGBoost",
+    "whyItMatters": "Shows how smart algorithms plus cache, disk and sparsity tricks let one tree-boosting library handle billions of examples cheaply.",
+    "heroStat": {
+      "value": "17 of 29",
+      "label": "Kaggle 2015 winning solutions on Kaggle's blog that used XGBoost"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Gradient tree boosting gives top results, but real data is huge and sparse. Exact split search needs all the data in memory, and earlier work had not explored sparsity, CPU caches or disk-based learning.",
+        "visual": {
+          "kind": "stat",
+          "value": "1.7 billion",
+          "label": "training examples in the preprocessed Criteo dataset"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Combine algorithm fixes with system fixes. A regularized objective, a weighted quantile sketch and sparsity-aware splits decide what to compute. Pre-sorted column blocks, cache prefetching, compression and sharding make that computation fast.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Regularized objective penalising leaves and large leaf scores",
+            "Weighted quantile sketch to propose candidate splits",
+            "Learned default direction for missing values",
+            "Column blocks, cache prefetching, compression and sharding"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each round computes first and second order gradients for every example, scans pre-sorted column blocks to score candidate splits, learns where missing values should go, and adds a new tree scaled down by shrinkage.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Compute gradients g and h] --> B[Scan sorted column blocks]\nB --> C[Propose candidate splits]\nC --> D[Score splits with gain formula]\nD --> E[Learn default direction for missing]\nE --> F[Add tree with shrinkage]\nF --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On Higgs-1M with 500 trees, XGBoost took 0.6841 seconds per tree versus 28.51 for scikit-learn, with test AUC 0.8304 vs 0.8302. R's GBM was faster than scikit-learn but reached only 0.6224 AUC.",
+        "visual": {
+          "kind": "bars",
+          "unit": "seconds per tree, lower is better",
+          "data": [
+            {
+              "label": "XGBoost",
+              "value": 0.6841,
+              "highlight": true
+            },
+            {
+              "label": "XGBoost colsample=0.5",
+              "value": 0.6401,
+              "highlight": false
+            },
+            {
+              "label": "scikit-learn",
+              "value": 28.51,
+              "highlight": false
+            },
+            {
+              "label": "R.gbm",
+              "value": 1.032,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper describes XGBoost as open source, usable from Python, R and Julia, running on Hadoop, MPI, Sun Grid Engine, Flink and Spark, and integrated into Alibaba's Tianchi. The authors expect more integrations.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Open source package on GitHub",
+            "Python, R and Julia interfaces",
+            "Distributed on Hadoop, MPI, Flink and Spark",
+            "Integrated into Alibaba Tianchi cloud"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Tree boosting builds many small decision trees one after another. Each new tree tries to fix the mistakes of the trees before it. The paper notes that gradient tree boosting (also called GBM or GBRT) gives state-of-the-art results on many standard classification benchmarks. A ranking variant called LambdaMART does very well on ranking problems, and tree boosting is also used in real production pipelines for ad click-through rate prediction.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Among the machine learning methods used in practice, gradient tree boosting [ 10 ] 1 is one technique that shines in many applications. Tree boosting has been shown to give state-of-the-art results on many standard classification benchmarks [ 16 ]. LambdaMART [ 5 ], a variant…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "problems. Besides being used as a stand-alone predictor, it is also incorporated into real-world production pipelines for ad click through rate prediction [ 15 ]. Finally, it is the defacto choice of ensemble method and is used in challenges such as the Netflix prize [ 3 ]."
+              },
+              {
+                "paraId": "t1",
+                "section": "Tables, captions and short text (page 1)",
+                "page": 1,
+                "quote": "XGBoost: A Scalable Tree Boosting System | Tianqi Chen University of Washington tqchen@cs.washington.edu | Carlos Guestrin University of Washington guestrin@cs.washington.edu | ABSTRACT | Keywords | Large-scale Machine Learning | 1 Gradient tree boosting is also known as…"
+              }
+            ]
+          },
+          {
+            "text": "The authors point to XGBoost's track record in competitions. Of the 29 challenge-winning solutions published on Kaggle's blog during 2015, 17 used XGBoost, and eight of those used XGBoost alone. The second most popular method, deep neural nets, appeared in 11 solutions. At KDDCup 2015, every winning team in the top-10 used XGBoost.",
+            "sources": [
+              {
+                "paraId": "p1-6",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "In this paper, we describe XGBoost, a scalable machine learning system for tree boosting. The system is available as an open source package 2 . The impact of the system has been widely recognized in a number of machine learning and data mining challenges. Take the challenges…"
+              }
+            ]
+          },
+          {
+            "text": "The paper says scalability is the main reason for this success. XGBoost runs more than ten times faster than existing popular solutions on a single machine and scales to billions of examples in distributed or memory-limited settings. Earlier parallel tree boosting work had not explored out-of-core computation (training on data kept on disk because it does not fit in RAM), cache-aware learning or sparsity-aware learning.",
+            "sources": [
+              {
+                "paraId": "p1-8",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "The most important factor behind the success of XGBoost is its scalability in all scenarios. The system runs more than ten times faster than existing popular solutions on a single machine and scales to billions of examples in distributed or memory-limited settings. The…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "computation and enables data scientists to process hundred millions of examples on a desktop. Finally, it is even more exciting to combine these techniques to make an end-to-end system that scales to even larger data with the least amount of cluster resources. The major…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "While there are some existing works on parallel tree boosting [ 22 , 23 , 19 ], the directions such as out-of-core computation, cache-aware and sparsity-aware learning have not been explored. More importantly, an end-to-end system that combines all of these aspects gives a…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The model is an ensemble of K regression trees. Each tree sends an example to one leaf, and every leaf holds a continuous score. The final prediction is the sum of the leaf scores across all trees. Training minimises a loss plus a penalty on model complexity. Because trees cannot be tuned with ordinary gradient descent, the model is trained additively: each round greedily adds the tree that most improves the objective, using a second-order approximation built from per-example gradients g and second-order gradients h of the loss.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "2.1 Regularized Learning Objective For a given data set with n examples and m features D = { ( x i , y i ) } ( |D| = n, x i ∈ R m , y i ∈ R ), a tree ensemble model (shown in Fig. 1 ) uses K additive functions to predict the output."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "where F = { f ( x ) = w q ( x ) } ( q : R m → T, w ∈ R T ) is the space of regression trees (also known as CART). Here q represents the structure of each tree that maps an example to the corresponding leaf index. T is the number of leaves in the tree. Each f k corresponds to…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "it into the leaves and calculate the final prediction by summing up the score in the corresponding leaves (given by w ). To learn the set of functions used in the model, we minimize the following regularized objective."
+              },
+              {
+                "paraId": "p2-8",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Here l is a differentiable convex loss function that measures the difference between the prediction ˆ y i and the target y i . The second term Ωpenalizes the complexity of the model (i.e., the regression tree functions). The additional regularization term helps to smooth the…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "2.2 Gradient Tree Boosting The tree ensemble model in Eq. ( 2 ) includes functions as parameters and cannot be optimized using traditional optimization methods in Euclidean space. Instead, the model is trained in an additive manner. Formally, let ˆ y ( t )"
+              },
+              {
+                "paraId": "p2-11",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "This means we greedily add the f t that most improves our model according to Eq. ( 2 ). Second-order approximation can be used to quickly optimize the objective in the general setting [ 12 ]."
+              },
+              {
+                "paraId": "p2-13",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "where g i = ∂ ˆ y ( t − 1) l ( y i , ˆ y ( t − 1) ) and h i = ∂ 2"
+              },
+              {
+                "paraId": "p2-14",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "ˆ y ( t − 1) l ( y i , ˆ y ( t − 1) ) are first and second order gradient statistics on the loss function. We can remove the constant terms to obtain the following simplified objective at step t ."
+              }
+            ]
+          },
+          {
+            "text": "Checking every possible tree shape is impossible, so each tree is grown greedily from a single leaf by adding branches. Two more techniques fight overfitting. Shrinkage multiplies each new tree's weights by a factor η, much like a learning rate. Column (feature) subsampling trains each tree on a random subset of features. Users reported that it prevents overfitting even better than row subsampling, and it also speeds up computation.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Normally it is impossible to enumerate all the possible tree structures q . A greedy algorithm that starts from a single leaf and iteratively adds branches to the tree is used instead. Assume that I L and I R are the instance sets of left and right nodes after the split.…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "2.3 Shrinkage and Column Subsampling Besides the regularized objective mentioned in Sec. 2.1 , two additional techniques are used to further prevent overfitting. The first technique is shrinkage introduced by Friedman [ 11 ]. Shrinkage scales newly added weights by a factor η…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "for gradient boosting, but is not implemented in existing opensource packages. According to user feedback, using column sub-sampling prevents over-fitting even more so than the traditional row sub-sampling (which is also supported). The usage of column sub-samples also speeds…"
+              }
+            ]
+          },
+          {
+            "text": "To find splits, the exact greedy algorithm sorts the data by each feature and tries every possible split point. This stops working when the data does not fit in memory or is spread over many machines. The approximate algorithm instead proposes candidate split points from feature percentiles, puts values into buckets between those points, adds up the gradient statistics per bucket, and picks the best candidate. In the global variant, candidates are proposed once per tree. In the local variant, they are proposed again after every split.",
+            "sources": [
+              {
+                "paraId": "p3-12",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 3,
+                "quote": "3.1 Basic Exact Greedy Algorithm One of the key problems in tree learning is to find the best split as indicated by Eq ( 7 ). In order to do so, a split finding algorithm enumerates over all the possible splits on all the features. We call this the exact greedy algorithm .…"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 3,
+                "quote": "3.2 Approximate Algorithm The exact greedy algorithm is very powerful since it enumerates over all possible splitting points greedily. However, it is impossible to efficiently do so when the data does not fit entirely into memory. Same problem also arises in the dis-"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "We summarize an approximate framework, which resembles the ideas proposed in past literatures [ 17 , 2 , 22 ], in Alg. 2 . To summarize, the algorithm first proposes candidate splitting points according to percentiles of feature distribution (a specific criteria will be given…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "There are two variants of the algorithm, depending on when the proposal is given. The global variant proposes all the candidate splits during the initial phase of tree construction, and uses the same proposals for split finding at all levels. The local variant re-proposes…"
+              }
+            ]
+          },
+          {
+            "text": "To propose good candidates, the authors introduce a weighted quantile sketch, where each example is weighted by its h value. Older quantile sketches only work when all examples have equal weight. The new data structure supports merge and prune operations that provably keep a set accuracy level. The proofs are in the appendix.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "3.3 Weighted Quantile Sketch One important step in the approximate algorithm is to propose candidate split points. Usually percentiles of a fea-"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "which is exactly weighted squared loss with labels g i /h i and weights h i . For large datasets, it is non-trivial to find candidate splits that satisfy the criteria. When every instance has equal weights, an existing algorithm called quantile sketch [ 14 , 24 ] solves the…"
+              },
+              {
+                "paraId": "p4-12",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "To solve this problem, we introduced a novel distributed weighted quantile sketch algorithm that can handle weighted data with a provable theoretical guarantee . The general idea is to propose a data structure that supports merge and prune operations, with each operation…"
+              }
+            ]
+          },
+          {
+            "text": "Data is often sparse because of missing values, frequent zeros, or one-hot encoding. Every tree node gets a default direction, and examples with a missing value follow it. The algorithm learns the best direction by trying all missing values on the right, then all on the left, while visiting only the non-missing entries. This makes the cost linear in the number of non-missing entries.",
+            "sources": [
+              {
+                "paraId": "p4-13",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "3.4 Sparsity-aware Split Finding In many real-world problems, it is quite common for the input x to be sparse. There are multiple possible causes for sparsity: 1) presence of missing values in the data; 2) frequent zero entries in the statistics; and, 3) artifacts of feature…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 5,
+                "quote": "of default direction in each branch. The optimal default directions are learnt from the data. The algorithm is shown in Alg. 3 . The key improvement is to only visit the non-missing entries I k . The presented algorithm treats the non-presence as a missing value and learns…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 5,
+                "quote": "To the best of our knowledge, most existing tree learning algorithms are either only optimized for dense data, or need specific procedures to handle limited cases such as categorical encoding. XGBoost handles all sparsity patterns in a unified way. More importantly, our…"
+              }
+            ]
+          },
+          {
+            "text": "On the systems side, the data is stored in in-memory blocks using the compressed column (CSC) format, with each column sorted once before training. A single linear scan collects split statistics for all leaves at the same time, different columns can be processed in parallel, and column subsampling becomes easy. Compared with the original sparse-aware algorithm, this removes an extra log n factor from the exact greedy algorithm's cost.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "4. SYSTEM DESIGN",
+                "page": 5,
+                "quote": "4.1 Column Block for Parallel Learning The most time consuming part of tree learning is to get the data into sorted order. In order to reduce the cost of sorting, we propose to store the data in in-memory units, which we called block . Data in each block is stored in the…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "4. SYSTEM DESIGN",
+                "page": 5,
+                "quote": "In the exact greedy algorithm, we store the entire dataset in a single block and run the split search algorithm by linearly scanning over the pre-sorted entries. We do the split finding of all leaves collectively, so one scan over the block will collect the statistics of the…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4. SYSTEM DESIGN",
+                "page": 5,
+                "quote": "The block structure also helps when using the approximate algorithms. Multiple blocks can be used in this case, with each block corresponding to subset of rows in the dataset. Different blocks can be distributed across machines, or stored on disk in the out-of-core setting.…"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "4. SYSTEM DESIGN",
+                "page": 5,
+                "quote": "Collecting statistics for each column can be parallelized , giving us a parallel algorithm for split finding. Importantly, the column block structure also supports column subsampling, as it is easy to select a subset of columns in a block."
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4. SYSTEM DESIGN",
+                "page": 6,
+                "quote": "Time Complexity Analysis Let d be the maximum depth of the tree and K be total number of trees. For the exact greedy algorithm, the time complexity of original spase aware algorithm is O ( Kd ∥ x ∥ 0 log n ). Here we use ∥ x ∥ 0 to denote number of non-missing entries in the…"
+              }
+            ]
+          },
+          {
+            "text": "Reading gradients in feature order causes CPU cache misses. For exact greedy, each thread prefetches gradient statistics into a buffer and adds them up in mini-batches. For the approximate algorithm, the block size is tuned, and 2^16 examples per block balanced cache use and parallelism. For out-of-core training, blocks live on disk and a separate thread prefetches them into memory. Blocks are compressed by column, with row indices stored as 16-bit offsets, giving roughly a 26% to 29% compression ratio. They are also sharded (split) across multiple disks.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "4. SYSTEM DESIGN",
+                "page": 6,
+                "quote": "4.2 Cache-aware Access While the proposed block structure helps optimize the computation complexity of split finding, the new algorithm requires indirect fetches of gradient statistics by row index, since these values are accessed in order of feature. This is a non-continuous…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4. SYSTEM DESIGN",
+                "page": 6,
+                "quote": "For the exact greedy algorithm, we can alleviate the problem by a cache-aware prefetching algorithm. Specifically, we allocate an internal buffer in each thread, fetch the gradient statistics into it, and then perform accumulation in a mini-batch manner. This prefetching…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4. SYSTEM DESIGN",
+                "page": 6,
+                "quote": "For approximate algorithms, we solve the problem by choosing a correct block size. We define the block size to be maximum number of examples in contained in a block, as this reflects the cache storage cost of gradient statistics. Choosing an overly small block size results in…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Table 1: Comparison of major tree boosting systems. | System exact greedy | approximate global | approximate local out-of-core sparsity aware parallel | shows that choosing 2 16 examples per block balances the cache property and parallelization. | 5…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4. SYSTEM DESIGN",
+                "page": 7,
+                "quote": "4.3 Blocks for Out-of-core Computation One goal of our system is to fully utilize a machine’s resources to achieve scalable learning. Besides processors and memory, it is important to utilize disk space to handle data that does not fit into main memory. To enable out-of-core…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 says the prediction for an example is the sum of the outputs of all K trees. Equation 2 is the training objective: the total loss over all examples plus a penalty Ω for every tree. Ω equals γ times the number of leaves T plus half of λ times the sum of squared leaf scores. So γ charges a cost for each extra leaf, and λ discourages extreme leaf scores. If the regularisation is set to zero, the method falls back to traditional gradient tree boosting.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "• We design and build a highly scalable end-to-end tree boosting system. | • We propose a theoretically justified weighted quantile sketch for efficient proposal calculation. | • We introduce a novel sparsity-aware algorithm for parallel tree learning. | • We propose an…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Here l is a differentiable convex loss function that measures the difference between the prediction ˆ y i and the target y i . The second term Ωpenalizes the complexity of the model (i.e., the regression tree functions). The additional regularization term helps to smooth the…"
+              }
+            ]
+          },
+          {
+            "text": "Once a tree's shape is fixed, Equation 5 gives the best score for each leaf: minus the sum of g in that leaf divided by the sum of h plus λ. Equation 6 plugs this back in to get a quality score for the whole tree shape, which plays the role of an impurity score. Equation 7 is the split gain: half of (left child's score + right child's score - parent's score), minus γ. A split is only worth making if its gain beats the cost of adding a leaf.",
+            "sources": [
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Figure 2: Structure Score Calculation. We only need to sum up the gradient and second order gradient statistics on each leaf, then apply the scoring formula to get the quality score. | ̃ L ( t ) = | n X | i =1 | [ g i f t ( x i ) + 1 | 2 h i f 2 t ( x i )] + γT + 1 | 2 λ | T…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Eq ( 6 ) can be used as a scoring function to measure the quality of a tree structure q . This score is like the impurity score for evaluating decision trees, except that it is derived for a wider range of objective functions. Fig. 2 illustrates how this score can be calculated."
+              },
+              {
+                "paraId": "p3-3",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "Normally it is impossible to enumerate all the possible tree structures q . A greedy algorithm that starts from a single leaf and iteratively adds branches to the tree is used instead. Assume that I L and I R are the instance sets of left and right nodes after the split.…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 8 defines a rank function: the h-weighted fraction of examples whose feature value is below z. Candidate splits are chosen so that neighbouring candidates differ in rank by less than ε, giving roughly 1/ε candidates. The objective can be rewritten as a weighted squared loss with labels g/h and weights h, which explains why h acts as each example's weight.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "0 10 20 30 40 50 60 70 80 90 Number of Iterations | 0.75 | 0.76 | 0.77 | 0.78 | 0.79 | 0.80 | 0.81 | 0.82 | 0.83 | Test AUC | exact greedy global eps=0.3 local eps=0.3 global eps=0.05 | Figure 3: Comparison of test AUC convergence on Higgs 10M dataset. The eps parameter…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "which represents the proportion of instances whose feature value k is smaller than z . The goal is to find candidate split points { s k 1 , s k 2 , · · · s kl } , such that"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "(9) Here ε is an approximation factor. Intuitively, this means that there is roughly 1 /ε candidate points. Here each data point is weighted by h i . To see why h i represents the weight, we can rewrite Eq ( 3 ) as"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "1 2 h i ( f t ( x i ) − g i /h i ) 2 + Ω( f t ) + constant,"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "which is exactly weighted squared loss with labels g i /h i and weights h i . For large datasets, it is non-trivial to find candidate splits that satisfy the criteria. When every instance has equal weights, an existing algorithm called quantile sketch [ 14 , 24 ] solves the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Four datasets were used: Allstate (10 M, 4227 features, insurance claim classification), Higgs Boson (10 M, 28 features, event classification), Yahoo LTRC (473K, 700 features, learning to rank), and Criteo (1.7 B, 67 features, click-through rate prediction). Single-machine tests ran on a Dell PowerEdge R420 with two eight-core Intel Xeon (E5-2470) CPUs and 64GB of memory. Trees had maximum depth 8 and shrinkage 0.1.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "6.2 Dataset and Setup",
+                "page": 8,
+                "quote": "Table 2: Dataset used in the Experiments. Dataset n m Task Allstate 10 M 4227 Insurance claim classification Higgs Boson 10 M 28 Event classification Yahoo LTRC 473K 700 Learning to Rank Criteo 1.7 B 67 Click through rate prediction"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "6.2 Dataset and Setup",
+                "page": 8,
+                "quote": "We use the first three datasets for the single machine parallel setting, and the last dataset for the distributed and out-of-core settings. All the single machine experiments are conducted on a Dell PowerEdge R420 with two eight-core Intel Xeon (E5-2470) (2.3GHz) and 64GB of…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "6.2 Dataset and Setup",
+                "page": 8,
+                "quote": "able cores in the machine. The machine settings of the distributed and the out-of-core experiments will be described in the corresponding section. In all the experiments, we boost trees with a common setting of maximum depth equals 8, shrinkage equals 0.1 and no column…"
+              }
+            ]
+          },
+          {
+            "text": "On Higgs-1M with 500 trees, XGBoost took 0.6841 seconds per tree with test AUC 0.8304. Scikit-learn took 28.51 seconds with AUC 0.8302, and R.gbm took 1.032 seconds with AUC 0.6224. For learning to rank on Yahoo! LTRC, XGBoost took 0.826 seconds per tree (NDCG@10 0.7892), XGBoost with colsample=0.5 took 0.506 (0.7913), and pGBRT took 2.576 (0.7915).",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "6.2 Dataset and Setup",
+                "page": 8,
+                "quote": "Table 3: Comparison of Exact Greedy Methods with 500 trees on Higgs-1M data. Method Time per Tree (sec) Test AUC XGBoost 0.6841 0.8304 XGBoost (colsample=0.5) 0.6401 0.8245 scikit-learn 28.51 0.8302 R.gbm 1.032 0.6224"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "6.2 Dataset and Setup",
+                "page": 8,
+                "quote": "6.3 Classification In this section, we evaluate the performance of XGBoost on a single machine using the exact greedy algorithm on Higgs-1M data, by comparing it against two other commonly used exact greedy tree boosting implementations. Since scikit-learn only handles…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "8 https://www.kaggle.com/c/ClaimPredictionChallenge 9 https://archive.ics.uci.edu/ml/datasets/HIGGS 10 http://labs.criteo.com/downloads/download-terabyteclick-logs/ | 1 2 4 8 16 Number of Threads | 0.5 | Time per Tree(sec) | XGBoost | pGBRT | Figure 10: Comparison between…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "6.2 Dataset and Setup",
+                "page": 9,
+                "quote": "learning to rank problem. We compare against pGBRT [ 22 ], the best previously pubished system on this task. XGBoost runs exact greedy algorithm, while pGBRT only support an approximate algorithm. The results are shown in Table 4 and Fig. 10 . We find that XGBoost runs…"
+              }
+            ]
+          },
+          {
+            "text": "The sparsity-aware algorithm ran 50 times faster than a naive version on Allstate-10K. Cache-aware prefetching made exact greedy about twice as fast on large datasets. In the out-of-core test on one AWS c3.8xlarge machine, compression gave a 3x speedup and sharding across two disks gave another 2x, and the machine processed 1.7 billion examples. On 32 m3.2xlarge machines, XGBoost ran more than 10x faster than Spark MLLib per iteration and 2.2x faster than H2O. It scaled linearly as machines were added and handled all 1.7 billion examples with only four machines.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 5,
+                "quote": "To the best of our knowledge, most existing tree learning algorithms are either only optimized for dense data, or need specific procedures to handle limited cases such as categorical encoding. XGBoost handles all sparsity patterns in a unified way. More importantly, our…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4. SYSTEM DESIGN",
+                "page": 6,
+                "quote": "non cache-aware algorithm on the the Higgs and the Allstate dataset. We find that cache-aware implementation of the exact greedy algorithm runs twice as fast as the naive version when the dataset is large."
+              },
+              {
+                "paraId": "p9-2",
+                "section": "6.2 Dataset and Setup",
+                "page": 9,
+                "quote": "6.5 Out-of-core Experiment We also evaluate our system in the out-of-core setting on the criteo data. We conducted the experiment on one AWS c3.8xlarge machine (32 vcores, two 320 GB SSD, 60 GB RAM). The results are shown in Figure 11 . We can find that compression helps to…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "128 256 512 1024 2048 Number of Training Examples (million) | 1024 | 2048 | 4096 | Time per Tree(sec) | Basic algorithm | Block compression | Compression+shard | Out of system file cache start from this point | Figure 11: Comparison of out-of-core methods on different subsets…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "6.2 Dataset and Setup",
+                "page": 9,
+                "quote": "32 m3.2xlarge machines and test the performance of the systems with various input size. Both of the baseline systems are in-memory analytics frameworks that need to store the data in RAM, while XGBoost can switch to out-of-core setting when it runs out of memory. The results…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, but its results show some trade-offs. Exact greedy cannot be used when the data does not fit in memory, so an approximation is needed. Global proposals need more candidates than local ones. Column subsampling slightly lowered AUC on Higgs-1M (0.8245). On Yahoo! LTRC, plain XGBoost's NDCG@10 of 0.7892 was a little below pGBRT's 0.7915. Block size must be chosen carefully. The basic out-of-core method handled only 200M examples, and training slowed down once the data outgrew the file cache at 400M examples.",
+            "sources": [
+              {
+                "paraId": "p3-13",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 3,
+                "quote": "3.2 Approximate Algorithm The exact greedy algorithm is very powerful since it enumerates over all possible splitting points greedily. However, it is impossible to efficiently do so when the data does not fit entirely into memory. Same problem also arises in the dis-"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3. SPLIT FINDING ALGORITHMS",
+                "page": 4,
+                "quote": "There are two variants of the algorithm, depending on when the proposal is given. The global variant proposes all the candidate splits during the initial phase of tree construction, and uses the same proposals for split finding at all levels. The local variant re-proposes…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "6.2 Dataset and Setup",
+                "page": 8,
+                "quote": "Table 3: Comparison of Exact Greedy Methods with 500 trees on Higgs-1M data. Method Time per Tree (sec) Test AUC XGBoost 0.6841 0.8304 XGBoost (colsample=0.5) 0.6401 0.8245 scikit-learn 28.51 0.8302 R.gbm 1.032 0.6224"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "8 https://www.kaggle.com/c/ClaimPredictionChallenge 9 https://archive.ics.uci.edu/ml/datasets/HIGGS 10 http://labs.criteo.com/downloads/download-terabyteclick-logs/ | 1 2 4 8 16 Number of Threads | 0.5 | Time per Tree(sec) | XGBoost | pGBRT | Figure 10: Comparison between…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4. SYSTEM DESIGN",
+                "page": 6,
+                "quote": "For approximate algorithms, we solve the problem by choosing a correct block size. We define the block size to be maximum number of examples in contained in a block, as this reflects the cache storage cost of gradient statistics. Choosing an overly small block size results in…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "128 256 512 1024 2048 Number of Training Examples (million) | 1024 | 2048 | 4096 | Time per Tree(sec) | Basic algorithm | Block compression | Compression+shard | Out of system file cache start from this point | Figure 11: Comparison of out-of-core methods on different subsets…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors suggest that the weighted quantile sketch could help other data science and machine learning applications, and that their lessons on cache access, compression and sharding apply to other ML systems too. They say the end-to-end system lets researchers build variants of tree boosting, and they expect more platform integrations beyond Hadoop, MPI, Flink, Spark and Alibaba's Tianchi.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "4. SYSTEM DESIGN",
+                "page": 7,
+                "quote": "Quantile summary (without weights) is a classical problem in the database community [ 14 , 24 ]. However, the approximate tree boosting algorithm reveals a more general problem – finding quantiles on weighted data. To the best of our knowledge, the weighted quantile sketch…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "6.2 Dataset and Setup",
+                "page": 10,
+                "quote": "7. CONCLUSION In this paper, we described the lessons we learnt when building XGBoost, a scalable tree boosting system that is widely used by data scientists and provides state-of-the-art results on many problems. We proposed a novel sparsity aware algorithm for handling…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "While there are some existing works on parallel tree boosting [ 22 , 23 , 19 ], the directions such as out-of-core computation, cache-aware and sparsity-aware learning have not been explored. More importantly, an end-to-end system that combines all of these aspects gives a…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "6. END TO END EVALUATIONS",
+                "page": 7,
+                "quote": "6.1 System Implementation We implemented XGBoost as an open source package 5 . The package is portable and reusable. It supports various weighted classification and rank objective functions, as well as user defined objective function. It is available in popular languages such…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Training data] --> B[Sort each feature once into column blocks]\nB --> C[Compute gradients g and h per example]\nC --> D{Exact or approximate}\nD -->|Exact| E[Linear scan over all sorted values]\nD -->|Approximate| F[Weighted quantile sketch proposes candidates]\nF --> G[Aggregate statistics into buckets]\nE --> H[Sparsity aware gain with learned default direction]\nG --> H\nH --> I[Pick best split and grow tree greedily]\nI --> J[Compute optimal leaf weights]\nJ --> K[Add tree scaled by shrinkage]\nK --> C",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Decision trees",
+        "explainer": "A decision tree asks yes/no questions about features, like 'is age < 30?', and sends each example down a branch until it reaches a leaf with a prediction. Training means picking the questions (splits) that best separate the data."
+      },
+      {
+        "name": "Gradients and second derivatives",
+        "explainer": "A gradient tells you which direction makes the loss go down and how steeply. The second derivative tells you how curved the loss is. Using both, like Newton's method, gives a better estimate of how big a step to take."
+      },
+      {
+        "name": "Overfitting and regularization",
+        "explainer": "Overfitting means a model memorises the training data and does badly on new data. Regularization adds a penalty for complexity, such as too many leaves or very large leaf values, so the model stays simple."
+      }
+    ],
     "tags": [
+      "gradient boosting",
+      "decision trees",
+      "xgboost",
+      "scalable systems",
       "machine learning"
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write a small gradient-boosted tree library in Python and NumPy. Use the second-order gain formula with γ and λ, learn a default direction for missing values, and support both exact and percentile-bucket split finding. Then compare training time and AUC against your own naive version on a public Kaggle dataset that has missing values."
+    },
+    "version": 1,
+    "model": "claude-opus-5-5 · prompt v2"
   }
 }
