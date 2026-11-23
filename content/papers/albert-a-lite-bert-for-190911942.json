@@ -16,31 +16,691 @@
     "cs.AI"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1909.11942",
   "pageUrl": "https://arxiv.org/abs/1909.11942",
   "bucket": "classic",
-  "trendScore": 0.5,
-  "status": "published",
+  "trendScore": 0.0,
+  "status": "draft",
   "reviewed": false,
   "abstract": "Increasing model size when pretraining natural language representations often results in improved performance on downstream tasks. However, at some point further model increases become harder due to GPU/TPU memory limitations and longer training times. To address these problems, we present two parameter-reduction techniques to lower memory consumption and increase the training speed of BERT. Comprehensive empirical evidence shows that our proposed methods lead to models that scale much better compared to the original BERT. We also use a self-supervised loss that focuses on modeling inter-sentence coherence, and show it consistently helps downstream tasks with multi-sentence inputs. As a result, our best model establishes new state-of-the-art results on the GLUE, RACE, and \\squad benchmarks while having fewer parameters compared to BERT-large. The code and the pretrained models are available at https://github.com/google-research/ALBERT.",
   "content": {
-    "kind": "abstract",
-    "hook": "A BERT with 18x fewer parameters",
-    "whyItMatters": "ALBERT shares weights across layers to shrink the model dramatically.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Share the layers, shrink the model: ALBERT beats BERT-large",
+    "whyItMatters": "ALBERT shows a pretrained language model can use fewer parameters than BERT-large and still score higher, easing memory limits.",
+    "heroStat": {
+      "value": "~70%",
+      "label": "of BERT-large's parameters used by ALBERT-xxlarge, which still beats BERT-large on dev tasks (RACE 82.3 vs 73.9)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Bigger pretrained language models tend to score higher, but GPU/TPU memory runs out. Training also slows down, because communication overhead in distributed training is directly proportional to the number of parameters.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Larger models usually score higher",
+            "Hardware memory limits further growth",
+            "Communication cost grows with parameter count"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "ALBERT adds two parameter-reduction techniques: factorized embeddings and cross-layer parameter sharing. It also replaces BERT's next-sentence loss with sentence-order prediction, which focuses on inter-sentence coherence.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Factorized embedding parameterization",
+            "Cross-layer parameter sharing",
+            "Sentence-order prediction loss"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Word pieces are embedded at a small size E, then projected up to hidden size H. One set of layer parameters is reused in every layer. Training combines masked language modelling with sentence-order prediction.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Word pieces] --> B[Small embedding size E]\nB --> C[Project to hidden size H]\nC --> D[One shared transformer layer]\nD --> F[Reuse same layer in all L layers]\nF --> G[MLM loss]\nF --> H[SOP loss]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On dev sets, ALBERT-xxlarge, with around 70% of BERT-large's parameters, gets 82.3 on RACE versus 73.9. The much smaller ALBERT-large (18M parameters) scores about the same as BERT-base here.",
+        "visual": {
+          "kind": "bars",
+          "unit": "RACE dev accuracy, higher is better",
+          "data": [
+            {
+              "label": "BERT-base",
+              "value": 68.2,
+              "highlight": false
+            },
+            {
+              "label": "ALBERT-large",
+              "value": 68.5,
+              "highlight": false
+            },
+            {
+              "label": "BERT-large",
+              "value": 73.9,
+              "highlight": false
+            },
+            {
+              "label": "ALBERT-xxlarge",
+              "value": 82.3,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper reports new state-of-the-art results with its ensemble: RACE test accuracy 89.4, GLUE score 89.4, SQuAD 2.0 test F1 92.2. It names speeding up ALBERT as the next step, since xxlarge is costlier.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "RACE test accuracy 89.4",
+            "GLUE score 89.4",
+            "SQuAD 2.0 test F1 92.2",
+            "Next: speed up training and inference"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Pretraining a language model on large amounts of text and then adapting it to a specific task has become the standard way to build natural language processing systems. The paper notes that larger models usually do better. For example, Devlin et al. showed that a larger hidden size, more hidden layers and more attention heads always led to better performance on three language understanding tasks, although they stopped at a hidden size of 1024, presumably because of model size and computation cost. The authors therefore ask: is having better NLP models as easy as having larger models?",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Increasing model size when pretraining natural language representations often results in improved performance on downstream tasks. However, at some point further model increases become harder due to GPU/TPU memory limitations and longer training times. To address these…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Evidence from these improvements reveals that a large network is of crucial importance for achieving state-of-the-art performance (Devlin et al., 2019; Radford et al., 2019). It has become common practice to pre-train large models and distill them down to smaller ones (Sun et…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "Learning representations of natural language has been shown to be useful for a wide range of NLP tasks and has been widely adopted (Mikolov et al., 2013; Le & Mikolov, 2014; Dai & Le, 2015; Peters et al., 2018; Devlin et al., 2019; Radford et al., 2018; 2019). One of the most…"
+              }
+            ]
+          },
+          {
+            "text": "Two practical problems get in the way. First, GPU/TPU memory is limited, and state-of-the-art models often have hundreds of millions or even billions of parameters, which are the numbers a model learns during training. Second, in distributed training, where many chips share the work, the communication overhead is directly proportional to the number of parameters, so training slows down as models grow.",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "An obstacle to answering this question is the memory limitations of available hardware. Given that current state-of-the-art models often have hundreds of millions or even billions of parameters, it is easy to hit these limitations as we try to scale our models. Training speed…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "It is difficult to experiment with large models due to computational constraints, especially in terms of GPU/TPU memory limitations. Given that current state-of-the-art models often have hundreds of millions or even billions of parameters, we can easily hit memory limits. To…"
+              }
+            ]
+          },
+          {
+            "text": "Existing fixes include gradient checkpointing, which reduces memory at the cost of an extra forward pass, and reconstructing each layer's activations from the next layer so they need not be stored. Both reduce memory at the cost of speed. Model parallelization splits a giant model across devices. The paper says these solutions address the memory problem but not the communication overhead. The RACE reading-comprehension test shows what is at stake: reported accuracy rose from 44.1% in the original paper to 83.2% in the latest published result, and this paper reports 89.4%.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Full network pre-training (Dai & Le, 2015; Radford et al., 2018; Devlin et al., 2019; Howard & Ruder, 2018) has led to a series of breakthroughs in language representation learning. Many nontrivial NLP tasks, including those that have limited training data, have greatly…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Existing solutions to the aforementioned problems include model parallelization (Shazeer et al., 2018; Shoeybi et al., 2019) and clever memory management (Chen et al., 2016; Gomez et al., 2017)."
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 I NTRODUCTION",
+                "page": 2,
+                "quote": "These solutions address the memory limitation problem, but not the communication overhead. In this paper, we address all of the aforementioned problems, by designing A Lite BERT (ALBERT) architecture that has significantly fewer parameters than a traditional BERT architecture."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2 R ELATED WORK",
+                "page": 2,
+                "quote": "It is difficult to experiment with large models due to computational constraints, especially in terms of GPU/TPU memory limitations. Given that current state-of-the-art models often have hundreds of millions or even billions of parameters, we can easily hit memory limits. To…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "ALBERT, short for A Lite BERT, keeps BERT's backbone: a transformer encoder with GELU nonlinearities. The notation is E for the vocabulary embedding size, L for the number of encoder layers and H for the hidden size. Following BERT, the feed-forward size is 4H and the number of attention heads is H/64.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 3,
+                "quote": "The backbone of the ALBERT architecture is similar to BERT in that it uses a transformer encoder (Vaswani et al., 2017) with GELU nonlinearities (Hendrycks & Gimpel, 2016). We follow the BERT notation conventions and denote the vocabulary embedding size as E , the number of…"
+              }
+            ]
+          },
+          {
+            "text": "The first technique is factorized embedding parameterization. In BERT and later models such as XLNet and RoBERTa, the WordPiece embedding size E is tied to the hidden size H. The authors argue this is suboptimal. WordPiece embeddings are meant to learn context-independent representations, while hidden-layer embeddings learn context-dependent ones, so H should be much larger than E. Practically, the vocabulary size V is large (30,000 in all the paper's experiments), so tying E to H means the V × E embedding matrix grows with H. This can give billions of parameters, most updated only sparsely. ALBERT instead projects the one-hot word vectors into a lower-dimensional space of size E, and then projects that into the hidden space of size H. It uses the same E for all word pieces.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 3,
+                "quote": "Factorized embedding parameterization. In BERT, as well as subsequent modeling improvements such as XLNet (Yang et al., 2019) and RoBERTa (Liu et al., 2019), the WordPiece embedding size E is tied with the hidden layer size H , i.e., E ≡ H . This decision appears suboptimal…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 3,
+                "quote": "From a modeling perspective, WordPiece embeddings are meant to learn context-independent representations, whereas hidden-layer embeddings are meant to learn context-dependent representations. As experiments with context length indicate (Liu et al., 2019), the power of…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 3,
+                "quote": "From a practical perspective, natural language processing usually require the vocabulary size V to be large. 1 If E ≡ H , then increasing H increases the size of the embedding matrix, which has size"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "V × E . This can easily result in a model with billions of parameters, most of which are only updated sparsely during training."
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "Therefore, for ALBERT we use a factorization of the embedding parameters, decomposing them into two smaller matrices. Instead of projecting the one-hot vectors directly into the hidden space of size H , we first project them into a lower dimensional embedding space of size E…"
+              }
+            ]
+          },
+          {
+            "text": "The second technique is cross-layer parameter sharing. One could share only the feed-forward network (FFN) parameters or only the attention parameters, but ALBERT's default is to share all parameters across layers, which stops the parameter count from growing with depth. Figure 1 compares the L2 distance and cosine similarity between each layer's input and output embeddings for BERT-large and ALBERT-large. Layer-to-layer transitions are smoother for ALBERT, so sharing has a stabilizing effect, yet the values do not converge to 0 even after 24 layers. The authors say their embeddings oscillate rather than converge, unlike the Deep Equilibrium Models of Bai et al.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "Cross-layer parameter sharing. For ALBERT, we propose cross-layer parameter sharing as another way to improve parameter efficiency. There are multiple ways to share parameters, e.g., only sharing feed-forward network (FFN) parameters across layers, or only sharing attention…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "Similar strategies have been explored by Dehghani et al. (2018) (Universal Transformer, UT) and Bai et al. (2019) (Deep Equilibrium Models, DQE) for Transformer networks. Different from our observations, Dehghani et al. (2018) show that UT outperforms a vanilla Transformer.…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "Figure 1 shows the L2 distances and cosine similarity of the input and output embeddings for each layer, using BERT-large and ALBERT-large configurations (see Table 1). We observe that the transitions from layer to layer are much smoother for ALBERT than for BERT. These…"
+              }
+            ]
+          },
+          {
+            "text": "The third change is the training loss. BERT adds next-sentence prediction (NSP) to masked language modelling (MLM), where the model predicts hidden words. NSP is a yes/no task: are two segments consecutive in the original text? Negatives pair segments from different documents. Later studies found NSP unreliable. The authors conjecture it is too easy, because it mixes topic prediction with coherence prediction, and topic prediction overlaps with what MLM already learns. ALBERT uses sentence-order prediction (SOP). Positives are two consecutive segments from the same document, and negatives are the same two segments with their order swapped, forcing finer-grained learning about coherence.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "Inter-sentence coherence loss. In addition to the masked language modeling (MLM) loss (Devlin et al., 2019), BERT uses an additional loss called next-sentence prediction (NSP). NSP is a binary classification loss for predicting whether two segments appear consecutively in the…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "We conjecture that the main reason behind NSP’s ineffectiveness is its lack of difficulty as a task, as compared to MLM. As formulated, NSP conflates topic prediction and coherence prediction in a"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 5,
+                "quote": "single task 2 . However, topic prediction is easier to learn compared to coherence prediction, and also overlaps more with what is learned using the MLM loss."
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 5,
+                "quote": "We maintain that inter-sentence modeling is an important aspect of language understanding, but we propose a loss based primarily on coherence . That is, for ALBERT, we use a sentence-order prediction (SOP) loss, which avoids topic prediction and instead focuses on modeling…"
+              }
+            ]
+          },
+          {
+            "text": "Table 1 lists the ALBERT sizes: base (12M parameters, 12 layers, hidden size 768), large (18M, 24 layers, 1024), xlarge (60M, 24 layers, 2048) and xxlarge (235M, 12 layers, 4096). All use embedding size 128 and parameter sharing. BERT-base has 108M parameters and BERT-large has 334M. The running text gives ALBERT-xxlarge as 233M, around 70% of BERT-large, while Table 1 says 235M.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 5,
+                "quote": "base 12M 12 768 128 True large 18M 24 1024 128 True xlarge 60M 24 2048 128 True xxlarge 235M 12 4096 128 True"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 5,
+                "quote": "We present the differences between BERT and ALBERT models with comparable hyperparameter settings in Table 1. Due to the design choices discussed above, ALBERT models have much smaller parameter size compared to corresponding BERT models."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 5,
+                "quote": "For example, ALBERT-large has about 18x fewer parameters compared to BERT-large, 18M versus 334M. An ALBERT-xlarge configuration with H = 2048 has only 60M parameters and an ALBERT-xxlarge configuration with H = 4096 has 233M parameters, i.e., around 70% of BERT- large’s…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Published as a conference paper at ICLR 2020 | Model Parameters Layers Hidden Embedding Parameter-sharing | BERT | base 108M 12 768 768 False large 334M 24 1024 1024 False | ALBERT | Table 1: The configurations of the main BERT and ALBERT models analyzed in this paper. | 3.2…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Embedding size. A BERT-style embedding has about V × H parameters, written O(V × H). ALBERT's factorized version has O(V × E + E × H). In words: rather than one huge table as wide as the hidden size, use a thin table of width E plus a small matrix that expands E to H. The saving is large when H is much bigger than E.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 4,
+                "quote": "Therefore, for ALBERT we use a factorization of the embedding parameters, decomposing them into two smaller matrices. Instead of projecting the one-hot vectors directly into the hidden space of size H , we first project them into a lower dimensional embedding space of size E…"
+              }
+            ]
+          },
+          {
+            "text": "Masking length. For n-gram masking, the length n of each masked span is chosen randomly with probability p(n) = (1/n) divided by the sum of 1/k for k from 1 to N. In words, each length is weighted by 1/n, so shorter spans are more likely than longer ones, and dividing by the sum makes the probabilities add up to one. The maximum n is 3, so a target can be up to a 3-gram of complete words, such as White House correspondents.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "We generate masked inputs for the MLM targets using n -gram masking (Joshi et al., 2019), with the length of each n -gram mask selected randomly. The probability for the length n is given by"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "We set the maximum length of n -gram (i.e., n ) to be 3 (i.e., the MLM target can consist of up to a 3-gram of complete words, such as “White House correspondents”)."
+              }
+            ]
+          },
+          {
+            "text": "Sizing rules. Feed-forward size 4H and H/64 attention heads mean that widening the hidden size automatically widens the feed-forward block and adds attention heads. Also, the Avg column in the result tables is the plain average of the task scores to its left, with the F1 and EM of each SQuAD version averaged first.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "3 T HE E LEMENTS OF ALBERT",
+                "page": 3,
+                "quote": "The backbone of the ALBERT architecture is similar to BERT in that it uses a transformer encoder (Vaswani et al., 2017) with GELU nonlinearities (Hendrycks & Gimpel, 2016). We follow the BERT notation conventions and denote the vocabulary embedding size as E , the number of…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "Table 2: Dev set results for models pretrained over B OOK C ORPUS and Wikipedia for 125k steps. Here and everywhere else, the Avg column is computed by averaging the scores of the downstream tasks to its left (the two numbers of F1 and EM for each SQuAD are first averaged)."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Pretraining uses BOOKCORPUS and English Wikipedia, around 16GB of text, with maximum input length 512, vocabulary size 30,000 and SentencePiece tokenization. Models use batch size 4096, the LAMB optimizer with learning rate 0.00176, and 125,000 steps unless stated otherwise, on 64 to 512 Cloud TPU V3 chips. Evaluation uses GLUE, two versions of SQuAD and RACE, with early stopping on development sets and the median of 5 runs for noisy GLUE tasks.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 5,
+                "quote": "To keep the comparison as meaningful as possible, we follow the BERT (Devlin et al., 2019) setup in using the B OOK C ORPUS (Zhu et al., 2015) and English Wikipedia (Devlin et al., 2019) for pretraining baseline models. These two corpora consist of around 16GB of uncompressed…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "All the model updates use a batch size of 4096 and a L AMB optimizer with learning rate 0.00176 (You et al., 2019). We train all models for 125,000 steps unless otherwise specified. Training was done on Cloud TPU V3. The number of TPUs used for training ranged from 64 to 512,…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "Following Yang et al. (2019) and Liu et al. (2019), we evaluate our models on three popular benchmarks: The General Language Understanding Evaluation (GLUE) benchmark (Wang et al., 2018), two versions of the Stanford Question Answering Dataset (SQuAD; Rajpurkar et al., 2016;…"
+              }
+            ]
+          },
+          {
+            "text": "With around 70% of BERT-large's parameters, ALBERT-xxlarge beats BERT-large on dev sets: SQuAD v1.1 by 1.9%, SQuAD v2.0 by 3.1%, MNLI by 1.4%, SST-2 by 2.2% and RACE by 8.4%. In Table 2 the Avg is 88.7 versus 85.2. Throughput differs by model: ALBERT-large is about 1.7 times faster than BERT-large, while ALBERT-xxlarge is about 3 times slower because of its larger structure.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "We are now ready to quantify the impact of the design choices described in Sec. 3, specifically the ones around parameter efficiency. The improvement in parameter efficiency showcases the most important advantage of ALBERT’s design choices, as shown in Table 2: with only…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "Another interesting observation is the speed of data throughput at training time under the same training configuration (same number of TPUs). Because of less communication and fewer computations, ALBERT models have higher data throughput compared to their corresponding BERT…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "base 12M 89.3/82.3 80.0/77.1 81.6 90.3 64.0 80.1 5.6x large 18M 90.6/83.9 82.3/79.4 83.5 91.7 68.5 82.4 1.7x xlarge 60M 92.5/86.1 86.1/83.1 86.4 92.4 74.8 85.5 0.6x xxlarge 235M 94.1/88.3 88.1/85.1 88.0 95.2 82.3 88.7 0.3x"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Published as a conference paper at ICLR 2020 | Model Parameters SQuAD1.1 SQuAD2.0 MNLI SST-2 RACE Avg Speedup | BERT | base 108M 90.4/83.2 80.4/77.6 84.5 92.8 68.2 82.3 4.7x large 334M 92.2/85.5 85.0/82.2 86.6 93.0 73.9 85.2 1.0 | ALBERT | Model E Parameters SQuAD1.1 SQuAD2.0…"
+              }
+            ]
+          },
+          {
+            "text": "Embedding size: with no sharing, larger E helps a little (Avg 81.3 at E=64 up to 82.3 at E=768). With all-shared parameters, E=128 is best (Avg 80.1), so the paper uses E=128. Sharing: for ALBERT-base, all-shared hurts, by 1.5 Avg at E=128 and 2.5 at E=768. Most of the drop comes from sharing FFN parameters, while sharing only attention costs nothing at E=128 (+0.1). Smaller groups of shared layers do better but add many parameters, so all-shared stays the default.",
+            "sources": [
+              {
+                "paraId": "p6-9",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 6,
+                "quote": "Table 3 shows the effect of changing the vocabulary embedding size E using an ALBERT-base configuration setting (see Table 1), using the same set of representative downstream tasks. Under the non-shared condition (BERT-style), larger embedding sizes give better performance,…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "much. Under the all-shared condition (ALBERT-style), an embedding of size 128 appears to be the best. Based on these results, we use an embedding size E = 128 in all future settings, as a necessary step to do further scaling."
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "64 87M 89.9/82.9 80.1/77.8 82.9 91.5 66.7 81.3 128 89M 89.9/82.8 80.3/77.3 83.7 91.5 67.9 81.7 256 93M 90.2/83.2 80.3/77.4 84.1 91.9 67.3 81.8 768 108M 90.4/83.2 80.4/77.6 84.5 92.8 68.2 82.3"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "64 10M 88.7/81.4 77.5/74.8 80.8 89.4 63.5 79.0 128 12M 89.3/82.3 80.0/77.1 81.6 90.3 64.0 80.1 256 16M 88.8/81.5 79.1/76.3 81.5 90.3 63.4 79.6 768 31M 88.6/81.5 79.2/76.6 82.0 90.6 63.3 79.8"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "Table 4 presents experiments for various cross-layer parameter-sharing strategies, using an ALBERT-base configuration (Table 1) with two embedding sizes ( E = 768 and E = 128 ). We compare the all-shared strategy (ALBERT-style), the not-shared strategy (BERT-style), and…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "The all-shared strategy hurts performance under both conditions, but it is less severe for E = 128 (- 1.5 on Avg) compared to E = 768 (-2.5 on Avg). In addition, most of the performance drop appears to come from sharing the FFN-layer parameters, while sharing the attention…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "There are other strategies of sharing the parameters cross layers. For example, We can divide the L layers into N groups of size M , and each size- M group shares parameters. Overall, our experimental results shows that the smaller the group size M is, the better the…"
+              }
+            ]
+          },
+          {
+            "text": "Sentence loss: NSP-trained models score 52.0% on the SOP task, close to random guessing, so NSP mostly learns topic shift. SOP-trained models score 78.9% on the NSP task and 86.5% on SOP. For downstream Avg, none/NSP/SOP gives 79.0/79.2/80.1, with SOP gains of around +1% on SQuAD1.1, +2% on SQuAD2.0 and +1.7% on RACE.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "We compare head-to-head three experimental conditions for the additional inter-sentence loss: none (XLNetand RoBERTa-style), NSP (BERT-style), and SOP (ALBERT-style), using an ALBERT- base configuration. Results are shown in Table 5, both over intrinsic (accuracy for the MLM,…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "Intrinsic Tasks Downstream Tasks SP tasks MLM NSP SOP SQuAD1.1 SQuAD2.0 MNLI SST-2 RACE Avg None 54.9 52.4 53.3 88.6/81.5 78.1/75.3 81.5 89.9 61.7 79.0 NSP 54.5 90.5 52.0 88.4/81.5 77.2/74.6 81.6 91.1 62.3 79.2 SOP 54.0 78.9 86.5 89.3/82.3 80.0/77.1 82.0 90.3 64.0 80.1"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "The results on the intrinsic tasks reveal that the NSP loss brings no discriminative power to the SOP task (52.0% accuracy, similar to the random-guess performance for the “None” condition). This allows us to conclude that NSP ends up modeling only topic shift. In contrast,…"
+              }
+            ]
+          },
+          {
+            "text": "Equal time: BERT-large trained for 400k steps (34h) is compared with ALBERT-xxlarge for 125k steps (32h). ALBERT-xxlarge is better, with Avg 88.7 versus 87.2 and RACE 82.5 versus 77.3.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "The speed-up results in Table 2 indicate that data-throughput for BERT-large is about 3.17x higher compared to ALBERT-xxlarge. Since longer training usually leads to better performance, we perform a comparison in which, instead of controlling for data throughput (number of…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "Models Steps Time SQuAD1.1 SQuAD2.0 MNLI SST-2 RACE Avg BERT-large 400k 34h 93.5/87.4 86.9/84.3 87.8 94.6 77.3 87.2 ALBERT-xxlarge 125k 32h 94.0/88.1 88.3/85.3 87.8 95.4 82.5 88.7"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "After training for roughly the same amount of time, ALBERT-xxlarge is significantly better than BERT-large: +1.5% better on Avg, with the difference on RACE as high as +5.2%."
+              }
+            ]
+          },
+          {
+            "text": "Extra data helped MLM accuracy and most tasks, except the Wikipedia-based SQuAD benchmarks. Removing dropout, since the largest models still did not overfit after 1M steps, improved MLM accuracy and downstream results (Avg 90.4 to 90.7 for ALBERT-xxlarge).",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "Fig. 2a plots the dev set MLM accuracy under two conditions, without and with additional data, with the latter condition giving a significant boost. We also observe performance improvements on the downstream tasks in Table 7, except for the SQuAD benchmarks (which are…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "SQuAD1.1 SQuAD2.0 MNLI SST-2 RACE Avg No additional data 89.3/82.3 80.0/77.1 81.6 90.3 64.0 80.1 With additional data 88.8/81.7 79.1/76.3 82.4 92.8 66.0 80.8"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "We also note that, even after training for 1M steps, our largest models still do not overfit to their training data. As a result, we decide to remove dropout to further increase our model capacity. The"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 9,
+                "quote": "plot in Fig. 2b shows that removing dropout significantly improves MLM accuracy. Intermediate evaluation on ALBERT-xxlarge at around 1M training steps (Table 8) also confirms that removing dropout helps the downstream tasks. There is empirical (Szegedy et al., 2017) and…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 9,
+                "quote": "SQuAD1.1 SQuAD2.0 MNLI SST-2 RACE Avg With dropout 94.7/89.2 89.6/86.9 90.0 96.3 85.7 90.4 Without dropout 94.8/89.5 89.9/87.2 90.4 96.5 86.1 90.7"
+              }
+            ]
+          },
+          {
+            "text": "The final model uses ALBERT-xxlarge, MLM plus SOP, and no dropout. The ALBERT ensemble gets a GLUE score of 89.4, SQuAD 2.0 test F1 of 92.2 and RACE test accuracy of 89.4, against 72.0 for BERT-large and 83.2 for RoBERTa on RACE. The single model reaches 86.5% on RACE, 2.4% above the previous best ensemble.",
+            "sources": [
+              {
+                "paraId": "p9-4",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 9,
+                "quote": "Models MNLI QNLI QQP RTE SST MRPC CoLA STS WNLI Avg Single-task single models on dev BERT-large 86.6 92.3 91.3 70.4 93.2 88.0 60.6 90.0 - - XLNet-large 89.8 93.9 91.8 83.8 95.6 89.2 63.6 91.8 - - RoBERTa-large 90.2 94.7 92.2 86.6 96.4 90.9 68.0 92.4 - - ALBERT (1M) 90.4 95.2…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 9,
+                "quote": "The single-model ALBERT configuration incorporates the best-performing settings discussed: an ALBERT-xxlarge configuration (Table 1) using combined MLM and SOP losses, and no dropout."
+              },
+              {
+                "paraId": "p10-2",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 10,
+                "quote": "Both single-model and ensemble results indicate that ALBERT improves the state-of-the-art significantly for all three benchmarks, achieving a GLUE score of 89.4, a SQuAD 2.0 test F1 score of 92.2, and a RACE test accuracy of 89.4. The latter appears to be a particularly…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 10,
+                "quote": "Models SQuAD1.1 dev SQuAD2.0 dev SQuAD2.0 test RACE test (Middle/High) Single model (from leaderboard as of Sept. 23, 2019) BERT-large 90.9/84.1 81.8/79.0 89.1/86.3 72.0 (76.6/70.1) XLNet 94.5/89.0 88.8/86.1 89.1/86.3 81.8 (85.5/80.2) RoBERTa 94.6/88.9 89.4/86.5 89.8/86.8…"
+              }
+            ]
+          },
+          {
+            "text": "Depth and width: for ALBERT-large, 3 layers beat 1 layer despite equal parameters, 12 and 24 layers are close, and 48 layers appear to decline. Wider models help until hidden size 6144, where performance declines. For ALBERT-xxlarge, 12 and 24 layers give the same Avg (88.7).",
+            "sources": [
+              {
+                "paraId": "p15-3",
+                "section": "5 D ISCUSSION",
+                "page": 15,
+                "quote": "In this section, we check how depth (number of layers) and width (hidden size) affect the performance of ALBERT. Table 11 shows the performance of an ALBERT-large configuration (see Table 1) using different numbers of layers. Networks with 3 or more layers are trained by…"
+              },
+              {
+                "paraId": "p15-5",
+                "section": "5 D ISCUSSION",
+                "page": 15,
+                "quote": "A similar phenomenon, this time for width, can be seen in Table 12 for a 3-layer ALBERT-large configuration. As we increase the hidden size, we get an increase in performance with diminishing returns. At a hidden size of 6144, the performance appears to decline significantly.…"
+              },
+              {
+                "paraId": "p16-4",
+                "section": "5 D ISCUSSION",
+                "page": 16,
+                "quote": "The answer is given by the results from Table 13. The difference between 12-layer and 24-layer ALBERT-xxlarge configurations in terms of downstream accuracy is negligible, with the Avg score being the same. We conclude that, when sharing all cross-layer parameters…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say ALBERT-xxlarge has fewer parameters than BERT-large but is computationally more expensive because of its larger structure, so training and inference speed need work. Fewer parameters does not mean faster here. Parameter sharing also costs accuracy in the ablations, mainly through FFN sharing. Extra training data lowered SQuAD scores, which the authors attribute to out-of-domain material for a Wikipedia-based benchmark.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "5 D ISCUSSION",
+                "page": 10,
+                "quote": "While ALBERT-xxlarge has less parameters than BERT-large and gets significantly better results, it is computationally more expensive due to its larger structure. An important next step is thus to speed up the training and inference speed of ALBERT through methods like sparse…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 7,
+                "quote": "The all-shared strategy hurts performance under both conditions, but it is less severe for E = 128 (- 1.5 on Avg) compared to E = 768 (-2.5 on Avg). In addition, most of the performance drop appears to come from sharing the FFN-layer parameters, while sharing the attention…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 8,
+                "quote": "Fig. 2a plots the dev set MLM accuracy under two conditions, without and with additional data, with the latter condition giving a significant boost. We also observe performance improvements on the downstream tasks in Table 7, except for the SQuAD benchmarks (which are…"
+              }
+            ]
+          },
+          {
+            "text": "The finding that dropout hurts is only shown for ALBERT, a special case of the transformer, and the authors say more experiments are needed to see whether it holds for other transformer models. In the appendix, warm-starting deeper networks did not improve downstream performance, and the widest model tried (hidden size 6144) performed worse.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "4 E XPERIMENTAL R ESULTS",
+                "page": 9,
+                "quote": "plot in Fig. 2b shows that removing dropout significantly improves MLM accuracy. Intermediate evaluation on ALBERT-xxlarge at around 1M training steps (Table 8) also confirms that removing dropout helps the downstream tasks. There is empirical (Szegedy et al., 2017) and…"
+              },
+              {
+                "paraId": "p15-5",
+                "section": "5 D ISCUSSION",
+                "page": 15,
+                "quote": "A similar phenomenon, this time for width, can be seen in Table 12 for a 3-layer ALBERT-large configuration. As we increase the hidden size, we get an increase in performance with diminishing returns. At a hidden size of 6144, the performance appears to decline significantly.…"
+              },
+              {
+                "paraId": "p15-6",
+                "section": "5 D ISCUSSION",
+                "page": 15,
+                "quote": "5 If we compare the performance of ALBERT-large here to the performance in Table 2, we can see that this warm-start technique does not help to improve the downstream performance. However, it does help the 48-layer network to converge. A similar technique has been applied to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors name speeding up ALBERT's training and inference with methods like sparse attention and block attention as an important next step. They also suggest hard example mining and more efficient language-modelling training as orthogonal directions. They hypothesize that self-supervised losses might still miss dimensions that could add representation power beyond sentence-order prediction.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "5 D ISCUSSION",
+                "page": 10,
+                "quote": "While ALBERT-xxlarge has less parameters than BERT-large and gets significantly better results, it is computationally more expensive due to its larger structure. An important next step is thus to speed up the training and inference speed of ALBERT through methods like sparse…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Input CLS x1 SEP x2 SEP] --> B[One-hot word pieces]\nB --> C[Embedding matrix V x E]\nC --> D[Projection E x H]\nD --> E1[Transformer encoder layer with attention and FFN]\nE1 --> F1[Same layer parameters reused across L layers]\nF1 --> G1[Final hidden states]\nG1 --> H1[MLM loss with n-gram masking]\nG1 --> I1[SOP loss on segment order]\nI1 --> J1[Negative example is swapped segments]\nH1 --> K1[Fine-tune on GLUE SQuAD RACE]\nI1 --> K1",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Transformer encoder",
+        "explainer": "A transformer encoder is a stack of layers. Each layer has self-attention, which lets every word look at other words, followed by a feed-forward network. BERT and ALBERT are built from these stacks."
+      },
+      {
+        "name": "Embeddings and parameters",
+        "explainer": "An embedding turns each word piece into a vector of numbers. A parameter is any number the model learns. A vocabulary of V words with vectors of size H needs V times H parameters, so bigger H means a bigger table."
+      },
+      {
+        "name": "Pretraining and fine-tuning",
+        "explainer": "First the model learns general language from unlabelled text using tasks like predicting masked words. Then it is fine-tuned on a smaller labelled task such as question answering, and benchmarks like GLUE measure how well that works."
+      }
+    ],
     "tags": [
+      "albert",
       "nlp",
-      "ai"
+      "transformers",
+      "parameter-efficiency",
+      "pretraining"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Use the released ALBERT-base and BERT-base checkpoints to fine-tune both on one small text classification dataset. Count parameters and time each training epoch, then write a short report on accuracy versus size and speed. Optionally, build a toy transformer with and without shared layers."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
