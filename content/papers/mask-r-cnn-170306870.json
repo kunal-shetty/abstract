@@ -18,58 +18,54 @@
   "pageUrl": "https://arxiv.org/abs/1703.06870",
   "bucket": "classic",
   "trendScore": 0.0,
-  "status": "draft",
+  "status": "published",
   "reviewed": false,
   "abstract": "We present a conceptually simple, flexible, and general framework for object instance segmentation. Our approach efficiently detects objects in an image while simultaneously generating a high-quality segmentation mask for each instance. The method, called Mask R-CNN, extends Faster R-CNN by adding a branch for predicting an object mask in parallel with the existing branch for bounding box recognition. Mask R-CNN is simple to train and adds only a small overhead to Faster R-CNN, running at 5 fps. Moreover, Mask R-CNN is easy to generalize to other tasks, e.g., allowing us to estimate human poses in the same framework. We show top results in all three tracks of the COCO suite of challenges, including instance segmentation, bounding-box object detection, and person keypoint detection. Without bells and whistles, Mask R-CNN outperforms all existing, single-model entries on every task, including the COCO 2016 challenge winners. We hope our simple and effective approach will serve as a solid baseline and help ease future research in instance-level recognition. Code has been made available at: https://github.com/facebookresearch/Detectron",
   "content": {
     "kind": "story",
-    "hook": "Mask R-CNN: one extra branch that cuts out every object, pixel by pixel",
-    "whyItMatters": "A simple add-on to Faster R-CNN gives accurate per-object masks, boxes and human poses in one fast framework.",
+    "hook": "Mask R-CNN: one extra branch that cuts out every object",
+    "whyItMatters": "A simple Faster R-CNN extension gives pixel-level masks for each object, and the same design also handles human poses.",
     "heroStat": {
-      "value": "+10.5 AP75",
-      "label": "Mask AP75 points gained by RoIAlign over RoIPool with stride-32 features (the paper reports this as a 50% relative improvement)"
+      "value": "+7.3 AP",
+      "label": "mask AP gained by RoIAlign over RoIPool with stride-32 features (23.6 to 30.9)"
     },
     "slides": [
       {
         "title": "Problem",
-        "text": "Instance segmentation must find every object in an image and also outline each one precisely, even when objects of the same kind overlap. Earlier methods were often complex, multi-stage or slow, and made errors on overlapping instances.",
+        "text": "Instance segmentation must find every object in an image and also outline each one at pixel level. It mixes object detection with semantic segmentation, so people expect a complex method is needed.",
         "visual": {
           "kind": "steps",
           "items": [
             "Detect every object",
-            "Outline each instance with its own mask",
-            "Handle overlapping objects",
-            "Stay simple and fast"
+            "Classify each one",
+            "Draw a pixel mask per instance",
+            "Overlapping objects make it hard"
           ]
         }
       },
       {
         "title": "Key idea",
-        "text": "Add a third branch to Faster R-CNN that predicts a mask for each region, in parallel with class and box. Replace the coarse RoIPool with RoIAlign, which keeps exact positions, and predict one binary mask per class.",
+        "text": "Add a third branch to Faster R-CNN that predicts a mask for each region, in parallel with class and box. Replace RoIPool with RoIAlign, which avoids rounding coordinates and keeps exact spatial locations.",
         "visual": {
-          "kind": "steps",
-          "items": [
-            "Mask branch runs in parallel with class and box",
-            "RoIAlign removes quantization",
-            "Binary mask per class, no competition",
-            "Class comes from the classification branch"
-          ]
+          "kind": "stat",
+          "value": "10% to 50%",
+          "label": "relative mask accuracy improvement from RoIAlign"
         }
       },
       {
         "title": "How it works",
-        "text": "A backbone makes features, the RPN proposes boxes, and RoIAlign extracts a small aligned feature map per box. Three heads then predict the class, the box offset, and an m by m mask using a small FCN.",
+        "text": "A backbone extracts features, and the RPN proposes regions. RoIAlign pulls a small feature map per region. One branch predicts class and box. A small FCN predicts a binary mask per class, and the predicted class picks the mask.",
         "visual": {
           "kind": "mermaid",
-          "code": "flowchart LR\n  A[Image] --> B[Backbone features]\n  B --> C[RPN proposals]\n  C --> D[RoIAlign]\n  D --> E[Class head]\n  D --> F[Box head]\n  D --> G[Mask FCN head]\n  G --> H[Mask of predicted class]"
+          "code": "flowchart LR\nA[Image] --> B[Backbone features]\nB --> C[RPN proposals]\nC --> D[RoIAlign]\nB --> D\nD --> E[Class and box branch]\nD --> F[Mask branch FCN]\nF --> G[Mask of predicted class]"
         }
       },
       {
         "title": "Results",
-        "text": "On COCO test-dev, Mask R-CNN with ResNet-101-FPN reaches 35.7 mask AP, above FCIS+++ at 33.6 and MNC at 24.6. With ResNeXt-101-FPN it reaches 37.1. It runs at about 5 fps.",
+        "text": "On COCO test-dev, Mask R-CNN beats the 2015 and 2016 challenge winners MNC and FCIS+++ without extra tricks. ResNeXt-101-FPN reaches 37.1 mask AP, and the models run at about 5 fps.",
         "visual": {
           "kind": "bars",
-          "unit": "Mask AP on COCO test-dev, higher is better",
+          "unit": "Mask AP on COCO test-dev (higher is better)",
           "data": [
             {
               "label": "MNC",
@@ -82,12 +78,12 @@
               "highlight": false
             },
             {
-              "label": "Mask R-CNN ResNet-101-FPN",
+              "label": "Mask R-CNN R101-FPN",
               "value": 35.7,
               "highlight": true
             },
             {
-              "label": "Mask R-CNN ResNeXt-101-FPN",
+              "label": "Mask R-CNN X101-FPN",
               "value": 37.1,
               "highlight": true
             }
@@ -96,11 +92,15 @@
       },
       {
         "title": "Impact today",
-        "text": "The authors hope Mask R-CNN serves as a solid baseline that eases future instance-level research. They show it extends to human pose estimation, and report that the three winning teams of the COCO 2017 instance segmentation competition built on it.",
+        "text": "The authors hope this simple, fast framework serves as a solid baseline for instance-level recognition. They show it extends to human pose, and report that the top three COCO 2017 instance segmentation teams built on it.",
         "visual": {
-          "kind": "stat",
-          "value": "3",
-          "label": "winning teams in the COCO 2017 instance segmentation competition reportedly based on extensions of Mask R-CNN"
+          "kind": "steps",
+          "items": [
+            "Solid baseline for instance-level tasks",
+            "Extends to keypoint pose estimation",
+            "Code released in Detectron",
+            "COCO 2017 top three built on it"
+          ]
         }
       }
     ],
@@ -109,7 +109,7 @@
         "heading": "Background",
         "paragraphs": [
           {
-            "text": "Object detection finds each object in an image and draws a bounding box around it. Semantic segmentation labels every pixel with a category but does not tell apart two objects of the same kind. Instance segmentation needs both: it must detect all objects and also give each one its own precise pixel mask. One might expect this to need a complicated method. The authors instead show that a surprisingly simple, flexible and fast system can beat the earlier state of the art.",
+            "text": "Instance segmentation asks a model to find every object in an image and also draw a precise pixel mask for each one. It combines two older tasks. Object detection classifies objects and localizes each with a bounding box. Semantic segmentation classifies every pixel into a fixed set of categories, but does not separate different instances of the same category. Because the task mixes both, one might expect a complex method is needed. The authors argue that a surprisingly simple, flexible and fast system can beat prior state-of-the-art results.",
             "sources": [
               {
                 "paraId": "p1-3",
@@ -126,14 +126,8 @@
             ]
           },
           {
-            "text": "Mask R-CNN builds on Faster R-CNN, a two-stage detector. The first stage, called a Region Proposal Network (RPN), proposes candidate object boxes. The second stage, in essence Fast R-CNN, uses an operation called RoIPool to pull a small feature map out of each candidate box, known as a Region of Interest (RoI). It then does classification and bounding-box regression, which means fine-tuning the box position and size.",
+            "text": "The work builds on the R-CNN family. R-CNN evaluates a convolutional network on each candidate region. Later versions used RoIPool to take features for each Region of Interest (RoI) from a shared feature map, which made them faster and more accurate. Faster R-CNN then learned the candidate regions with a Region Proposal Network (RPN).",
             "sources": [
-              {
-                "paraId": "p3-3",
-                "section": "3. Mask R-CNN",
-                "page": 3,
-                "quote": "Faster R-CNN: We begin by briefly reviewing the Faster R-CNN detector [ 36 ]. Faster R-CNN consists of two stages. The first stage, called a Region Proposal Network (RPN), proposes candidate object bounding boxes. The second stage, which is in essence Fast R-CNN [ 12 ],…"
-              },
               {
                 "paraId": "p2-5",
                 "section": "2. Related Work",
@@ -143,7 +137,7 @@
             ]
           },
           {
-            "text": "Earlier instance segmentation work often proposed segments first and classified them afterwards, which the paper describes as slow and less accurate. One method used a complex multiple-stage cascade. Another, FCIS, predicts position-sensitive output channels and is fast, but it shows systematic errors on overlapping instances and creates spurious edges. A further family starts from per-pixel semantic segmentation and cuts pixels into instances. Mask R-CNN takes an instance-first route instead.",
+            "text": "Earlier instance segmentation methods were often based on segment proposals, so segmentation came before recognition, which the paper calls slow and less accurate. Dai et al. used a complex multiple-stage cascade. FCIS is fast but makes systematic errors on overlapping instances and creates spurious edges. Another family starts from per-pixel classification and cuts pixels of one category into instances. Mask R-CNN instead takes an instance-first approach, with parallel prediction of masks and class labels.",
             "sources": [
               {
                 "paraId": "p2-6",
@@ -171,14 +165,31 @@
         "heading": "Method",
         "paragraphs": [
           {
-            "text": "Mask R-CNN keeps the same two-stage procedure and the same first stage (the RPN). In the second stage, in parallel with predicting the class and box offset, it also outputs a binary mask for each RoI. This differs from many recent systems, where classification depends on mask predictions. The mask branch is a small fully convolutional network (FCN), meaning it uses only convolution layers so that it keeps the spatial layout of the object. Fully connected layers would collapse that layout into a vector. The paper says the FCN needs fewer parameters than fully connected mask heads and is more accurate.",
+            "text": "Faster R-CNN has two stages. The first, the RPN, proposes candidate boxes. The second extracts features for each box with RoIPool, then classifies it and refines the box. Mask R-CNN keeps the same first stage. In the second stage, it adds a third output, a binary mask for each RoI, predicted in parallel with the class and box offset. In many earlier systems, classification depended on mask predictions. Here it does not.",
             "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3. Mask R-CNN",
+                "page": 3,
+                "quote": "Mask R-CNN is conceptually simple: Faster R-CNN has two outputs for each candidate object, a class label and a bounding-box offset; to this we add a third branch that outputs the object mask. Mask R-CNN is thus a natural and intuitive idea. But the additional mask output is…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3. Mask R-CNN",
+                "page": 3,
+                "quote": "Faster R-CNN: We begin by briefly reviewing the Faster R-CNN detector [ 36 ]. Faster R-CNN consists of two stages. The first stage, called a Region Proposal Network (RPN), proposes candidate object bounding boxes. The second stage, which is in essence Fast R-CNN [ 12 ],…"
+              },
               {
                 "paraId": "p3-4",
                 "section": "3. Mask R-CNN",
                 "page": 3,
                 "quote": "Mask R-CNN: Mask R-CNN adopts the same two-stage procedure, with an identical first stage (which is RPN). In the second stage, in parallel to predicting the class and box offset, Mask R-CNN also outputs a binary mask for each RoI. This is in contrast to most recent systems,…"
-              },
+              }
+            ]
+          },
+          {
+            "text": "The mask branch is a small fully convolutional network (FCN) applied to each RoI. A mask describes spatial layout, and fully-connected layers would collapse that layout into a vector. Convolutions keep the pixel-to-pixel correspondence. The paper says this fully convolutional design needs fewer parameters and is more accurate than earlier fc-based mask prediction.",
+            "sources": [
               {
                 "paraId": "p3-8",
                 "section": "3. Mask R-CNN",
@@ -200,36 +211,7 @@
             ]
           },
           {
-            "text": "The mask branch predicts K masks of size m by m for each RoI, one for each of the K classes. Only the mask of the ground-truth class counts during training. At test time, the mask of the class predicted by the classification branch is used. This decouples mask prediction from class prediction. The mask is then resized to the RoI size and binarized at a threshold of 0.5.",
-            "sources": [
-              {
-                "paraId": "p3-5",
-                "section": "3. Mask R-CNN",
-                "page": 3,
-                "quote": "Formally, during training, we define a multi-task loss on each sampled RoI as L = L cls + L box + L mask . The classification loss L cls and bounding-box loss L box are identical as those defined in [ 12 ]. The mask branch has a Km 2 - dimensional output for each RoI, which…"
-              },
-              {
-                "paraId": "p3-6",
-                "section": "3. Mask R-CNN",
-                "page": 3,
-                "quote": "Our definition of L mask allows the network to generate masks for every class without competition among classes; we rely on the dedicated classification branch to predict the"
-              },
-              {
-                "paraId": "p3-7",
-                "section": "3. Mask R-CNN",
-                "page": 3,
-                "quote": "class label used to select the output mask. This decouples mask and class prediction. This is different from common practice when applying FCNs [ 30 ] to semantic segmentation, which typically uses a per-pixel softmax and a multinomial cross-entropy loss. In that case, masks…"
-              },
-              {
-                "paraId": "p5-3",
-                "section": "3.1. Implementation Details",
-                "page": 5,
-                "quote": "can predict K masks per RoI, but we only use the k -th mask, where k is the predicted class by the classification branch. The m × m floating-number mask output is then resized to the RoI size, and binarized at a threshold of 0.5."
-              }
-            ]
-          },
-          {
-            "text": "The second key piece is RoIAlign. RoIPool rounds RoI coordinates to the feature map grid and rounds again when splitting the RoI into bins. These roundings misalign the features with the input. That hardly hurts classification, but it hurts pixel-accurate masks. RoIAlign removes all rounding. It uses bilinear interpolation, which computes a value from the four nearest grid points, at four regularly sampled locations in each bin, and then aggregates them with max or average. The results are not sensitive to the exact sampling locations as long as nothing is quantized.",
+            "text": "Pixel-to-pixel behavior needs well-aligned RoI features. RoIPool rounds the RoI coordinates and the bin boundaries to the feature-map grid. This does little harm to classification, but it badly hurts pixel-accurate masks. The authors propose RoIAlign, which does no rounding. It uses bilinear interpolation to compute the exact feature values at four regularly sampled points in each bin, then aggregates them with max or average. Results are not sensitive to the exact sampling points, as long as nothing is quantized.",
             "sources": [
               {
                 "paraId": "p3-10",
@@ -258,8 +240,14 @@
             ]
           },
           {
-            "text": "The paper tests several backbones (the part that extracts features from the whole image): ResNet and ResNeXt of depth 50 or 101, using either the C4 features or a Feature Pyramid Network (FPN). Training uses RoIs with IoU of at least 0.5 against a ground-truth box as positives. The mask loss applies only to positive RoIs. Images are resized to a shorter edge of 800 pixels, with 8 GPUs and 2 images per GPU. At inference the mask branch runs only on the top 100 detection boxes, which adds about 20% overhead on typical models.",
+            "text": "The authors test several backbones. The C4 backbone takes features from the 4th stage of ResNet. The Feature Pyramid Network (FPN) builds a feature pyramid with a top-down path and lateral connections. They also use ResNeXt. The head follows existing Faster R-CNN heads, with a convolutional mask branch added.",
             "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3. Mask R-CNN",
+                "page": 4,
+                "quote": "Network Architecture: To demonstrate the generality of our approach, we instantiate Mask R-CNN with multiple architectures. For clarity, we differentiate between: (i) the convolutional backbone architecture used for feature extraction over an entire image, and (ii) the…"
+              },
               {
                 "paraId": "p4-4",
                 "section": "3. Mask R-CNN",
@@ -272,6 +260,17 @@
                 "page": 4,
                 "quote": "We also explore another more effective backbone recently proposed by Lin et al . [ 27 ], called a Feature Pyramid Network (FPN). FPN uses a top-down architecture with lateral connections to build an in-network feature pyramid from a single-scale input. Faster R-CNN with an…"
               },
+              {
+                "paraId": "p4-6",
+                "section": "3. Mask R-CNN",
+                "page": 4,
+                "quote": "For the network head we closely follow architectures presented in previous work to which we add a fully convolutional mask prediction branch. Specifically, we extend the Faster R-CNN box heads from the ResNet [ 19 ] and FPN [ 27 ] papers. Details are shown in Figure 4 . The…"
+              }
+            ]
+          },
+          {
+            "text": "For training, an RoI is positive if its IoU with a ground-truth box is at least 0.5. The mask loss applies only to positive RoIs, and the mask target is the intersection of the RoI with its ground-truth mask. Images are resized to a shorter edge of 800 pixels, with 8 GPUs and 2 images per GPU, for 160k iterations at a learning rate of 0.02. At test time, the mask branch runs on the top 100 detection boxes. It uses the mask of the predicted class, resizes it to the RoI, and thresholds it at 0.5.",
+            "sources": [
               {
                 "paraId": "p4-9",
                 "section": "3.1. Implementation Details",
@@ -291,10 +290,10 @@
                 "quote": "Inference: At test time, the proposal number is 300 for the C4 backbone (as in [ 36 ]) and 1000 for FPN (as in [ 27 ]). We run the box prediction branch on these proposals, followed by non-maximum suppression [ 14 ]. The mask branch is then applied to the highest scoring 100…"
               },
               {
-                "paraId": "p5-4",
+                "paraId": "p5-3",
                 "section": "3.1. Implementation Details",
                 "page": 5,
-                "quote": "Note that since we only compute masks on the top 100 detection boxes, Mask R-CNN adds a small overhead to its Faster R-CNN counterpart ( e.g ., ∼ 20% on typical models)."
+                "quote": "can predict K masks per RoI, but we only use the k -th mask, where k is the predicted class by the classification branch. The m × m floating-number mask output is then resized to the RoI size, and binarized at a threshold of 0.5."
               }
             ]
           }
@@ -304,7 +303,7 @@
         "heading": "Key equations in plain words",
         "paragraphs": [
           {
-            "text": "The training loss on each sampled RoI is L = L_cls + L_box + L_mask. In words, the network is penalized separately for a wrong class, for a poorly placed box, and for a wrong mask, and the three penalties are added. The class and box terms are the same as in Fast R-CNN.",
+            "text": "The training loss for each sampled RoI is L = L_cls + L_box + L_mask. In words, the model pays a price for a wrong class, a price for a wrong box, and a price for a wrong mask, and the three prices are simply added. The class and box terms are the same as in Fast R-CNN.",
             "sources": [
               {
                 "paraId": "p3-5",
@@ -315,13 +314,19 @@
             ]
           },
           {
-            "text": "L_mask is the average binary cross-entropy loss after a per-pixel sigmoid. In plain words, each pixel of the mask is treated as a yes or no question about whether it belongs to the object, and the loss is the average error over all pixels. It is computed only on the mask of the true class k, so classes do not compete. This differs from the usual FCN per-pixel softmax, where classes compete for each pixel.",
+            "text": "The mask branch outputs K·m² numbers per RoI. That is K binary masks, one for each of the K classes, each m by m pixels. A per-pixel sigmoid turns each number into a probability that the pixel belongs to the object. L_mask is the average binary cross-entropy over pixels. For an RoI whose true class is k, only the k-th mask counts toward the loss. Masks for different classes therefore do not compete, as they would under a softmax, and the classification branch decides which mask to use.",
             "sources": [
               {
                 "paraId": "p3-5",
                 "section": "3. Mask R-CNN",
                 "page": 3,
                 "quote": "Formally, during training, we define a multi-task loss on each sampled RoI as L = L cls + L box + L mask . The classification loss L cls and bounding-box loss L box are identical as those defined in [ 12 ]. The mask branch has a Km 2 - dimensional output for each RoI, which…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3. Mask R-CNN",
+                "page": 3,
+                "quote": "Our definition of L mask allows the network to generate masks for every class without competition among classes; we rely on the dedicated classification branch to predict the"
               },
               {
                 "paraId": "p3-7",
@@ -332,7 +337,7 @@
             ]
           },
           {
-            "text": "RoIPool computes the rounded coordinate [x/16], where 16 is the feature map stride and the brackets mean rounding. RoIAlign simply uses x/16 with no rounding. For human pose, each keypoint is a one-hot m by m mask where a single pixel is foreground. The loss is a cross-entropy over an m squared-way softmax, which pushes the network to pick one location.",
+            "text": "RoIPool computes [x/16], where 16 is the feature stride and the brackets mean rounding. RoIAlign computes x/16 with no rounding. It reads values at fractional positions by bilinear interpolation, which blends the four nearest grid values.",
             "sources": [
               {
                 "paraId": "p3-11",
@@ -345,7 +350,12 @@
                 "section": "3. Mask R-CNN",
                 "page": 4,
                 "quote": "or bins ( i.e ., we use x/ 16 instead of [ x/ 16] ). We use bilinear interpolation [ 22 ] to compute the exact values of the input features at four regularly sampled locations in each RoI bin, and aggregate the result (using max or average), see Figure 3 for details. We note…"
-              },
+              }
+            ]
+          },
+          {
+            "text": "For keypoints, each keypoint type has an m by m one-hot mask in which one pixel is foreground. The loss is cross-entropy over an m²-way softmax, which pushes the model to pick that single pixel.",
+            "sources": [
               {
                 "paraId": "p7-13",
                 "section": "5. Mask R-CNN for Human Pose Estimation",
@@ -360,7 +370,7 @@
         "heading": "Experiments",
         "paragraphs": [
           {
-            "text": "On COCO test-dev, all Mask R-CNN versions beat the earlier single-model entries. MNC scores 24.6 mask AP. FCIS+++, which uses multi-scale train and test, horizontal flip testing and OHEM, scores 33.6. Mask R-CNN gets 33.1 with ResNet-101-C4, 35.7 with ResNet-101-FPN and 37.1 with ResNeXt-101-FPN. The paper also notes that FCIS+++ shows systematic artifacts on overlapping instances, while Mask R-CNN shows none.",
+            "text": "On COCO instance segmentation, all Mask R-CNN variants beat MNC and FCIS, the 2015 and 2016 winners. On test-dev, MNC gets 24.6 mask AP and FCIS+++ gets 33.6. Mask R-CNN with ResNet-101-FPN gets 35.7, and with ResNeXt-101-FPN it gets 37.1. FCIS+++ uses multi-scale train/test, flip testing and OHEM, while Mask R-CNN uses none of these. The authors also report that FCIS+++ shows artifacts on overlapping instances and Mask R-CNN does not.",
             "sources": [
               {
                 "paraId": "p5-1",
@@ -389,7 +399,7 @@
             ]
           },
           {
-            "text": "Ablations on minival with ResNet-50-C4 show that replacing the sigmoid with a softmax drops mask AP from 30.3 to 24.8, a loss of 5.5 points. Class-agnostic masks reach 29.7 AP against 30.3 for class-specific ones. RoIAlign improves AP by about 3 points over RoIPool. RoIWarp, which uses bilinear sampling but still quantizes, performs on par with RoIPool. With the stride-32 ResNet-50-C5 backbone, RoIAlign gains 7.3 mask AP and 10.5 mask AP75, a 50% relative improvement on AP75. With FPN, an FCN mask head beats an MLP head by 2.1 mask AP.",
+            "text": "Ablations show that decoupling matters. Using a per-pixel softmax gives 24.8 AP, while sigmoid with a binary loss gives 30.3, a gain of 5.5 points. Class-agnostic masks get 29.7 against 30.3 for class-specific ones. With ResNet-50-C4, RoIPool gets 26.9 AP, RoIWarp gets 27.2 and 27.1, and RoIAlign gets 30.2 and 30.3. RoIWarp still rounds the RoI and so matches RoIPool. With stride-32 C5 features, RoIAlign improves mask AP from 23.6 to 30.9. With FPN, it adds 1.5 mask AP and 0.5 box AP. An FCN mask branch beats an MLP by 2.1 mask AP.",
             "sources": [
               {
                 "paraId": "p6-12",
@@ -422,22 +432,52 @@
                 "quote": "We also evaluate RoIAlign with a ResNet-50-C5 backbone, which has an even larger stride of 32 pixels. We use the same head as in Figure 4 (right), as the res5 head is not applicable. Table 2d shows that RoIAlign improves mask AP by a massive 7.3 points, and mask AP 75 by 10.5…"
               },
               {
+                "paraId": "p6-5",
+                "section": "4.1. Main Results",
+                "page": 6,
+                "quote": "75 RoIPool 23.6 46.5 21.6 28.2 52.7 26.9 RoIAlign 30.9 51.8 32.1 34.0 55.3 36.4 +7.3 + 5.3 +10.5 +5.8 +2.6 +9.5"
+              },
+              {
                 "paraId": "p7-2",
                 "section": "4.2. Ablation Experiments",
                 "page": 7,
                 "quote": "( 50% relative improvement ). Moreover, we note that with RoIAlign, using stride-32 C5 features (30.9 AP) is more accurate than using stride-16 C4 features (30.3 AP, Table 2c ). RoIAlign largely resolves the long-standing challenge of using large-stride features for detection…"
               },
               {
+                "paraId": "p7-3",
+                "section": "4.2. Ablation Experiments",
+                "page": 7,
+                "quote": "Finally, RoIAlign shows a gain of 1.5 mask AP and 0.5 box AP when used with FPN, which has finer multi-level strides. For keypoint detection that requires finer alignment, RoIAlign shows large gains even with FPN (Table 6 )."
+              },
+              {
                 "paraId": "p7-4",
                 "section": "4.2. Ablation Experiments",
                 "page": 7,
                 "quote": "Mask Branch: Segmentation is a pixel-to-pixel task and we exploit the spatial layout of masks by using an FCN. In Table 2e , we compare multi-layer perceptrons (MLP) and FCNs, using a ResNet-50-FPN backbone. Using FCNs gives a 2.1 mask AP gain over MLPs. We note that we…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4.1. Main Results",
+                "page": 6,
+                "quote": "net-depth-features AP AP 50 AP 75 ResNet-50-C4 30.3 51.2 31.5 ResNet-101-C4 32.7 54.2 34.3 ResNet-50-FPN 33.6 55.2 35.3 ResNet-101-FPN 35.4 57.3 37.5 ResNeXt-101-FPN 36.7 59.5 38.9"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4.1. Main Results",
+                "page": 6,
+                "quote": "mask branch AP AP 50 AP 75 MLP fc: 1024 → 1024 → 80 · 28 2 31.5 53.7 32.8 MLP fc: 1024 → 1024 → 1024 → 80 · 28 2 31.5 54.0 32.6 FCN conv: 256 → 256 → 256 → 256 → 256 → 80 33.6 55.2 35.3"
               }
             ]
           },
           {
-            "text": "For box detection, Mask R-CNN with ResNet-101-FPN beats the base variants of earlier state-of-the-art models, and with ResNeXt-101-FPN it reaches 39.8 box AP. A version without the mask branch is 0.9 box AP lower, so that gain comes from multi-task training. The ResNet-101-FPN model runs at 195ms per image on an Nvidia Tesla M40 GPU, plus 15ms of CPU time. Training ResNet-50-FPN on COCO takes 32 hours on 8 GPUs.",
+            "text": "For bounding-box detection, ignoring the mask output at inference, Mask R-CNN with ResNet-101-FPN gets 38.2 box AP, and with ResNeXt-101-FPN it gets 39.8, a margin of 3.0 over the best previous single model. A Faster R-CNN with RoIAlign but no mask branch is 0.9 box AP lower, so that gain comes from multi-task training.",
             "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "4.2. Ablation Experiments",
+                "page": 7,
+                "quote": "L Faster R-CNN+++ [ 19 ] ResNet-101-C4 34.9 55.7 37.4 15.6 38.7 50.9 Faster R-CNN w FPN [ 27 ] ResNet-101-FPN 36.2 59.1 39.0 18.2 39.0 48.2 Faster R-CNN by G-RMI [ 21 ] Inception-ResNet-v2 [ 41 ] 34.7 55.5 36.7 13.5 38.1 52.0 Faster R-CNN w TDM [ 39 ] Inception-ResNet-v2-TDM…"
+              },
               {
                 "paraId": "p7-5",
                 "section": "4.3. Bounding Box Detection Results",
@@ -449,7 +489,12 @@
                 "section": "4.3. Bounding Box Detection Results",
                 "page": 7,
                 "quote": "As a further comparison, we trained a version of Mask R-CNN but without the mask branch, denoted by “Faster R-CNN, RoIAlign” in Table 3 . This model performs better than the model presented in [ 27 ] due to RoIAlign. On the other hand, it is 0.9 points box AP lower than Mask…"
-              },
+              }
+            ]
+          },
+          {
+            "text": "On speed, a ResNet-101-FPN model runs at 195ms per image on an Nvidia Tesla M40 GPU, plus 15ms of CPU time. The ResNet-101-C4 variant takes about 400ms. Training with ResNet-50-FPN takes 32 hours on 8 GPUs, and ResNet-101-FPN takes 44 hours.",
+            "sources": [
               {
                 "paraId": "p7-8",
                 "section": "4.4. Timing",
@@ -461,23 +506,17 @@
                 "section": "4.4. Timing",
                 "page": 7,
                 "quote": "Training: Mask R-CNN is also fast to train. Training with ResNet-50-FPN on COCO trainval35k takes 32 hours in our synchronized 8-GPU implementation (0.72s per 16- image mini-batch), and 44 hours with ResNet-101-FPN. In fact, fast prototyping can be completed in less than one…"
-              },
-              {
-                "paraId": "p7-1",
-                "section": "4.2. Ablation Experiments",
-                "page": 7,
-                "quote": "L Faster R-CNN+++ [ 19 ] ResNet-101-C4 34.9 55.7 37.4 15.6 38.7 50.9 Faster R-CNN w FPN [ 27 ] ResNet-101-FPN 36.2 59.1 39.0 18.2 39.0 48.2 Faster R-CNN by G-RMI [ 21 ] Inception-ResNet-v2 [ 41 ] 34.7 55.5 36.7 13.5 38.1 52.0 Faster R-CNN w TDM [ 39 ] Inception-ResNet-v2-TDM…"
               }
             ]
           },
           {
-            "text": "For human pose, treating keypoints as masks gives 62.7 keypoint AP with ResNet-50-FPN, which is 0.9 points above the 2016 competition winner, and 63.1 when the mask branch is added. RoIAlign improves keypoint AP by 4.4 points over RoIPool. On Cityscapes, the fine-data-only model gets 26.2 AP on test, and 32.0 with COCO pre-training.",
+            "text": "For human pose, using ResNet-50-FPN, Mask R-CNN gets 62.7 keypoint AP on test-dev, 0.9 higher than the 2016 winner. Adding a mask branch raises this to 63.1. RoIAlign raises keypoint AP by 4.4 points over RoIPool. On Cityscapes, Mask R-CNN trained on fine data only gets 26.2 AP on test, against 25.0 for SGN. With COCO pre-training it gets 32.0.",
             "sources": [
               {
-                "paraId": "p8-2",
+                "paraId": "p8-1",
                 "section": "5. Mask R-CNN for Human Pose Estimation",
                 "page": 8,
-                "quote": "Table 4. Keypoint detection AP on COCO test-dev . Ours is a single model (ResNet-50-FPN) that runs at 5 fps. CMU-Pose+++ [ 6 ] is the 2016 competition winner that uses multi-scale testing, post-processing with CPM [ 44 ], and filtering with an object detector, adding a…"
+                "quote": "L CMU-Pose+++ [ 6 ] 61.8 84.9 67.5 57.1 68.2 G-RMI [ 32 ] † 62.4 84.0 68.5 59.1 68.1 Mask R-CNN , keypoint-only 62.7 87.0 68.4 57.4 71.1 Mask R-CNN , keypoint & mask 63.1 87.3 68.7 57.8 71.4"
               },
               {
                 "paraId": "p8-5",
@@ -517,7 +556,7 @@
         "heading": "Limitations",
         "paragraphs": [
           {
-            "text": "The paper points out several limits. The ResNet-101-C4 variant takes about 400ms because of its heavier head, so the authors do not recommend it. The design is not optimized for speed. The mask branches are deliberately simple, and more complex designs are not explored. In the multi-task study, adding the keypoint branch slightly reduces box and mask AP. On Cityscapes, training is hard in a low-data regime, especially for truck, bus and train. The val and test AP differ for those classes, which the authors read as a domain shift that remains even with COCO pre-training. The pose experiments use minimal domain knowledge on purpose.",
+            "text": "The authors say their design is not optimized for speed, and that better speed and accuracy tradeoffs could be reached by varying image sizes and proposal numbers. They also say the C4 variant is slow, so they do not recommend it in practice. They keep the mask branch simple and note that more complex designs could improve results but are not the focus.",
             "sources": [
               {
                 "paraId": "p7-8",
@@ -536,19 +575,29 @@
                 "section": "3. Mask R-CNN",
                 "page": 4,
                 "quote": "We note that our mask branches have a straightforward structure. More complex designs have the potential to improve performance but are not the focus of this work."
-              },
-              {
-                "paraId": "p7-12",
-                "section": "5. Mask R-CNN for Human Pose Estimation",
-                "page": 7,
-                "quote": "We note that minimal domain knowledge for human pose is exploited by our system, as the experiments are mainly to demonstrate the generality of the Mask R-CNN framework. We expect that domain knowledge ( e.g ., modeling structures [ 6 ]) will be complementary to our simple…"
-              },
+              }
+            ]
+          },
+          {
+            "text": "In the multi-task keypoint experiments, adding the keypoint branch slightly reduces box and mask AP. The authors read this as keypoint detection benefiting from multi-task training without helping the other tasks. For pose, they note that minimal domain knowledge is used, and they expect that domain knowledge would complement their approach.",
+            "sources": [
               {
                 "paraId": "p8-8",
                 "section": "5. Mask R-CNN for Human Pose Estimation",
                 "page": 8,
                 "quote": "multaneously predict boxes, segments, and keypoints while running at 5 fps. Adding a segment branch (for the person category) improves the AP kp to 63.1 (Table 4 ) on test-dev . More ablations of multi-task learning on minival are in Table 5 . Adding the mask branch to the…"
               },
+              {
+                "paraId": "p7-12",
+                "section": "5. Mask R-CNN for Human Pose Estimation",
+                "page": 7,
+                "quote": "We note that minimal domain knowledge for human pose is exploited by our system, as the experiments are mainly to demonstrate the generality of the Mask R-CNN framework. We expect that domain knowledge ( e.g ., modeling structures [ 6 ]) will be complementary to our simple…"
+              }
+            ]
+          },
+          {
+            "text": "On Cityscapes, the data is small, and the authors find a gap between validation and test AP for the truck, bus and train categories. They suggest this reflects a domain shift on categories with little training data. COCO pre-training helps, but the shift persists. The paper also shows a failure prediction in Figure 8.",
+            "sources": [
               {
                 "paraId": "p9-7",
                 "section": "Appendix A: Experiments on Cityscapes",
@@ -560,6 +609,12 @@
                 "section": "Appendix A: Experiments on Cityscapes",
                 "page": 9,
                 "quote": "Finally, we observed a bias between the val and test AP, as is also observed from the results of [ 23 , 4 , 29 ]. We found that this bias is mainly caused by the truck , bus , and train categories, with the fine -only model having val / test AP of 28.8/22.8, 53.5/32.2, and…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "∼ 20% improvement on car from 39.4 to 46.9), even though our method does not exploit the coarse data. | car:1.00 car:0.98 | car:0.98 car:0.95 car:0.81 car:0.52 | person:1.00 person:1.00 | person:1.00 | person:1.00 person:1.00 person:1.00 person:1.00 | person:1.00 person:1.00…"
               }
             ]
           }
@@ -569,7 +624,7 @@
         "heading": "Follow-up work",
         "paragraphs": [
           {
-            "text": "Appendix B reports enhanced results using complementary techniques. These include longer training, end-to-end training of the RPN and Mask R-CNN, ImageNet-5k pre-training, train-time scale augmentation, a deeper ResNeXt-152, non-local blocks and test-time augmentation. Together they raise mask AP from 36.7 to 41.8 and box AP from 39.6 to 47.3 on COCO minival. For keypoints, a self-training method called data distillation helps, and the final keypoint AP is 70.4. The authors also state that the three winning teams of the COCO 2017 instance segmentation competition were reportedly based on extensions of Mask R-CNN. They expect it to work for other instance-level tasks, and they expect future work to combine the segmentation-first and instance-first strategies more deeply.",
+            "text": "Appendix B shows that Mask R-CNN can be combined with other techniques. The authors add a longer schedule, end-to-end training, ImageNet-5k pre-training, train-time scale augmentation, a deeper ResNeXt-152, non-local blocks and test-time augmentation. Together these raise mask AP from 36.7 to 41.8 and box AP from 39.6 to 47.3 on COCO minival.",
             "sources": [
               {
                 "paraId": "p10-2",
@@ -584,11 +639,52 @@
                 "quote": "We report some enhanced results of Mask R-CNN in Table 8 . Overall, the improvements increase mask AP 5.1 points (from 36.7 to 41.8) and box AP 7.7 points (from 39.6 to 47.3). Each model improvement increases both mask AP and box AP consistently, showing good generalization…"
               },
               {
-                "paraId": "p10-12",
+                "paraId": "p10-4",
                 "section": "Appendix B: Enhanced Results on COCO",
                 "page": 10,
-                "quote": "The above result is the foundation of our submission to the COCO 2017 competition (which also used an ensemble, not discussed here). The first three winning teams for the instance segmentation task were all reportedly based on an extension of the Mask R-CNN framework."
+                "quote": "Updated baseline: We start with an updated baseline with a different set of hyper-parameters. We lengthen the training to 180k iterations, in which the learning rate is reduced by 10 at 120k and 160k iterations. We also change the NMS threshold to 0.5 (from a default value of…"
               },
+              {
+                "paraId": "p10-5",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "End-to-end training: All previous results used stagewise training, i.e ., training RPN as the first stage and Mask R-CNN as the second. Following [ 37 ], we evaluate endto-end (‘e2e’) training that jointly trains RPN and Mask R- CNN. We adopt the ‘approximate’ version in [ 37…"
+              },
+              {
+                "paraId": "p10-6",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "ImageNet-5k pre-training: Following [ 45 ], we experiment with models pre-trained on a 5k-class subset of ImageNet (in contrast to the standard 1k-class subset). This 5 × increase in pre-training data improves both mask and box 1 AP. As a reference, [ 40 ] used ∼ 250 × more…"
+              },
+              {
+                "paraId": "p10-8",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "Train-time augmentation: Scale augmentation at train time further improves results. During training, we randomly sample a scale from [640, 800] pixels and we increase the number of iterations to 260k (with the learning rate reduced by 10 at 200k and 240k iterations).…"
+              },
+              {
+                "paraId": "p10-9",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "Model architecture: By upgrading the 101-layer ResNeXt to its 152-layer counterpart [ 19 ], we observe an increase of 0.5 mask AP and 0.6 box AP. This shows a deeper model can still improve results on COCO."
+              },
+              {
+                "paraId": "p10-10",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "Using the recently proposed non-local (NL) model [ 43 ], we achieve 40.3 mask AP and 45.0 box AP. This result is without test-time augmentation, and the method runs at 3fps on an Nvidia Tesla P100 GPU at test time."
+              },
+              {
+                "paraId": "p10-11",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "Test-time augmentation: We combine the model results evaluated using scales of [400, 1200] pixels with a step of 100 and on their horizontal flips. This gives us a singlemodel result of 41.8 mask AP and 47.3 box AP."
+              }
+            ]
+          },
+          {
+            "text": "For keypoints, the enhanced results reach 70.4 AP. Data distillation, a self-training strategy that uses a model trained on labeled data to label unlabeled images, adds 1.8 points to reach 69.1. The authors say the framework can benefit from extra data even when it is unlabeled.",
+            "sources": [
               {
                 "paraId": "p10-13",
                 "section": "Appendix B: Enhanced Results on COCO",
@@ -602,56 +698,73 @@
                 "quote": "With a recent method called data distillation [ 35 ], we are able to exploit the additional 120k unlabeled images provided by COCO. In brief, data distillation is a self-training strategy that uses a model trained on labeled data to predict annotations on unlabeled images,…"
               },
               {
-                "paraId": "p10-1",
-                "section": "Appendix A: Experiments on Cityscapes",
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
                 "page": 10,
-                "quote": "75 original baseline X-101-FPN 36.7 59.5 38.9 39.6 61.5 43.2 + updated baseline X-101-FPN 37.0 59.7 39.0 40.5 63.0 43.7 + e2e training X-101-FPN 37.6 60.4 39.9 41.7 64.1 45.2 + ImageNet-5k X-101-FPN 38.6 61.7 40.9 42.7 65.1 46.6 + train-time augm. X-101-FPN 39.2 62.5 41.6…"
+                "quote": "description backbone AP AP 50 AP 75 AP bb AP bb | 50 AP bb | Instance Segmentation and Object Detection | description backbone AP kp AP kp | 50 AP kp | 75 AP kp | M AP kp | Keypoint Detection | By using the same test-time augmentation as used for instance segmentation, we…"
+              }
+            ]
+          },
+          {
+            "text": "The authors report that the first three winning teams in the COCO 2017 instance segmentation competition were reportedly based on extensions of the framework. They hope the released code will serve as a baseline for instance-level recognition, and they expect the framework to work for other instance-level tasks.",
+            "sources": [
+              {
+                "paraId": "p10-2",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "As a general framework, Mask R-CNN is compatible with complementary techniques developed for detection/segmentation, including improvements made to Fast/Faster R-CNN and FCNs. In this appendix we describe some techniques that improve over our original results. Thanks to its…"
+              },
+              {
+                "paraId": "p10-12",
+                "section": "Appendix B: Enhanced Results on COCO",
+                "page": 10,
+                "quote": "The above result is the foundation of our submission to the COCO 2017 competition (which also used an ensemble, not discussed here). The first three winning teams for the instance segmentation task were all reportedly based on an extension of the Mask R-CNN framework."
+              },
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "We present a conceptually simple, flexible, and general framework for object instance segmentation. Our approach efficiently detects objects in an image while simultaneously generating a high-quality segmentation mask for each instance. The method, called Mask R-CNN, extends…"
               },
               {
                 "paraId": "p8-10",
                 "section": "5. Mask R-CNN for Human Pose Estimation",
                 "page": 8,
                 "quote": "Given the effectiveness of Mask R-CNN for extracting object bounding boxes, masks, and keypoints, we expect it be an effective framework for other instance-level tasks."
-              },
-              {
-                "paraId": "p3-1",
-                "section": "2. Related Work",
-                "page": 3,
-                "quote": "Another family of solutions [ 23 , 4 , 3 , 29 ] to instance segmentation are driven by the success of semantic segmentation. Starting from per-pixel classification results ( e.g ., FCN outputs), these methods attempt to cut the pixels of the same category into different…"
               }
             ]
           }
         ]
       }
     ],
-    "diagram": "flowchart TD\n  A[Input image] --> B[Backbone ResNet or ResNeXt with C4 or FPN]\n  B --> C[RPN proposes candidate boxes]\n  C --> D[RoIAlign no quantization]\n  B --> D\n  D --> E[Classification branch]\n  D --> F[Box regression branch]\n  D --> G[Mask branch small FCN]\n  G --> H[K binary masks m by m per RoI]\n  E --> I[Predicted class k]\n  H --> J[Select k-th mask]\n  I --> J\n  J --> K[Resize to RoI and threshold at 0.5]",
+    "diagram": "flowchart TD\nA[Input image] --> B[Backbone ResNet or ResNeXt with C4 or FPN]\nB --> C[RPN proposes candidate boxes]\nC --> D[RoIAlign no quantization]\nB --> D\nD --> E[Box head]\nE --> F[Class label]\nE --> G[Box offset]\nD --> H[Mask branch small FCN]\nH --> I[K binary masks of m by m]\nF --> J[Select mask of predicted class]\nI --> J\nJ --> K[Resize to RoI and threshold at 0.5]",
     "figures": [],
     "difficulty": "intermediate",
     "readTimeMin": 6,
     "prerequisites": [
       {
-        "name": "Convolutional neural networks and feature maps",
-        "explainer": "A CNN slides small filters over an image to produce feature maps, grids of numbers that describe what is where. Deeper layers have a larger stride, so each cell covers more pixels."
+        "name": "CNNs and feature maps",
+        "explainer": "A convolutional network slides small filters over an image to build feature maps. Each map is a grid of numbers that describes patterns at that location. Deeper layers make smaller grids, so each cell covers a larger step of the image, called the stride."
       },
       {
-        "name": "Bounding boxes, IoU and two-stage detectors",
-        "explainer": "A bounding box is a rectangle around an object. IoU measures overlap between two regions as intersection divided by union. Two-stage detectors first propose regions, then classify and refine each one."
+        "name": "Object detection, bounding boxes and IoU",
+        "explainer": "Detectors predict a class and a box for each object. IoU, or intersection over union, measures how much a predicted box or mask overlaps the true one. A prediction is often counted as correct if IoU passes a threshold such as 0.5."
       },
       {
         "name": "Sigmoid vs softmax",
-        "explainer": "Softmax turns scores into probabilities that compete and sum to one, so one class wins. Sigmoid scores each output independently as yes or no, so outputs do not compete."
+        "explainer": "Softmax turns scores into probabilities that compete and sum to one, so only one class wins. Sigmoid turns each score into its own yes or no probability, independent of the others."
       }
     ],
     "tags": [
       "instance-segmentation",
       "object-detection",
       "computer-vision",
-      "faster-r-cnn",
-      "coco"
+      "cnn",
+      "pose-estimation"
     ],
     "askedInInterviews": true,
     "buildThis": {
-      "idea": "Fine-tune a Mask R-CNN from a standard deep learning library on a small custom dataset, such as fruits or campus vehicles. Compare masks from RoIAlign-based inference against a simple box-only baseline, and visualize overlapping objects."
+      "idea": "Fine-tune a Mask R-CNN from an open-source library on a small custom dataset, such as 100 photos of fruits or road vehicles you label yourself. Then compare RoIPool and RoIAlign settings and view the masks on overlapping objects."
     },
     "version": 1,
     "model": "claude-sonnet-5-5 · prompt v2"
