@@ -70,31 +70,692 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1912.04977",
   "pageUrl": "https://arxiv.org/abs/1912.04977",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Federated learning (FL) is a machine learning setting where many clients (e.g. mobile devices or whole organizations) collaboratively train a model under the orchestration of a central server (e.g. service provider), while keeping the training data decentralized. FL embodies the principles of focused data collection and minimization, and can mitigate many of the systemic privacy risks and costs resulting from traditional, centralized machine learning and data science approaches. Motivated by the explosive growth in FL research, this paper discusses recent advances and presents an extensive collection of open problems and challenges.",
   "content": {
-    "kind": "abstract",
-    "hook": "The state of federated learning, in one big survey",
-    "whyItMatters": "A broad survey of what federated learning can and cannot yet do.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Training AI on millions of phones without seeing your data",
+    "whyItMatters": "Federated learning trains shared models while raw data stays on devices, but many privacy and efficiency problems remain open.",
+    "heroStat": {
+      "value": "Up to 10^10",
+      "label": "clients in a massively parallel cross-device federated learning setting (Table 1)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Useful models need data that sits on phones and in hospitals. Centralizing it brings privacy risks and costs. Local data is non-IID, devices are unreliable, and bandwidth is limited.",
+        "visual": {
+          "kind": "stat",
+          "value": "5% or more",
+          "label": "of clients in a round are expected to fail or drop out"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Clients keep raw data locally and send focused updates, which contain the minimum information needed for the learning task. A central server aggregates them as early as possible.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Raw data stays on the client",
+            "Clients send focused updates",
+            "Server aggregates early",
+            "Data minimization by design"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The server repeats five steps until the model engineer stops training: pick eligible clients, send the model, let clients compute updates locally, aggregate, then update the shared model.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Client selection] --> B[Broadcast model]\nB --> C[Client computation]\nC --> D[Aggregation]\nD --> E[Model update]\nE --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "This is a survey, so it reports no new experiments. It gives typical cross-device sizes: 500 – 10000 rounds to converge, taking 1 – 10 days of wall-clock training time.",
+        "visual": {
+          "kind": "stat",
+          "value": "1 – 10 days",
+          "label": "typical wall-clock training time (Table 2)"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper says Google uses federated learning in Gboard, Pixel phones and Android Messages, and Apple uses it in iOS 13. It then lists open problems in privacy, attacks, fairness and systems.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Gboard, Pixel, Android Messages",
+            "Apple iOS 13 QuickType and Hey Siri",
+            "Cross-silo: finance, pharma, health records",
+            "Open problems guide future research"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Federated learning (FL) is a machine learning setting where many clients, such as mobile devices or whole organizations, train a model together under the coordination of a central server, while the training data stays decentralized. The term was introduced in 2016 by McMahan et al. The defining challenge was an unbalanced and non-IID data split across a massive number of unreliable devices with limited communication bandwidth. IID means identically and independently distributed, that is, every client's data looks like a random sample from the same overall pool. In FL this almost never holds.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "Federated learning (FL) is a machine learning setting where many clients (e.g. mobile devices or whole organizations) collaboratively train a model under the orchestration of a central server (e.g. service provider), while keeping the training data decentralized. It embodies…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "The term federated learning was introduced in 2016 by McMahan et al. [337]: “We term our approach Federated Learning, since the learning task is solved by a loose federation of participating devices (which we refer to as clients) which are coordinated by a central server.” An…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "Federated learning is a machine learning setting where multiple entities (clients) collaborate in solving a machine learning problem, under the coordination of a central server or service provider. Each client’s raw data is stored locally and not exchanged or transferred;…"
+              }
+            ]
+          },
+          {
+            "text": "The paper separates two main settings. In cross-device FL the clients are a very large number of mobile or IoT devices, up to 10^10 clients in the most massive case. In cross-silo FL the clients are organizations, such as hospitals or banks, or geo-distributed datacenters. The paper reports that Google uses cross-device FL in the Gboard keyboard, Pixel phones and Android Messages, and that Apple uses it in iOS 13 for the QuickType keyboard and the Hey Siri vocal classifier. Cross-silo uses have been proposed for finance risk prediction, pharmaceuticals discovery, electronic health records mining and smart manufacturing.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "Since the term federated learning was initially introduced with an emphasis on mobile and edge device applications [337, 334], interest in applying FL to other applications has greatly increased, including some which might involve only a small number of relatively reliable…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "1 Introduction",
+                "page": 5,
+                "quote": "Although privacy-preserving data analysis has been studied for more than 50 years, only in the past decade have solutions been widely deployed at scale (e.g. [177, 154]). Cross-device federated learning and federated data analysis are now being applied in consumer digital…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "1 Introduction",
+                "page": 5,
+                "quote": "Cross-silo applications have also been proposed or described in myriad domains including finance risk prediction for reinsurance [476], pharmaceuticals discovery [179], electronic health records mining [184], medical data segmentation [15, 139], and smart manufacturing [354]."
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "Datacenter distributed learning | Cross-silo federated learning | Cross-device federated learning | Training a model on siloed data. Clients are different organizations (e.g. medical or financial) or geo-distributed datacenters. | The clients are a very large number of mobile…"
+              }
+            ]
+          },
+          {
+            "text": "The paper grew out of a Workshop on Federated Learning and Analytics held June 17–18th, 2019. The authors stress that the problems are interdisciplinary and need distributed optimization, cryptography, security, differential privacy, fairness, systems, statistics and more. Their goal is to highlight open research problems with real-world impact.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "This paper originated at the Workshop on Federated Learning and Analytics held June 17–18th, 2019, hosted at Google’s Seattle office. During the course of this two-day event, the need for a broad paper surveying the many open challenges in the area of federated learning…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "A key property of many of the problems discussed is that they are inherently interdisciplinary — solving them likely requires not just machine learning, but techniques from distributed optimization, cryptography, security, differential privacy, fairness, compressed sensing,…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "Federated learning (FL) is a machine learning setting where many clients (e.g. mobile devices or whole organizations) collaboratively train a model under the orchestration of a central server (e.g. service provider), while keeping the training data decentralized. It embodies…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "As a survey, the paper's core description is a template for FL training. A server repeats five steps until the model engineer stops training. First, client selection: the server samples clients that meet eligibility rules, such as being plugged in, on unmetered wi-fi and idle. Second, broadcast: selected clients download the current model weights and a training program. Third, client computation: each device computes an update, for example by running SGD on local data. Fourth, aggregation: the server collects an aggregate of the updates, and may drop stragglers. Fifth, model update: the server updates the shared model.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "We now consider a template for FL training that encompasses the Federated Averaging algorithm of McMahan et al. [337] and many others; again, variations are possible, but this gives a common starting point."
+              },
+              {
+                "paraId": "p8-5",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "A server (service provider) orchestrates the training process, by repeating the following steps until training is stopped (at the discretion of the model engineer who is monitoring the training process):"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "1. Client selection: The server samples from a set of clients meeting eligibility requirements. For example, mobile phones might only check in to the server if they are plugged in, on an unmetered wi-ficonnection, and idle, in order to avoid impacting the user of the device."
+              },
+              {
+                "paraId": "p8-7",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "2. Broadcast: The selected clients download the current model weights and a training program (e.g. a TensorFlow graph [2]) from the server."
+              },
+              {
+                "paraId": "p8-8",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "3. Client computation: Each selected device locally computes an update to the model by executing the training program, which might for example run SGD on the local data (as in Federated Averaging)."
+              },
+              {
+                "paraId": "p8-9",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "4. Aggregation: The server collects an aggregate of the device updates. For efficiency, stragglers might be dropped at this point once a sufficient number of devices have reported results. This stage is also the integration point for many other techniques which will be…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 8,
+                "quote": "5. Model update: The server locally updates the shared model based on the aggregated update computed from the clients that participated in the current round."
+              }
+            ]
+          },
+          {
+            "text": "Typical cross-device sizes are given in Table 2: a total population of 10^6 – 10^10 devices, 50 – 5000 devices selected for one round, 10^5 – 10^7 devices taking part in training one model, 500 – 10000 rounds to converge, and 1 – 10 days of wall-clock time. The wider model lifecycle runs from problem identification and client instrumentation, through optional simulation, federated training and evaluation, to deployment with A/B testing and staged rollout.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 8,
+                "quote": "Total population size 10 6 – 10 10 devices Devices selected for one round of training 50 – 5000 Total devices that participate in training one model 10 5 – 10 7"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Number of rounds for model convergence 500 – 10000 Wall-clock training time 1 – 10 days | Table 2: Order-of-magnitude sizes for typical cross-device federated learning applications. | Table 2 gives typical order-of-magnitude sizes for the quantities involved in a typical…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 7,
+                "quote": "The FL process is typically driven by a model engineer developing a model for a particular application. For example, a domain expert in natural language processing may develop a next word prediction model for use in a virtual keyboard. Figure 1 shows the primary components…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 7,
+                "quote": "2. Client instrumentation: If needed, the clients (e.g. an app running on mobile phones) are instrumented to store locally (with limits on time and quantity) the necessary training data. In many cases, the app already will have stored this data (e.g. a text messaging app must…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 7,
+                "quote": "3. Simulation prototyping (optional): The model engineer may prototype model architectures and test learning hyperparameters in an FL simulation using a proxy dataset."
+              },
+              {
+                "paraId": "p7-4",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 7,
+                "quote": "4. Federated model training: Multiple federated training tasks are started to train different variations of the model, or use different optimization hyperparameters."
+              },
+              {
+                "paraId": "p7-5",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 7,
+                "quote": "5. (Federated) model evaluation: After the tasks have trained sufficiently (typically a few days, see below), the models are analyzed and good candidates selected. Analysis may include metrics computed on standard datasets in the datacenter, or federated evaluation wherein…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 7,
+                "quote": "6. Deployment: Finally, once a good model is selected, it goes through a standard model launch process, including manual quality assurance, live A/B testing (usually by using the new model on some devices and the previous generation model on other devices to compare their…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "1.1.1 The Lifecycle of a Model in Federated Learning",
+                "page": 8,
+                "quote": "staged rollout (so that poor behavior can be discovered and rolled back before affecting too many users). The specific launch process for a model is set by the owner of the application and is usually independent of how the model is trained. In other words, this step would…"
+              }
+            ]
+          },
+          {
+            "text": "Keeping aggregation separate from client computation lets advances in compression, differential privacy and secure multi-party computation work on simple primitives like sums and means. The price is that it excludes asynchronous SGD, where each update is applied immediately. The best-known algorithm, Federated Averaging, has each client run several local SGD steps, then averages the local models on the server.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "1.1.2 A Typical Federated Training Process",
+                "page": 9,
+                "quote": "The separation of the client computation, aggregation, and model update phases is not a strict requirement of federated learning, and it indeed excludes certain classes of algorithms, for example asynchronous SGD where each client’s update is immediately applied to the model,…"
+              },
+              {
+                "paraId": "p21-2",
+                "section": "1 M x i",
+                "page": 21,
+                "quote": "One of the most common approaches to optimization for federated learning is the Federated Averaging algorithm [337], an adaption of local-update or parallel SGD. 5 Here, each client runs some number of SGD steps locally, and then the updated local models are averaged to form…"
+              }
+            ]
+          },
+          {
+            "text": "The paper then explores variations: fully decentralized peer-to-peer learning with no central server, cross-silo FL where data may be split by features as well as by examples, and split learning, where a model is cut at a layer and clients send the cut-layer outputs, called smashed data, onward. It also covers non-IID types (feature skew, label skew, concept drift, concept shift, quantity skew), personalization, compression, privacy tools (secure multi-party computation, homomorphic encryption, trusted execution environments, differential privacy, zero-knowledge proofs), attacks and defenses, fairness, and system bias.",
+            "sources": [
+              {
+                "paraId": "p11-3",
+                "section": "2.1 Fully Decentralized / Peer-to-Peer Distributed Learning",
+                "page": 11,
+                "quote": "The key idea of fully decentralized learning is to replace communication with the server by peer-topeer communication between individual clients. The communication topology is represented as a connected graph in which nodes are the clients and an edge indicates a…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "2.2 Cross-Silo Federated Learning",
+                "page": 15,
+                "quote": "Data partitioning In the cross-device setting the data is assumed to be partitioned by examples. In the cross-silo setting, in addition to partitioning by examples, partitioning by features is of practical relevance. An example could be when two companies in different…"
+              },
+              {
+                "paraId": "p16-4",
+                "section": "2.3 Split Learning",
+                "page": 16,
+                "quote": "In contrast with the previous settings which focus on data partitioning and communication patterns, the key idea behind split learning [215, 460] 3 is to split the execution of a model on a per-layer basis between the clients and the server. This can be done for both training…"
+              },
+              {
+                "paraId": "p16-5",
+                "section": "2.3 Split Learning",
+                "page": 16,
+                "quote": "In the simplest configuration of split learning, each client computes the forward pass through a deep network up to a specific layer referred to as the cut layer . The outputs at the cut layer, referred to as smashed data , are sent to another entity (either the server or…"
+              },
+              {
+                "paraId": "p18-8",
+                "section": "3.1 Non-IID Data in Federated Learning",
+                "page": 18,
+                "quote": "• Feature distribution skew (covariate shift): The marginal distributions P i ( x ) may vary across clients, even if P ( y | x ) is shared. 4 For example, in a handwriting recognition domain, users who write the same words might still have different stroke width, slant, etc."
+              },
+              {
+                "paraId": "p18-9",
+                "section": "3.1 Non-IID Data in Federated Learning",
+                "page": 18,
+                "quote": "• Label distribution skew (prior probability shift): The marginal distributions P i ( y ) may vary across clients, even if P ( x | y ) is the same. For example, when clients are tied to particular geo-regions, the distribution of labels varies across clients — kangaroos are…"
+              },
+              {
+                "paraId": "p19-1",
+                "section": "3.1 Non-IID Data in Federated Learning",
+                "page": 19,
+                "quote": "• Same label, different features (concept drift): The conditional distributions P i ( x | y ) may vary across clients even if P ( y ) is shared. The same label y can have very different features x for different clients, e.g. due to cultural differences, weather effects,…"
+              },
+              {
+                "paraId": "p19-2",
+                "section": "3.1 Non-IID Data in Federated Learning",
+                "page": 19,
+                "quote": "• Same features, different label (concept shift): The conditional distribution P i ( y | x ) may vary across clients, even if P ( x ) is the same. Because of personal preferences, the same feature vectors in a training data item can have different labels. For example, labels…"
+              },
+              {
+                "paraId": "t19",
+                "section": "Tables, captions and short text (page 19)",
+                "page": 19,
+                "quote": "• Quantity skew or unbalancedness: Different clients can hold vastly different amounts of data."
+              },
+              {
+                "paraId": "p38-4",
+                "section": "4.1 Actors, Threat Models, and Privacy in Depth",
+                "page": 38,
+                "quote": "Achieving all the desired privacy properties for federated learning will typically require composing many of the tools and technologies described below into an end-to-end system, potentially both layering multiple strategies to protect the same part of the system (e.g.…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Non-IID objective: each of N clients has its own data distribution P_i and local loss f_i(x), the expected loss of model x on that client's data. The global goal F(x) is the average of the f_i(x) over all clients. In words, the model should do well on average across clients. If all P_i are identical, this reduces to the IID case.",
+            "sources": [
+              {
+                "paraId": "t25",
+                "section": "Tables, captions and short text (page 25)",
+                "page": 25,
+                "quote": "to unpredictable tail delays in computation/communication at/with the clients. | In this setting, each of N clients has a local data distribution P i and a local objective function | f i ( x ) = E z ∼P i [ f ( x ; z )] | F ( x ) = 1 | N | N X | i =1 | f i ( x ) . (2) | i…"
+              },
+              {
+                "paraId": "p25-4",
+                "section": "3.2.2 Optimization Algorithms and Convergence Rates for Non-IID Datasets",
+                "page": 25,
+                "quote": "Note that we recover the IID setting when each P i is identical. We will let F ∗ denote the minimum value of F , obtained the point x ∗ . Analogously, we will let f ∗"
+              }
+            ]
+          },
+          {
+            "text": "Convergence gap: the paper measures E[F(x_T)] − F(x*), the expected loss after T rounds minus the lowest possible loss. Rates in Table 5 combine an optimization term that shrinks as rounds grow, and a statistical term, σ/√(TKM), that shrinks with more rounds T, local steps K and clients per round M. Here H is how smooth the loss is and σ² bounds gradient noise. Mini-batch SGD gets O(H/T + σ/√(TKM)), accelerated mini-batch SGD gets H/T², and Wang and Joshi's local SGD analysis gets HM/T.",
+            "sources": [
+              {
+                "paraId": "t22",
+                "section": "Tables, captions and short text (page 22)",
+                "page": 22,
+                "quote": "Formally, for the IID setting let us standardize the stochastic optimization problem | min x ∈ R m F ( x ) := E | z ∼P [ f ( x ; z )] . | When analyzing the convergence rate of an algorithm with output x T after T iterations, we consider the term | E [ F ( x T )] − F ( x ∗ )…"
+              },
+              {
+                "paraId": "p22-3",
+                "section": "3.2.1 Optimization Algorithms and Convergence Rates for IID Datasets",
+                "page": 22,
+                "quote": "Baselines and state-of-the-art for convex problems In this section we review convergence results for H -smooth, convex (but not necessarily strongly convex) functions under the assumption that the variance of the stochastic gradients is bounded by σ 2 . More formally, by H…"
+              },
+              {
+                "paraId": "p22-6",
+                "section": "3.2.1 Optimization Algorithms and Convergence Rates for IID Datasets",
+                "page": 22,
+                "quote": "E z ∼P ∥∇ x f ( x ; z ) −∇ F ( x ) ∥≤ σ 2 ."
+              },
+              {
+                "paraId": "t23",
+                "section": "Tables, captions and short text (page 23)",
+                "page": 23,
+                "quote": "Method Comments Convergence | Baselines | mini-batch SGD batch size KM O | H | T + σ √ | TKM |  | SGD (on 1 worker, no communication) O | H | TK + σ √ | TK |  | Baselines with acceleration a | A-mini-batch SGD [294, 137] batch size KM O | H | T 2 + σ √ | TKM |  | A-SGD [294]…"
+              },
+              {
+                "paraId": "t21",
+                "section": "Tables, captions and short text (page 21)",
+                "page": 21,
+                "quote": "N Total number of clients M Clients per round T Total communication rounds K Local steps per round. | Table 4: Notation for the discussion of FL algorithms including Federated Averaging. | Server executes: | initialize x 0 for each round t = 1 , 2 , . . . , T do | S t ←…"
+              }
+            ]
+          },
+          {
+            "text": "Differential privacy: an algorithm A is (ε, δ)-differentially private if, for any set of outcomes S and any two adjacent datasets D and D′, the chance that A(D) lands in S is at most e^ε times the chance for D′, plus δ. In words, adding or removing one client's data barely changes what is released. Smaller ε and δ mean more privacy. User-level adjacency adds or removes all records of one client.",
+            "sources": [
+              {
+                "paraId": "p44-2",
+                "section": "4.2.2 Privacy-Preserving Disclosures",
+                "page": 44,
+                "quote": "The state-of-the-art model for quantifying and limiting information disclosure about individuals is differential privacy (DP) [167, 164, 165], which aims to introduce a level of uncertainty into the released model sufficient to mask the contribution of any individual user.…"
+              },
+              {
+                "paraId": "p44-3",
+                "section": "4.2.2 Privacy-Preserving Disclosures",
+                "page": 44,
+                "quote": "P ( A ( D ) ∈S ) ≤ e ε P ( A ( D ′ ) ∈S ) + δ. (3)"
+              },
+              {
+                "paraId": "p44-4",
+                "section": "4.2.2 Privacy-Preserving Disclosures",
+                "page": 44,
+                "quote": "In the context of FL, D and D ′ correspond to decentralized datasets that are adjacent if D ′ can be obtained from D by adding or subtracting all the records of a single client (user) [338]. This notion of differential privacy is referred to as user-level differential…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The paper runs no experiments of its own. It advises that FL research done in simulation should say which real-world aspects the simulation captures, and should be clear about where computation happens and what is communicated. It reviews results from other works instead.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "1.2 Federated Learning Research",
+                "page": 9,
+                "quote": "The remainder of this paper surveys many open problems that are motivated by the constraints and challenges of real-world federated learning settings, from training models on medical data from a hospital system to training using hundreds of millions of mobile devices.…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "1.2 Federated Learning Research",
+                "page": 9,
+                "quote": "This makes FL research somewhat different than other ML fields from an experimental perspective, leading to additional considerations in conducting FL research. In particular, when highlighting open problems, we have attempted, when possible, to also indicate relevant…"
+              },
+              {
+                "paraId": "p9-6",
+                "section": "1.2 Federated Learning Research",
+                "page": 9,
+                "quote": "• Of course, details of any simulations should be presented in order to make the research reproducible. But it is also important to explain which aspects of the real-world setting the simulation is designed to capture (and which it is not), in order to effectively make the…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "1.2 Federated Learning Research",
+                "page": 10,
+                "quote": "• Privacy and communication efficiency are always first-order concerns in FL, even if the experiments are simulations running on a single machine using public data. More so than with other types of ML, for any proposed approach it is important to be unambiguous about where…"
+              }
+            ]
+          },
+          {
+            "text": "Examples include Bonawitz et al., who propose overprovisioning, requesting updates from 1.3 M clients and accepting the first M. For typical cross-device values of T = 10^6 and M = 100, the local-step bound implies K = 1. Bhagoji et al. show that if 10% of participating devices are compromised, a backdoor can be introduced even with anomaly detectors at the server. Fang et al. found multiple Byzantine-resilient defenses did little against model poisoning in FL. One scheme reaches comparable accuracy to central DP with 16 or fewer bits of precision per value. Gradient-based architecture search cut the process from over 3000 GPU days to 1 GPU day.",
+            "sources": [
+              {
+                "paraId": "p24-5",
+                "section": "3.2.1 Optimization Algorithms and Convergence Rates for IID Datasets",
+                "page": 24,
+                "quote": "Local-update SGD methods where all M clients perform the same number of local updates may suffer from a common scalability issue—they can be bottlenecked if any one client unpredictably slows down or fails. Several approaches for dealing with this are possible, but it is far…"
+              },
+              {
+                "paraId": "p23-5",
+                "section": "3.2.1 Optimization Algorithms and Convergence Rates for IID Datasets",
+                "page": 23,
+                "quote": "By removing the bounded gradient assumption, Wang and Joshi [467] and Stich and Karimireddy [435] could further improve the optimization term to HM/T . These result show that if the number of local steps K is smaller than T/M 3 then the (optimal) statistical term is…"
+              },
+              {
+                "paraId": "p67-1",
+                "section": "5.1.2 Model Update Poisoning",
+                "page": 67,
+                "quote": "a single-shot attack may be enough to introduce a backdoor into a model [44]. Bhagoji et al. [67] shows that if 10% of the devices participating in federated learning are compromised, a backdoor can be introduced by poisoning the model sent back to the service provider, even…"
+              },
+              {
+                "paraId": "p66-5",
+                "section": "5.1.2 Model Update Poisoning",
+                "page": 66,
+                "quote": "Byzantine-resilient defenses One popular defense mechanism against untargeted model update poisoning attacks, especially Byzantine attacks, replaces the averaging step on the server with a robust estimate of the mean, such as median-based aggregators [116, 497], Krum [76],…"
+              },
+              {
+                "paraId": "p57-3",
+                "section": "4.4.3 Training with Distributed Differential Privacy",
+                "page": 57,
+                "quote": "i x i . Thus, the fundamental problem of interest is to identify the optimal algorithm A that achieves DP upon aggregation while also satisfying a fixed communication budget. Looking at the problem differently, for a fixed n , B , ε , and δ , what is the smallest l 1 or l 2…"
+              },
+              {
+                "paraId": "p31-3",
+                "section": "3.4.2 Neural Architecture Design",
+                "page": 31,
+                "quote": "Neural architecture search (NAS) in the federated learning setting is motivated by the drawbacks of the current practice of applying predefined deep learning models: the predefined architecture of a deep learning model may not be the optimal design choice when the data…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say the open problems are not comprehensive and reflect their own interests. They leave out non-learning problems on decentralized data, and legal and business issues. Baseline FL gives no formal privacy guarantee, since a previous model plus one user's gradient update could reveal a training example.",
+            "sources": [
+              {
+                "paraId": "p89-4",
+                "section": "8 Concluding Remarks",
+                "page": 89,
+                "quote": "The open problems discussed in this work are certainly not comprehensive, they reflect the interests and backgrounds of the authors. In particular, we do not discuss any non-learning problems which need to be solved in the course of a practical machine learning project, and…"
+              },
+              {
+                "paraId": "p37-3",
+                "section": "4 Preserving the Privacy of User Data",
+                "page": 37,
+                "quote": "While these features can offer significant practical privacy improvements over centralizing all the training data, there is still no formal guarantee of privacy in this baseline federated learning model. For instance, it is possible to construct scenarios in which information…"
+              }
+            ]
+          },
+          {
+            "text": "Many tools have costs. Secure enclaves are limited in memory and CPU-only. Achieving local differential privacy with good utility is hard. Secure Aggregation needs extra O(log M) bits per scalar, may leak through per-round aggregates, and cannot enforce well-formed inputs. Known convergence rates do not fully explain why Federated Averaging works so well. On the systems side, no on-device runtime yet meets the authors' requirements.",
+            "sources": [
+              {
+                "paraId": "p42-8",
+                "section": "4.2.1 Secure Computations",
+                "page": 42,
+                "quote": "Current secure enclaves are limited in terms of memory and provide access only to CPU resources, that is they do not allow processing on GPUs or machine learning processors (Tram`er and Boneh [447] explore how to combine TEEs with GPUs for machine learning inference).…"
+              },
+              {
+                "paraId": "p54-4",
+                "section": "4.4.2 Limitations of Existing Solutions",
+                "page": 54,
+                "quote": "Local differential privacy As previously discussed, LDP removes the need for a trusted central server by having each client perform a differentially private transformation to their report before sending it to the central server. LDP assumes that a user’s privacy comes solely…"
+              },
+              {
+                "paraId": "p33-5",
+                "section": "3.5 Communication and Compression",
+                "page": 33,
+                "quote": "Compatibility with differential privacy and secure aggregation Many algorithms used in federated learning such as Secure Aggregation [79] and mechanisms of adding noise to achieve differential privacy [3, 338] are not designed to work with compressed or quantized…"
+              },
+              {
+                "paraId": "p55-2",
+                "section": "4.4.2 Limitations of Existing Solutions",
+                "page": 55,
+                "quote": "Secure aggregation The Secure Aggregation protocols from [80, 58] have strong privacy guarantees when aggregating client reports. Moreover, the protocols are tailored to the setting of federated learning. For example, they are robust to clients dropping out during the…"
+              },
+              {
+                "paraId": "p35-1",
+                "section": "3.7 Executive summary",
+                "page": 35,
+                "quote": "• Optimization algorithms for federated learning are analyzed in Section 3.2 under different settings, e.g., convex and nonconvex functions, IID and non-IID data. Theoretical analysis has proven difficult for the parallel local updates commonly used in federated optimization,…"
+              },
+              {
+                "paraId": "p87-1",
+                "section": "7.4 On-Device Runtime",
+                "page": 87,
+                "quote": "To our best knowledge no solution exists yet that satisfies these requirements, and we expect the limited ability to run ML training on end user devices to become a hindrance to adoption of federated technologies."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper lists open problems. On optimization: whether Federated Averaging can close the gap to accelerated mini-batch SGD, when more than one local step helps or hurts, and when a global model beats per-device models. On communication: compression that works with Secure Aggregation and differential privacy.",
+            "sources": [
+              {
+                "paraId": "p24-4",
+                "section": "3.2.1 Optimization Algorithms and Convergence Rates for IID Datasets",
+                "page": 24,
+                "quote": "There are many open questions in federated optimization, even with IID data. Woodworth et al. [480] highlights several gaps between upper and lower bounds for optimization relevant to the federated learning setting, particularly for “intermittent communication graphs”, which…"
+              },
+              {
+                "paraId": "p27-2",
+                "section": "3.2.2 Optimization Algorithms and Convergence Rates for Non-IID Datasets",
+                "page": 27,
+                "quote": "We summarize recent theoretical results in Table 6. All the methods in Table 6 assume smoothness or Lipschitz gradients for the local functions on clients. The error bound is measured by optimal objective (1) for convex functions and norm of gradient for nonconvex functions.…"
+              },
+              {
+                "paraId": "p30-4",
+                "section": "3.3.3 Local Fine Tuning and Meta-Learning",
+                "page": 30,
+                "quote": "What can federated learning do for you that local training on one device cannot? When local datasets are small and the data is IID, FL clearly has an edge, and indeed, real-world applications of federated learning [491, 222, 112] benefit from training a single model across…"
+              },
+              {
+                "paraId": "p33-5",
+                "section": "3.5 Communication and Compression",
+                "page": 33,
+                "quote": "Compatibility with differential privacy and secure aggregation Many algorithms used in federated learning such as Secure Aggregation [79] and mechanisms of adding noise to achieve differential privacy [3, 338] are not designed to work with compressed or quantized…"
+              }
+            ]
+          },
+          {
+            "text": "On privacy: optimal communication, privacy and accuracy trade-offs for distributed DP, privacy accounting for discrete noise, and sub-model training that combines private information retrieval with sparse secure aggregation. On robustness and fairness: how data poisoning relates to model update poisoning, fairness without sensitive attributes, and measuring system-induced bias. On systems: tuning conflicting objectives, and building standard benchmarks and metrics.",
+            "sources": [
+              {
+                "paraId": "p57-3",
+                "section": "4.4.3 Training with Distributed Differential Privacy",
+                "page": 57,
+                "quote": "i x i . Thus, the fundamental problem of interest is to identify the optimal algorithm A that achieves DP upon aggregation while also satisfying a fixed communication budget. Looking at the problem differently, for a fixed n , B , ε , and δ , what is the smallest l 1 or l 2…"
+              },
+              {
+                "paraId": "p57-4",
+                "section": "4.4.3 Training with Distributed Differential Privacy",
+                "page": 57,
+                "quote": "Privacy accounting In the central model of DP, the subsampled Gaussian mechanism is often used to achieve DP, and the privacy budget is tightly tracked across rounds of FL using the moments accountant method (see discussion in Section 4.3). However, in the distributed setting…"
+              },
+              {
+                "paraId": "p58-6",
+                "section": "4.4.4 Preserving Privacy While Training Sub-Models",
+                "page": 58,
+                "quote": "Is it possible to achieve communication-efficient sub-model federated learning while also keeping the client’s sub-model choice private? One promising approach is to use PIR for private sub-model download, while aggregating model updates using a variant of secure aggregation…"
+              },
+              {
+                "paraId": "p58-7",
+                "section": "4.4.4 Preserving Privacy While Training Sub-Models",
+                "page": 58,
+                "quote": "Open problems in this area include characterizing the sparsity regimes associated with sub-model training problems of practical interest and developing of sparse secure aggregation techniques that are communication efficient in these sparsity regimes. It is also an open…"
+              },
+              {
+                "paraId": "p68-5",
+                "section": "5.1.3 Data Poisoning Attacks",
+                "page": 68,
+                "quote": "Relationship between model update poisoning and data poisoning Since data poisoning attacks eventually result in some alteration of a client’s output to the server, data poisoning attacks are special cases of model update poisoning attacks. On the other hand, it is not clear…"
+              },
+              {
+                "paraId": "p76-4",
+                "section": "6.2 Fairness Without Access to Sensitive Attributes",
+                "page": 76,
+                "quote": "Limited existing research has examined fairness without access to sensitive attributes. For example, this has been addressed using distributionally-robust optimization (DRO) which optimizes for the worstcase outcome across all individuals during training [225], and via…"
+              },
+              {
+                "paraId": "p84-4",
+                "section": "7.2.3 Open Challenges in Quantifying and Mitigating System Induced Bias",
+                "page": 84,
+                "quote": "We want to encourage further research to study how bias can be quantified and subsequently mitigated. A useful proxy metric for bias is to study the expected rate of contribution of a device to federated learning. In an unbiased system, this rate would be identical for every…"
+              },
+              {
+                "paraId": "p86-1",
+                "section": "7.3 System Parameter Tuning",
+                "page": 86,
+                "quote": "Defining reasonable composite objective functions, and designing algorithms to automatically tune these settings, has not been explored yet in the context of federated learning systems and hence remains a topic of future research."
+              },
+              {
+                "paraId": "p10-3",
+                "section": "1.2 Federated Learning Research",
+                "page": 10,
+                "quote": "Software libraries for federated learning simulation as well as standard datasets can help ease the challenges of conducting effective FL research; Appendix A summarizes some of the currently available options. Developing standard evaluation metrics and establishing standard…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nS[Central server] --> A[Step 1 Client selection]\nA --> B[Step 2 Broadcast model and program]\nB --> C[Step 3 Client computation on local data]\nC --> D[Step 4 Aggregation]\nD --> E[Step 5 Model update]\nE --> A\nD -.-> F[Secure aggregation]\nD -.-> G[Update compression]\nD -.-> H[Clipping and noise for DP]\nE --> I[Federated evaluation]\nI --> J[A/B test and staged rollout]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "IID vs non-IID data",
+        "explainer": "IID means every data point is drawn independently from the same distribution. Non-IID means different clients see different distributions, such as different label mixes, which makes shared training harder."
+      },
+      {
+        "name": "SGD and model averaging",
+        "explainer": "Stochastic gradient descent improves a model by small steps against the loss gradient on mini-batches. In federated averaging, clients take several steps locally and the server averages their models."
+      },
+      {
+        "name": "Differential privacy basics",
+        "explainer": "Differential privacy adds calibrated random noise so that one person's data barely changes the output. Smaller epsilon means stronger privacy but usually lower accuracy."
+      }
+    ],
     "tags": [
-      "machine learning",
-      "security"
+      "federated-learning",
+      "privacy",
+      "distributed-systems",
+      "survey",
+      "optimization"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Simulate Federated Averaging in PyTorch on MNIST with 100 virtual clients. Compare IID splits against label-skewed splits, vary local steps, then add update clipping and Gaussian noise to see the accuracy cost."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
