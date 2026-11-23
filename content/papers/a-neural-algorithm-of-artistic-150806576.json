@@ -14,31 +14,512 @@
     "q-bio.NC"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1508.06576",
   "pageUrl": "https://arxiv.org/abs/1508.06576",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "In fine art, especially painting, humans have mastered the skill to create unique visual experiences through composing a complex interplay between the content and style of an image. Thus far the algorithmic basis of this process is unknown and there exists no artificial system with similar capabilities. However, in other key areas of visual perception such as object and face recognition near-human performance was recently demonstrated by a class of biologically inspired vision models called Deep Neural Networks. Here we introduce an artificial system based on a Deep Neural Network that creates artistic images of high perceptual quality. The system uses neural representations to separate and recombine content and style of arbitrary images, providing a neural algorithm for the creation of artistic images. Moreover, in light of the striking similarities between performance-optimised artificial neural networks and biological vision, our work offers a path forward to an algorithmic understanding of how humans create and perceive artistic imagery.",
   "content": {
-    "kind": "abstract",
-    "hook": "Turn any photo into a Van Gogh",
-    "whyItMatters": "Neural style transfer was a viral demo that showed networks separate content from style.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Teaching a neural network to paint your photo like Van Gogh",
+    "whyItMatters": "Separates what an image shows from how it looks, so photos can be repainted in any artwork's style.",
+    "heroStat": {
+      "value": "1 × 10^-3",
+      "label": "content-to-style weight ratio (α/β) used for three of the five artworks in Fig 2"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Painters blend the content and style of an image, but the algorithmic basis was unknown and no artificial system could do it. Earlier separation work used simpler inputs like handwriting characters, faces or small figures.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Painters mix content and style",
+            "No artificial system did this",
+            "Earlier work used simple inputs"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Inside a CNN trained on object recognition, content and style representations are separable. Content comes from higher-layer feature responses. Style comes from correlations between filter responses across layers.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Content: higher-layer feature responses",
+            "Style: correlations between filters",
+            "Both can be changed independently"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Start from a white noise image. Use gradient descent to minimise a weighted sum of a content loss to the photograph and a style loss to the painting, both computed from VGG-Network features.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[White noise image] --> B[VGG features]\nP[Photograph] --> C[Content loss]\nS[Artwork] --> D[Style loss]\nB --> C\nB --> D\nC --> E[Weighted total loss]\nD --> E\nE --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "One photograph of the Neckarfront was rendered in the style of five artworks. Matching style up to higher layers gave smoother images. The ratio α/β trades photograph content against painting style.",
+        "visual": {
+          "kind": "stat",
+          "value": "5",
+          "label": "artworks whose styles were applied to one photograph in Fig 2"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say the method gives a new tool to study how art, style and content are perceived. They also state a testable hypothesis about neurons and suggest style features may improve style classification.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Tool to study perception of art",
+            "Testable hypothesis down to single neurons",
+            "Possible better style classification"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Painters can combine what a picture shows (its content) with how it looks (its style) to create unique visual experiences. The authors say the algorithmic basis of this skill was unknown, and no artificial system had similar abilities. Deep Neural Networks, however, had already reached near-human performance in object and face recognition.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Leon A. Gatys, 1 , 2 , 3 ∗ Alexander S. Ecker, 1 , 2 , 4 , 5 Matthias Bethge 1 , 2 , 4"
+              },
+              {
+                "paraId": "t1",
+                "section": "Tables, captions and short text (page 1)",
+                "page": 1,
+                "quote": "A Neural Algorithm of Artistic Style | 1 Werner Reichardt Centre for Integrative Neuroscience | and Institute of Theoretical Physics, University of T ̈ubingen, Germany | 2 Bernstein Center for Computational Neuroscience, T ̈ubingen, Germany | 3 Graduate School for Neural…"
+              }
+            ]
+          },
+          {
+            "text": "The networks used here are Convolutional Neural Networks (CNNs). A CNN is made of layers of small computational units that process an image step by step in a feed-forward way. Each layer acts like a collection of image filters, and each filter extracts one kind of feature. The output of a layer is a set of feature maps, which are differently filtered versions of the input image.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "The class of Deep Neural Networks that are most powerful in image processing tasks are | called Convolutional Neural Networks. Convolutional Neural Networks consist of layers of | small computational units that process visual information hierarchically in a feed-forward man-…"
+              }
+            ]
+          },
+          {
+            "text": "When a CNN is trained on object recognition, its deeper layers care more about what is in the image than about exact pixel values. The authors check this by rebuilding an image from the feature maps of a single layer. Rebuilding from lower layers (conv1_1, conv2_1, conv3_1) is almost perfect. Rebuilding from higher layers (conv4_1, conv5_1) loses detailed pixels but keeps the objects and their arrangement. So the feature responses in higher layers are called the content representation.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "The class of Deep Neural Networks that are most powerful in image processing tasks are | called Convolutional Neural Networks. Convolutional Neural Networks consist of layers of | small computational units that process visual information hierarchically in a feed-forward man-…"
+              },
+              {
+                "paraId": "t3",
+                "section": "Tables, captions and short text (page 3)",
+                "page": 3,
+                "quote": "Figure 1: Convolutional Neural Network (CNN) . A given input image is represented as a set of filtered images at each processing stage in the CNN. While the number of different filters increases along the processing hierarchy, the size of the filtered images is reduced by…"
+              }
+            ]
+          },
+          {
+            "text": "For style, the authors use a feature space originally designed to capture texture. It is built on the filter responses of each layer and consists of correlations between different filter responses over the spatial extent of the feature maps. Using several layers gives a stationary, multi-scale description that captures texture but not the global arrangement. This is called the style representation. The key finding is that content and style representations in the CNN are separable, so each can be changed independently.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "The class of Deep Neural Networks that are most powerful in image processing tasks are | called Convolutional Neural Networks. Convolutional Neural Networks consist of layers of | small computational units that process visual information hierarchically in a feed-forward man-…"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Again, we can visualise the information captured by these style feature spaces built on | different layers of the network by constructing an image that matches the style representation | of a given input image (Fig 1, style reconstructions). 10,11 Indeed reconstructions from…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The results use the VGG-Network, a CNN that the paper says rivals human performance on a common object recognition benchmark. The authors use the feature space of the 16 convolutional and 5 pooling layers of the 19 layer network and none of the fully connected layers. They replaced max-pooling with average pooling, which they found improves gradient flow and gives slightly more appealing results.",
+            "sources": [
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "tions generates a clear, testable hypothesis about the representation of image appearance down | to the single neuron level. The style representations simply compute the correlations between | different types of neurons in the network. Extracting correlations between neurons…"
+              }
+            ]
+          },
+          {
+            "text": "Every image is generated by gradient descent starting from a white noise image, which is simply a random image. Gradient descent repeatedly nudges the pixels to reduce a loss, a number that measures how far the current image is from a target. The gradient with respect to the image comes from standard error back-propagation.",
+            "sources": [
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Generally each layer in the network defines a non-linear filter bank whose complexity in- | creases with the position of the layer in the network. Hence a given input image ⃗x is encoded | ij is the activation | different layers of the hierarchy (Fig 1, content…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "i and j in layer l : | G l | ij = | X | k | F l | ik F l | jk . (3) | To generate a texture that matches the style of a given image (Fig 1, style reconstructions), | we use gradient descent from a white noise image to find another image that matches the style | representation…"
+              }
+            ]
+          },
+          {
+            "text": "To reconstruct content, the loss compares the feature responses of the generated image with those of the original photograph in a chosen layer. To reconstruct style, the loss compares Gram matrices (tables of correlations between filter responses) of the generated image and the artwork over several layers. To mix the two, both losses are minimised together, so the new image matches the photograph's content and the artwork's style at once.",
+            "sources": [
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Generally each layer in the network defines a non-linear filter bank whose complexity in- | creases with the position of the layer in the network. Hence a given input image ⃗x is encoded | ij is the activation | different layers of the hierarchy (Fig 1, content…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "i and j in layer l : | G l | ij = | X | k | F l | ik F l | jk . (3) | To generate a texture that matches the style of a given image (Fig 1, style reconstructions), | we use gradient descent from a white noise image to find another image that matches the style | representation…"
+              },
+              {
+                "paraId": "t12",
+                "section": "Tables, captions and short text (page 12)",
+                "page": 12,
+                "quote": "of the photograph in one layer of the network and the style representation of the painting in a | we minimise is | where α and β are the weighting factors for content and style reconstruction respectively. For | the images shown in Fig 2 we matched the content representation…"
+              }
+            ]
+          },
+          {
+            "text": "For the images in Fig 2, content was matched on layer conv4_2 and style on conv1_1, conv2_1, conv3_1, conv4_1 and conv5_1.",
+            "sources": [
+              {
+                "paraId": "t12",
+                "section": "Tables, captions and short text (page 12)",
+                "page": 12,
+                "quote": "of the photograph in one layer of the network and the style representation of the painting in a | we minimise is | where α and β are the weighting factors for content and style reconstruction respectively. For | the images shown in Fig 2 we matched the content representation…"
+              },
+              {
+                "paraId": "p12-5",
+                "section": "Methods",
+                "page": 12,
+                "quote": "and ‘conv5 1’ (E). The factor w l was always equal to one divided by the number of active layers"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Content loss (Eq 1): in a chosen layer, take the difference between the generated image's feature responses and the photograph's responses, square each difference and add them up. The loss is small when the new image produces nearly the same responses as the photograph in that layer.",
+            "sources": [
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Generally each layer in the network defines a non-linear filter bank whose complexity in- | creases with the position of the layer in the network. Hence a given input image ⃗x is encoded | ij is the activation | different layers of the hierarchy (Fig 1, content…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "Methods",
+                "page": 10,
+                "quote": "image. So let ⃗p and ⃗x be the original image and the image that is generated and P l and F l their"
+              }
+            ]
+          },
+          {
+            "text": "Content gradient (Eq 2): the derivative of this loss with respect to the layer's activations equals the response difference where the activation is positive, and zero where it is negative. Back-propagation turns this into a change on the image pixels, so the random image can be altered step by step until it gives the same response as the original.",
+            "sources": [
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Generally each layer in the network defines a non-linear filter bank whose complexity in- | creases with the position of the layer in the network. Hence a given input image ⃗x is encoded | ij is the activation | different layers of the hierarchy (Fig 1, content…"
+              }
+            ]
+          },
+          {
+            "text": "Gram matrix (Eq 3): the entry for filters i and j is the sum, over all positions, of filter i's response times filter j's response. In words, it measures how strongly two filters fire together across the image. Because positions are summed over, it keeps texture-like information but not where things are, which fits the claim that style captures texture and not global arrangement.",
+            "sources": [
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Generally each layer in the network defines a non-linear filter bank whose complexity in- | creases with the position of the layer in the network. Hence a given input image ⃗x is encoded | ij is the activation | different layers of the hierarchy (Fig 1, content…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "i and j in layer l : | G l | ij = | X | k | F l | ik F l | jk . (3) | To generate a texture that matches the style of a given image (Fig 1, style reconstructions), | we use gradient descent from a white noise image to find another image that matches the style | representation…"
+              }
+            ]
+          },
+          {
+            "text": "Style loss for one layer (Eq 4): square the differences between the Gram matrix of the generated image and that of the artwork, add them up, and divide by 4 times N squared times M squared. Here N is the number of filters in the layer and M is the height times the width of each feature map, so the division scales the loss by layer size.",
+            "sources": [
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "i and j in layer l : | G l | ij = | X | k | F l | ik F l | jk . (3) | To generate a texture that matches the style of a given image (Fig 1, style reconstructions), | we use gradient descent from a white noise image to find another image that matches the style | representation…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "Methods",
+                "page": 10,
+                "quote": "has N l feature maps each of size M l , where M l is the height times the width of the feature map."
+              }
+            ]
+          },
+          {
+            "text": "Total style loss (Eq 5): add the per-layer losses, each multiplied by a weight w_l. In the paper, w_l was one divided by the number of active layers (1/5 for the five layers used) and zero in all other layers. Eq 6 gives the matching gradient, which is again zero for negative activations.",
+            "sources": [
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "i and j in layer l : | G l | ij = | X | k | F l | ik F l | jk . (3) | To generate a texture that matches the style of a given image (Fig 1, style reconstructions), | we use gradient descent from a white noise image to find another image that matches the style | representation…"
+              },
+              {
+                "paraId": "p12-5",
+                "section": "Methods",
+                "page": 12,
+                "quote": "and ‘conv5 1’ (E). The factor w l was always equal to one divided by the number of active layers"
+              }
+            ]
+          },
+          {
+            "text": "Total loss (Eq 7): alpha times the content loss plus beta times the style loss. A larger alpha/beta ratio puts more emphasis on the photograph, and a smaller one puts more emphasis on the painting. The ratio was 1 × 10^-3 for Fig 2 B, C, D and 1 × 10^-4 for Fig 2 E, F.",
+            "sources": [
+              {
+                "paraId": "p12-2",
+                "section": "Methods",
+                "page": 12,
+                "quote": "L total ( ⃗p,⃗a,⃗x ) = α L content ( ⃗p,⃗x ) + β L style ( ⃗a,⃗x ) (7)"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "Methods",
+                "page": 12,
+                "quote": "1 / 5 in those layers, w l = 0 in all other layers) . The ratio α/β was either 1 × 10 − 3 (Fig 2 B,C,D)"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "Methods",
+                "page": 12,
+                "quote": "or 1 × 10 − 4 (Fig 2 E,F). Fig 3 shows results for different relative weightings of the content and"
+              },
+              {
+                "paraId": "t12",
+                "section": "Tables, captions and short text (page 12)",
+                "page": 12,
+                "quote": "of the photograph in one layer of the network and the style representation of the painting in a | we minimise is | where α and β are the weighting factors for content and style reconstruction respectively. For | the images shown in Fig 2 we matched the content representation…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors took a photograph of the Neckarfront in Tübingen, Germany, and combined its content with the style of five artworks: The Shipwreck of the Minotaur by Turner (1805), The Starry Night by van Gogh (1889), Der Schrei by Munch (1893), Femme nue assise by Picasso (1910) and Composition VII by Kandinsky (1913). The global arrangement of the photograph was preserved, while the colours and local structures came from the artwork.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Again, we can visualise the information captured by these style feature spaces built on | different layers of the network by constructing an image that matches the style representation | of a given input image (Fig 1, style reconstructions). 10,11 Indeed reconstructions from…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Figure 2: Images that combine the content of a photograph with the style of several well-known artworks. The images were created by finding an image that simultaneously matches the content representation of the photograph and the style representation of the artwork (see…"
+              }
+            ]
+          },
+          {
+            "text": "Fig 3 uses the style of Composition VII. Each row matches style on a larger subset of layers, from only conv1_1 up to all five layers. Higher layers give local structures of larger size and complexity, and a smoother, more continuous look. The visually most appealing images were usually made by matching style up to the highest layers.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "including only a smaller number of lower layers, leading to different visual experiences (Fig 3, | along the rows). When matching the style representations up to higher layers in the network, | local images structures are matched on an increasingly large scale, leading to a…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Figure 3: Detailed results for the style of the painting Composition VII by Wassily Kandinsky. The rows show the result of matching the style representation of increasing subsets of the CNN layers (see Methods). We find that the local image structures captured by the style…"
+              }
+            ]
+          },
+          {
+            "text": "The columns of Fig 3 change the ratio between content and style emphasis. With strong emphasis on style, the result is a texturised version of the artwork that hardly shows the photograph's content. With strong emphasis on content, the photograph is clearly identifiable but the painting's style is not as well matched.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "including only a smaller number of lower layers, leading to different visual experiences (Fig 3, | along the rows). When matching the style representations up to higher layers in the network, | local images structures are matched on an increasingly large scale, leading to a…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Figure 3: Detailed results for the style of the painting Composition VII by Wassily Kandinsky. The rows show the result of matching the style representation of increasing subsets of the CNN layers (see Methods). We find that the local image structures captured by the style…"
+              }
+            ]
+          },
+          {
+            "text": "The authors compare their approach with earlier work in words. Earlier separation of content and style used simpler inputs, such as handwriting characters, faces or small figures in different poses. Earlier texture transfer methods mainly use non-parametric techniques that directly manipulate pixels, while this method works in feature spaces that represent high-level content. They state that, to their knowledge, this is the first demonstration of image features separating content from style in whole natural images.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "including only a smaller number of lower layers, leading to different visual experiences (Fig 3, | along the rows). When matching the style representations up to higher layers in the network, | local images structures are matched on an increasingly large scale, leading to a…"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Previous work on separating content from style was evaluated on sensory inputs of much lesser | complexity, such as characters in different handwriting or images of faces or small figures in | different poses. 12,13 | In our demonstration, we render a given photograph in the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper says content and style cannot be completely disentangled. When mixing two images, there usually is no image that perfectly matches both constraints at once. The balance has to be adjusted for a specific pair of source images, and the paper used different ratios for different artworks.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "including only a smaller number of lower layers, leading to different visual experiences (Fig 3, | along the rows). When matching the style representations up to higher layers in the network, | local images structures are matched on an increasingly large scale, leading to a…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "Methods",
+                "page": 12,
+                "quote": "1 / 5 in those layers, w l = 0 in all other layers) . The ratio α/β was either 1 × 10 − 3 (Fig 2 B,C,D)"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "Methods",
+                "page": 12,
+                "quote": "or 1 × 10 − 4 (Fig 2 E,F). Fig 3 shows results for different relative weightings of the content and"
+              }
+            ]
+          },
+          {
+            "text": "The text provided shows results as example images judged by how they look. It does not report a numeric score or a benchmark comparison with other methods. The authors also note that average pooling gave slightly more appealing results than max-pooling, which is a visual judgement. Their ideas about biology are presented as a conjecture and a hypothesis, not as proven facts.",
+            "sources": [
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Previous work on separating content from style was evaluated on sensory inputs of much lesser | complexity, such as characters in different handwriting or images of faces or small figures in | different poses. 12,13 | In our demonstration, we render a given photograph in the…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "tions generates a clear, testable hypothesis about the representation of image appearance down | to the single neuron level. The style representations simply compute the correlations between | different types of neurons in the network. Extracting correlations between neurons…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper itself points to several next steps. The authors conjecture that moving to a stationary feature space like their style representation might give even better accuracy when classifying artworks by period. They also expect the method to help design new stimuli with two independent sources of variation, appearance and content, for studies ranging from psychophysics to functional imaging to electrophysiological recordings.",
+            "sources": [
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Previous work on separating content from style was evaluated on sensory inputs of much lesser | complexity, such as characters in different handwriting or images of faces or small figures in | different poses. 12,13 | In our demonstration, we render a given photograph in the…"
+              }
+            ]
+          },
+          {
+            "text": "On the biology side, the style representation just computes correlations between types of neurons. The authors note that this kind of computation is carried out by complex cells in the primary visual system (V1). They suggest that a similar computation at different stages along the ventral stream could give a content-independent representation of appearance, which gives a testable hypothesis down to the single neuron level.",
+            "sources": [
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Previous work on separating content from style was evaluated on sensory inputs of much lesser | complexity, such as characters in different handwriting or images of faces or small figures in | different poses. 12,13 | In our demonstration, we render a given photograph in the…"
+              },
+              {
+                "paraId": "t9",
+                "section": "Tables, captions and short text (page 9)",
+                "page": 9,
+                "quote": "tions generates a clear, testable hypothesis about the representation of image appearance down | to the single neuron level. The style representations simply compute the correlations between | different types of neurons in the network. Extracting correlations between neurons…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Photograph] --> B[VGG feature responses]\nC[Artwork] --> D[VGG feature responses]\nB --> E[Content representation at conv4_2]\nD --> F[Gram matrices at conv1_1 to conv5_1]\nG[White noise image] --> H[VGG feature responses]\nH --> I[Content loss]\nH --> J[Style loss]\nE --> I\nF --> J\nI --> K[Total loss alpha times content plus beta times style]\nJ --> K\nK --> L[Gradient descent on image pixels]\nL --> G",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "A CNN passes an image through layers of small filters. Each layer outputs feature maps showing where certain patterns appear. Early layers see edges and colours, and later layers respond to objects."
+      },
+      {
+        "name": "Gradient descent",
+        "explainer": "A way to improve something step by step. You compute how a loss changes with each variable, then nudge the variables in the direction that lowers the loss. Here the variables are image pixels."
+      },
+      {
+        "name": "Correlation and inner products",
+        "explainer": "An inner product multiplies two lists of numbers entry by entry and adds the results. A large value means the two lists are large together. The Gram matrix does this for every pair of filters."
+      }
+    ],
     "tags": [
-      "computer vision",
-      "neural networks"
+      "style-transfer",
+      "cnn",
+      "computer-vision",
+      "deep-learning"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a small notebook or web app using a pretrained VGG19 in PyTorch. It should compute a content loss on one layer and Gram-matrix style losses on five layers. Add sliders for the alpha/beta ratio and for which layers count, then compare max and average pooling."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
