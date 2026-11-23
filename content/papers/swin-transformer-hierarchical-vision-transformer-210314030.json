@@ -18,31 +18,577 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2103.14030",
   "pageUrl": "https://arxiv.org/abs/2103.14030",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "This paper presents a new vision Transformer, called Swin Transformer, that capably serves as a general-purpose backbone for computer vision. Challenges in adapting Transformer from language to vision arise from differences between the two domains, such as large variations in the scale of visual entities and the high resolution of pixels in images compared to words in text. To address these differences, we propose a hierarchical Transformer whose representation is computed with \\textbf{S}hifted \\textbf{win}dows. The shifted windowing scheme brings greater efficiency by limiting self-attention computation to non-overlapping local windows while also allowing for cross-window connection. This hierarchical architecture has the flexibility to model at various scales and has linear computational complexity with respect to image size. These qualities of Swin Transformer make it compatible with a broad range of vision tasks, including image classification (87.3 top-1 accuracy on ImageNet-1K) and dense prediction tasks such as object detection (58.7 box AP and 51.1 mask AP on COCO test-dev) and semantic segmentation (53.5 mIoU on ADE20K val). Its performance surpasses the previous state-of-the-art by a large margin of +2.7 box AP and +2.6 mask AP on COCO, and +3.2 mIoU on ADE20K, demonstrating the potential of Transformer-based models as vision backbones. The hierarchical design and the shifted window approach also prove beneficial for all-MLP architectures. The code and models are publicly available at~\\url{https://github.com/microsoft/Swin-Transformer}.",
   "content": {
-    "kind": "abstract",
-    "hook": "A Transformer that looks through shifted windows",
-    "whyItMatters": "Swin made vision Transformers efficient enough for detection and segmentation.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Swin: Shifting windows lets Transformers see images at every scale",
+    "whyItMatters": "It makes Transformers cost linear in image size, so one backbone can handle classification, detection and segmentation.",
+    "heroStat": {
+      "value": "58.7 box AP",
+      "label": "on COCO test-dev, +2.7 over the previous best (Copy-paste, without external data)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Transformers worked well for language, but images differ: visual objects vary in scale, and pixels are far more numerous than words. Global self-attention grows quadratically with image size, which is too costly for dense prediction.",
+        "visual": {
+          "kind": "stat",
+          "value": "Quadratic",
+          "label": "growth of global self-attention cost with image size"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Compute self-attention only inside small non-overlapping windows, so cost is linear. Then shift the window grid between consecutive layers so neighbouring windows exchange information. Merge patches in deeper layers to build hierarchical feature maps.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Attend within fixed-size windows",
+            "Shift windows in the next layer",
+            "Merge patches in deeper stages",
+            "Get multi-scale feature maps"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The image is cut into 4×4 patches. Four stages of Swin blocks follow, with patch merging between stages reducing resolution. Blocks alternate regular and shifted windows, with window size M = 7 by default.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Image] --> B[4x4 patches]\nB --> C[Stage 1 Swin blocks]\nC --> D[Merge then Stage 2]\nD --> E[Merge then Stage 3]\nE --> F[Merge then Stage 4]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On COCO test-dev, Swin-L reaches 58.7 box AP and 51.1 mask AP, +2.7 and +2.6 over the previous best. On ADE20K it gets 53.5 mIoU, and on ImageNet-1K 87.3% top-1 accuracy.",
+        "visual": {
+          "kind": "bars",
+          "unit": "mIoU on ADE20K val, higher is better",
+          "data": [
+            {
+              "label": "UperNet DeiT-S",
+              "value": 44,
+              "highlight": false
+            },
+            {
+              "label": "UperNet ResNet-101 (DLab.v3+ 44.1 excluded; UperNet)",
+              "value": 44.9,
+              "highlight": false
+            },
+            {
+              "label": "UperNet Swin-S",
+              "value": 49.3,
+              "highlight": false
+            },
+            {
+              "label": "UperNet Swin-L",
+              "value": 53.5,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors hope Swin Transformer can serve as a general-purpose vision backbone and encourage unified modelling of vision and language. They also say they look forward to investigating shifted windows in natural language processing.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Backbone for classification, detection, segmentation",
+            "Hope: unified vision and language modelling",
+            "Plan: study shifted windows in NLP"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "For years, convolutional neural networks (CNNs) have dominated computer vision, starting with AlexNet's strong result on the ImageNet classification challenge. Natural language processing (NLP) went a different way: it now mostly uses the Transformer, which uses attention to model long-range dependencies in data. Researchers have begun adapting Transformers to vision, with promising results on image classification.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Modeling in computer vision has long been dominated by convolutional neural networks (CNNs). Beginning with AlexNet [ 39 ] and its revolutionary performance on the ImageNet image classification challenge, CNN architectures have evolved to become increasingly powerful through"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "greater scale [ 30 , 76 ], more extensive connections [ 34 ], and more sophisticated forms of convolution [ 70 , 18 , 84 ]. With CNNs serving as backbone networks for a variety of vision tasks, these architectural advances have led to performance improvements that have…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "On the other hand, the evolution of network architectures in natural language processing (NLP) has taken a different path, where the prevalent architecture today is instead the Transformer [ 64 ]. Designed for sequence modeling and transduction tasks, the Transformer is…"
+              }
+            ]
+          },
+          {
+            "text": "The authors point to two differences between language and vision. First, scale: visual elements vary a lot in size, while tokens in existing Transformer models are all of a fixed scale. Second, resolution: images have far more pixels than passages have words, and self-attention, where every token is compared with every other token, has a cost that grows quadratically with image size. The earlier Vision Transformer (ViT) therefore produces feature maps of a single low resolution. That suits classification but is unsuitable as a general backbone for dense prediction tasks such as semantic segmentation, which needs a label for every pixel.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "backbone for computer vision, as it does for NLP and as CNNs do in vision. We observe that significant challenges in transferring its high performance in the language domain to the visual domain can be explained by differences between the two modalities. One of these…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2. Related Work",
+                "page": 3,
+                "quote": "Transformer based vision backbones Most related to our work is the Vision Transformer (ViT) [ 20 ] and its follow-ups [ 63 , 72 , 15 , 28 , 66 ]. The pioneering work of ViT directly applies a Transformer architecture on nonoverlapping medium-sized image patches for image…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2. Related Work",
+                "page": 3,
+                "quote": "resolution is high, due to its low-resolution feature maps and the quadratic increase in complexity with image size. There are a few works applying ViT models to the dense vision tasks of object detection and semantic segmentation by direct upsampling or deconvolution but…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Swin Transformer first splits an RGB image into non-overlapping 4 × 4 patches, as ViT does. Each patch becomes a token whose feature is its raw pixel values, so its size is 4 × 4 × 3 = 48. A linear embedding layer then projects this to an arbitrary dimension called C.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "3.1. Overall Architecture",
+                "page": 3,
+                "quote": "An overview of the Swin Transformer architecture is presented in Figure 3 , which illustrates the tiny version (Swin- T). It first splits an input RGB image into non-overlapping patches by a patch splitting module, like ViT. Each patch is treated as a “token” and its feature…"
+              }
+            ]
+          },
+          {
+            "text": "The network has four stages. Swin Transformer blocks keep the number of tokens unchanged. Between stages, patch merging layers reduce the tokens: each group of 2 × 2 neighbouring patches is concatenated into 4C features, and a linear layer outputs 2C. This cuts the token count by 4, a 2× downsampling of resolution. Stage 1 works at H/4 × W/4, and Stages 2, 3 and 4 at H/8 × W/8, H/16 × W/16 and H/32 × W/32. These match the resolutions of typical CNNs such as VGG and ResNet, so Swin can replace the backbone in existing methods.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "3.1. Overall Architecture",
+                "page": 3,
+                "quote": "Several Transformer blocks with modified self-attention computation ( Swin Transformer blocks ) are applied on these patch tokens. The Transformer blocks maintain the number of tokens ( H"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3.1. Overall Architecture",
+                "page": 3,
+                "quote": "To produce a hierarchical representation, the number of tokens is reduced by patch merging layers as the network gets deeper. The first patch merging layer concatenates the features of each group of 2 × 2 neighboring patches, and applies a linear layer on the 4 C -dimensional…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "3.1. Overall Architecture",
+                "page": 3,
+                "quote": "8 × W 8 . This first block of patch merging and feature transformation is denoted as “Stage 2”. The procedure is repeated twice, as “Stage 3” and “Stage 4”, with output resolutions of H"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3.1. Overall Architecture",
+                "page": 4,
+                "quote": "with the same feature map resolutions as those of typical convolutional networks, e.g., VGG [ 52 ] and ResNet [ 30 ]. As a result, the proposed architecture can conveniently replace the backbone networks in existing methods for various vision tasks."
+              }
+            ]
+          },
+          {
+            "text": "A Swin block is a standard Transformer block in which the usual multi-head self-attention (MSA) is replaced by a shifted-window version, followed by a 2-layer MLP with GELU in between. LayerNorm is applied before each module and a residual connection after it.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "3.1. Overall Architecture",
+                "page": 4,
+                "quote": "Swin Transformer block Swin Transformer is built by replacing the standard multi-head self attention (MSA) module in a Transformer block by a module based on shifted windows (described in Section 3.2 ), with other layers kept the same. As illustrated in Figure 3 (b), a Swin…"
+              }
+            ]
+          },
+          {
+            "text": "Attention is computed only inside windows that evenly tile the image without overlap. Each window holds M × M patches, with M = 7 by default. Because the window size is fixed, cost is linear in image size. But windows alone never exchange information, so consecutive blocks alternate two partitions: the regular one starting at the top-left, and one displaced by (⌊M/2⌋, ⌊M/2⌋) pixels. In the paper's example, an 8 × 8 feature map is split into 2 × 2 windows of size 4 × 4 (M = 4).",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "Self-attention in non-overlapped windows For efficient modeling, we propose to compute self-attention within local windows. The windows are arranged to evenly partition the image in a non-overlapping manner. Supposing each window contains M × M patches, the computational…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "where the former is quadratic to patch number hw , and the latter is linear when M is fixed (set to 7 by default). Global self-attention computation is generally unaffordable for a large hw , while the window based self-attention is scalable."
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "Shifted window partitioning in successive blocks The window-based self-attention module lacks connections across windows, which limits its modeling power. To introduce cross-window connections while maintaining the efficient computation of non-overlapping windows, we propose…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "As illustrated in Figure 2 , the first module uses a regular window partitioning strategy which starts from the top-left pixel, and the 8 × 8 feature map is evenly partitioned into 2 × 2 windows of size 4 × 4 ( M = 4 ). Then, the next module adopts a windowing configuration…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "2 ⌋ , ⌊ M 2 ⌋ ) pixels from the regularly partitioned windows. With the shifted window partitioning approach, consecutive Swin Transformer blocks are computed as"
+              }
+            ]
+          },
+          {
+            "text": "Shifting creates more windows, from ⌈h/M⌉ × ⌈w/M⌉ to (⌈h/M⌉+1) × (⌈w/M⌉+1), and some are smaller than M × M. Padding them is wasteful: going from 2 × 2 to 3 × 3 windows is 2.25 times more computation. Instead, the authors cyclically shift the feature map toward the top-left, so the number of batched windows stays the same, and a mask limits attention to within each sub-window.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "Efficient batch computation for shifted configuration An issue with shifted window partitioning is that it will result in more windows, from ⌈ h"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "M ⌉ +1) in the shifted configuration, and some of the windows will be smaller than M × M 4 . A naive solution is to pad the smaller windows to a size of M × M and mask out the padded values when computing attention. When the number of windows in regular partitioning is small,…"
+              }
+            ]
+          },
+          {
+            "text": "Each head also adds a relative position bias B to the attention similarity. Since relative position along each axis lies in [−M+1, M−1], a smaller table of (2M−1) × (2M−1) values is learned and B is read from it. A bias learnt in pre-training can initialise a model with a different window size by bi-cubic interpolation.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "Relative position bias In computing self-attention, we follow [ 49 , 1 , 32 , 33 ] by including a relative position bias B ∈ R M 2 × M 2 to each head in computing similarity:"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "where Q, K, V ∈ R M 2 × d are the query , key and value matrices; d is the query / key dimension, and M 2 is the number of patches in a window. Since the relative position along each axis lies in the range [ − M +1 , M − 1] , we parameterize a smaller-sized bias matrix ˆ B ∈…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "The learnt relative position bias in pre-training can be also used to initialize a model for fine-tuning with a different window size through bi-cubic interpolation [ 20 , 63 ]."
+              }
+            ]
+          },
+          {
+            "text": "There are four sizes. Swin-T: C = 96, layers {2, 2, 6, 2}. Swin-S: C = 96, {2, 2, 18, 2}. Swin-B: C = 128, {2, 2, 18, 2}. Swin-L: C = 192, {2, 2, 18, 2}. Swin-B is similar in size and compute to ViT-B/DeiT-B, while Swin-T, Swin-S and Swin-L are about 0.25×, 0.5× and 2× that. Each head has query dimension d = 32 and each MLP expansion is α = 4.",
+            "sources": [
+              {
+                "paraId": "p5-9",
+                "section": "3.3. Architecture Variants",
+                "page": 5,
+                "quote": "We build our base model, called Swin-B, to have of model size and computation complexity similar to ViT- B/DeiT-B. We also introduce Swin-T, Swin-S and Swin-L, which are versions of about 0.25 × , 0.5 × and 2 × the model size and computational complexity, respectively. Note…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "3.3. Architecture Variants",
+                "page": 5,
+                "quote": "where C is the channel number of the hidden layers in the first stage. The model size, theoretical computational complexity (FLOPs), and throughput of the model variants for ImageNet image classification are listed in Table 1 ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 gives the cost of global self-attention on an h × w grid of patches with C channels: 4hwC² + 2(hw)²C. The second term contains (hw)², so cost grows quadratically with the number of patches. Equation 2 gives the cost of window attention: 4hwC² + 2M²hwC. The quadratic term is replaced by M² × hw, so with M fixed the cost is linear in hw.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "Self-attention in non-overlapped windows For efficient modeling, we propose to compute self-attention within local windows. The windows are arranged to evenly partition the image in a non-overlapping manner. Supposing each window contains M × M patches, the computational…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "where the former is quadratic to patch number hw , and the latter is linear when M is fixed (set to 7 by default). Global self-attention computation is generally unaffordable for a large hw , while the window based self-attention is scalable."
+              }
+            ]
+          },
+          {
+            "text": "Equation 3 describes two successive blocks. In the first, window attention is applied to the layer-normalised input and added back to the input, then an MLP on the layer-normalised result is added back the same way. The second block repeats this with shifted-window attention instead.",
+            "sources": [
+              {
+                "paraId": "p4-8",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "2 ⌋ , ⌊ M 2 ⌋ ) pixels from the regularly partitioned windows. With the shifted window partitioning approach, consecutive Swin Transformer blocks are computed as"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "where ˆ z l and z l denote the output features of the (S)W- MSA module and the MLP module for block l , respectively;"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3.1. Overall Architecture",
+                "page": 4,
+                "quote": "Swin Transformer block Swin Transformer is built by replacing the standard multi-head self attention (MSA) module in a Transformer block by a module based on shifted windows (described in Section 3.2 ), with other layers kept the same. As illustrated in Figure 3 (b), a Swin…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 4 is attention itself: SoftMax(QKᵀ/√d + B)V. Queries Q and keys K are compared by dot product and scaled by √d, the relative position bias B is added, SoftMax turns the scores into weights, and those weights mix the values V. Q, K and V each have size M² × d.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "Relative position bias In computing self-attention, we follow [ 49 , 1 , 32 , 33 ] by including a relative position bias B ∈ R M 2 × M 2 to each head in computing similarity:"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 5,
+                "quote": "where Q, K, V ∈ R M 2 × d are the query , key and value matrices; d is the query / key dimension, and M 2 is the number of patches in a window. Since the relative position along each axis lies in the range [ − M +1 , M − 1] , we parameterize a smaller-sized bias matrix ˆ B ∈…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On ImageNet-1K (1.28M training images, 1,000 classes), regular training gives Swin-T 81.3% top-1 accuracy against 79.8% for DeiT-S at similar complexity. With ImageNet-22K pre-training, Swin-B obtains 86.4%, which is 2.4% higher than ViT with similar throughput, and Swin-L reaches 87.3%.",
+            "sources": [
+              {
+                "paraId": "p5-12",
+                "section": "4.1. Image Classification on ImageNet-1K",
+                "page": 5,
+                "quote": "Settings For image classification, we benchmark the proposed Swin Transformer on ImageNet-1K [ 19 ], which contains 1.28M training images and 50K validation images from 1,000 classes. The top-1 accuracy on a single crop is reported. We consider two training settings:"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4.1. Image Classification on ImageNet-1K",
+                "page": 6,
+                "quote": "Compared to the previous state-of-the-art Transformerbased architecture, i.e. DeiT [ 63 ], Swin Transformers noticeably surpass the counterpart DeiT architectures with similar complexities: +1.5% for Swin-T (81.3%) over DeiT-S (79.8%) using 224 2 input, and +1.5%/1.4% for…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4.1. Image Classification on ImageNet-1K",
+                "page": 6,
+                "quote": "Results with ImageNet-22K pre-training We also pretrain the larger-capacity Swin-B and Swin-L on ImageNet- 22K. Results fine-tuned on ImageNet-1K image classification are shown in Table 1 (b). For Swin-B, the ImageNet- 22K pre-training brings 1.8% ∼ 1.9% gains over training…"
+              }
+            ]
+          },
+          {
+            "text": "On COCO (118K training, 5K validation, 20K test-dev images), Swin-T gives consistent +3.4 to +4.2 box AP over ResNet-50 across four detection frameworks. With Cascade Mask R-CNN it beats DeiT-S by +2.5 box AP and +2.3 mask AP, and runs at 15.3 FPS versus 10.4. The best system, Swin-L with HTC++, reaches 58.7 box AP and 51.1 mask AP on test-dev.",
+            "sources": [
+              {
+                "paraId": "p6-8",
+                "section": "4.2. Object Detection on COCO",
+                "page": 6,
+                "quote": "Settings Object detection and instance segmentation experiments are conducted on COCO 2017, which contains 118K training, 5K validation and 20K test-dev images. An ablation study is performed using the validation set, and a system-level comparison is reported on test-dev. For…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4.2. Object Detection on COCO",
+                "page": 7,
+                "quote": "Comparison to ResNe(X)t Table 2 (a) lists the results of Swin-T and ResNet-50 on the four object detection frameworks. Our Swin-T architecture brings consistent +3.4 ∼ 4.2 box AP gains over ResNet-50, with slightly larger model size, FLOPs and latency."
+              },
+              {
+                "paraId": "p7-8",
+                "section": "4.2. Object Detection on COCO",
+                "page": 7,
+                "quote": "Comparison to DeiT The performance of DeiT-S using the Cascade Mask R-CNN framework is shown in Table 2 (b). The results of Swin-T are +2.5 box AP and +2.3 mask AP higher than DeiT-S with similar model size (86M vs. 80M) and significantly higher inference speed (15.3 FPS vs.…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.2. Object Detection on COCO",
+                "page": 7,
+                "quote": "Comparison to previous state-of-the-art Table 2 (c) compares our best results with those of previous state-ofthe-art models. Our best model achieves 58.7 box AP and 51.1 mask AP on COCO test-dev, surpassing the previous best results by +2.7 box AP (Copy-paste [ 26 ] without…"
+              }
+            ]
+          },
+          {
+            "text": "On ADE20K segmentation with UperNet, Swin-S scores 49.3 mIoU against 44.0 for DeiT-S, and Swin-L with ImageNet-22K pre-training reaches 53.5 mIoU, +3.2 over SETR's 50.3.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "4.3. Semantic Segmentation on ADE20K",
+                "page": 8,
+                "quote": "categories. It has 25K images in total, with 20K for training, 2K for validation, and another 3K for testing. We utilize UperNet [ 69 ] in mmseg [ 16 ] as our base framework for its high efficiency. More details are presented in the Appendix."
+              },
+              {
+                "paraId": "p8-3",
+                "section": "4.3. Semantic Segmentation on ADE20K",
+                "page": 8,
+                "quote": "Results Table 3 lists the mIoU, model size (#param), FLOPs and FPS for different method/backbone pairs. From these results, it can be seen that Swin-S is +5.3 mIoU higher (49.3 vs. 44.0) than DeiT-S with similar computation cost. It is also +4.4 mIoU higher than ResNet-101,…"
+              }
+            ]
+          },
+          {
+            "text": "Ablations on Swin-T show that shifted windows beat a single window partition by +1.1% top-1 on ImageNet-1K, +2.8 box AP and +2.2 mask AP on COCO, and +2.8 mIoU on ADE20K. Relative position bias beats having no position encoding or absolute position embedding. Absolute embedding adds 0.4% on classification but costs 0.2 box/mask AP on COCO and 0.6 mIoU on ADE20K. The cyclic-shift implementation gives 13%, 18% and 18% speed-ups on Swin-T, Swin-S and Swin-B over padding. Shifted windows are 4.1, 4.0 and 3.6 times faster than a naive sliding-window version, with similar accuracy.",
+            "sources": [
+              {
+                "paraId": "p8-5",
+                "section": "4.4. Ablation Study",
+                "page": 8,
+                "quote": "Shifted windows Ablations of the shifted window approach on the three tasks are reported in Table 4 . Swin-T with the shifted window partitioning outperforms the counterpart built on a single window partitioning at each stage by +1.1% top-1 accuracy on ImageNet-1K, +2.8 box…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "4.4. Ablation Study",
+                "page": 8,
+                "quote": "Relative position bias Table 4 shows comparisons of different position embedding approaches. Swin-T with relative position bias yields +1.2%/+0.8% top-1 accuracy on ImageNet-1K, +1.3/+1.5 box AP and +1.1/+1.3 mask AP"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "4.4. Ablation Study",
+                "page": 8,
+                "quote": "on COCO, and +2.3/+2.9 mIoU on ADE20K in relation to those without position encoding and with absolute position embedding, respectively, indicating the effectiveness of the relative position bias. Also note that while the inclusion of absolute position embedding improves…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "4.4. Ablation Study",
+                "page": 8,
+                "quote": "Different self-attention methods The real speed of different self-attention computation methods and implementations are compared in Table 5 . Our cyclic implementation is more hardware efficient than naive padding, particularly for deeper stages. Overall, it brings a 13%, 18%…"
+              },
+              {
+                "paraId": "p8-11",
+                "section": "4.4. Ablation Study",
+                "page": 8,
+                "quote": "The self-attention modules built on the proposed shifted window approach are 40.8 × /2.5 × , 20.2 × /2.5 × , 9.3 × /2.1 × , and 7.6 × /1.8 × more efficient than those of sliding windows in naive/kernel implementations on four network stages, respectively. Overall, the Swin…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, so these points come from its text. Swin-T has slightly larger model size, FLOPs and latency than ResNet-50. The authors also note that ResNe(X)t uses highly optimised Cudnn functions, while Swin uses built-in PyTorch functions that are not all well optimised, and they leave kernel optimisation for future work.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "4.2. Object Detection on COCO",
+                "page": 7,
+                "quote": "Comparison to ResNe(X)t Table 2 (a) lists the results of Swin-T and ResNet-50 on the four object detection frameworks. Our Swin-T architecture brings consistent +3.4 ∼ 4.2 box AP gains over ResNet-50, with slightly larger model size, FLOPs and latency."
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.2. Object Detection on COCO",
+                "page": 7,
+                "quote": "under different model capacity using Cascade Mask R- CNN. Swin Transformer achieves a high detection accuracy of 51.9 box AP and 45.0 mask AP, which are significant gains of +3.6 box AP and +3.3 mask AP over ResNeXt101- 64x4d, which has similar model size, FLOPs and latency.…"
+              }
+            ]
+          },
+          {
+            "text": "The strongest results rely on extra ingredients, such as ImageNet-22K pre-training, the HTC++ framework with tricks like soft-NMS, and multi-scale testing. Also, windows alone lack cross-window connections, which is why the shifting scheme is needed.",
+            "sources": [
+              {
+                "paraId": "p6-8",
+                "section": "4.2. Object Detection on COCO",
+                "page": 6,
+                "quote": "Settings Object detection and instance segmentation experiments are conducted on COCO 2017, which contains 118K training, 5K validation and 20K test-dev images. An ablation study is performed using the validation set, and a system-level comparison is reported on test-dev. For…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4.2. Object Detection on COCO",
+                "page": 7,
+                "quote": "RepPointsV2* [ 12 ] - - 52.1 - - - GCNet* [ 7 ] 51.8 44.7 52.3 45.4 - 1041G RelationNet++* [ 13 ] - - 52.7 - - - SpineNet-190 [ 21 ] 52.6 - 52.8 - 164M 1885G ResNeSt-200* [ 78 ] 52.5 - 53.3 47.1 - - EfficientDet-D7 [ 59 ] 54.4 - 55.1 - 77M 410G DetectoRS* [ 46 ] - - 55.7 48.5…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.2. Shifted Window based Self-Attention",
+                "page": 4,
+                "quote": "Shifted window partitioning in successive blocks The window-based self-attention module lacks connections across windows, which limits its modeling power. To introduce cross-window connections while maintaining the efficient computation of non-overlapping windows, we propose…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors say the shifted window approach also proves beneficial for all-MLP architectures. They hope Swin's performance encourages unified modelling of vision and language, so that knowledge from both fields can be shared more deeply, and they look forward to investigating shifted-window self-attention in natural language processing.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "This paper presents a new vision Transformer, called Swin Transformer, that capably serves as a general-purpose backbone for computer vision. Challenges in adapting Transformer from language to vision arise from differences between the two domains, such as large variations in…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "shifted window approach has much lower latency than the sliding window method, yet is similar in modeling power (see Tables 5 and 6 ). The shifted window approach also proves beneficial for all-MLP architectures [ 61 ]."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "It is our belief that a unified architecture across computer vision and natural language processing could benefit both fields, since it would facilitate joint modeling of visual and textual signals and the modeling knowledge from both domains can be more deeply shared. We…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5. Conclusion",
+                "page": 9,
+                "quote": "As a key element of Swin Transformer, the shifted window based self-attention is shown to be effective and efficient on vision problems, and we look forward to investigating its use in natural language processing as well."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[RGB image] --> B[Patch partition 4x4]\nB --> C[Linear embedding to C]\nC --> D[Stage 1 Swin blocks at H/4 x W/4]\nD --> E[Patch merging to 2C]\nE --> F[Stage 2 Swin blocks at H/8 x W/8]\nF --> G[Patch merging]\nG --> H[Stage 3 Swin blocks at H/16 x W/16]\nH --> I[Patch merging]\nI --> J[Stage 4 Swin blocks at H/32 x W/32]\nJ --> K[Hierarchical features for downstream tasks]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "computer vision",
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Self-attention",
+        "explainer": "Each token in a sequence computes similarity scores with other tokens using queries and keys, then takes a weighted average of their values. Comparing every token with every other makes the cost grow with the square of the sequence length."
+      },
+      {
+        "name": "CNN feature maps and backbones",
+        "explainer": "A backbone is the network that turns an image into feature maps, which task-specific heads use for classification, detection or segmentation. CNNs make feature maps smaller but richer as depth increases, giving multiple scales."
+      },
+      {
+        "name": "Computational complexity",
+        "explainer": "Complexity describes how cost grows with input size. Linear means doubling the input doubles the cost; quadratic means doubling it makes the cost four times larger, which becomes impractical for big images."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "vision-transformer",
+      "self-attention",
+      "backbone",
+      "object-detection",
+      "image-classification"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement window partitioning, the cyclic shift and attention mask in PyTorch, and build a tiny Swin-style classifier for CIFAR-10. Compare its accuracy and speed with a global-attention ViT at several image sizes."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
