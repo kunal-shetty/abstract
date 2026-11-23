@@ -14,32 +14,612 @@
     "cs.SI"
   ],
   "topic": "algorithms-theory",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1603.09320",
   "pageUrl": "https://arxiv.org/abs/1603.09320",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present a new approach for the approximate K-nearest neighbor search based on navigable small world graphs with controllable hierarchy (Hierarchical NSW, HNSW). The proposed solution is fully graph-based, without any need for additional search structures, which are typically used at the coarse search stage of the most proximity graph techniques. Hierarchical NSW incrementally builds a multi-layer structure consisting from hierarchical set of proximity graphs (layers) for nested subsets of the stored elements. The maximum layer in which an element is present is selected randomly with an exponentially decaying probability distribution. This allows producing graphs similar to the previously studied Navigable Small World (NSW) structures while additionally having the links separated by their characteristic distance scales. Starting search from the upper layer together with utilizing the scale separation boosts the performance compared to NSW and allows a logarithmic complexity scaling. Additional employment of a heuristic for selecting proximity graph neighbors significantly increases performance at high recall and in case of highly clustered data. Performance evaluation has demonstrated that the proposed general metric space search index is able to strongly outperform previous opensource state-of-the-art vector-only approaches. Similarity of the algorithm to the skip list structure allows straightforward balanced distributed implementation.",
   "content": {
-    "kind": "abstract",
-    "hook": "The graph algorithm inside every vector database",
-    "whyItMatters": "HNSW makes nearest-neighbour search fast, powering RAG and recommendations.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "A skip list of graphs finds nearest neighbors in logarithmic time",
+    "whyItMatters": "Fast approximate nearest neighbor search that scales logarithmically and stays robust on clustered and low-dimensional data.",
+    "heroStat": {
+      "value": "Almost 3 orders of magnitude",
+      "label": "gain over NSW on the wiki-8 dataset (JS-divergence), the lowest-dimensional test"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Naive nearest neighbor search checks every stored element, so cost grows linearly. The earlier graph method NSW scales only polylogarithmically and could lose to tree-based algorithms by several orders of magnitude on low-dimensional data.",
+        "visual": {
+          "kind": "stat",
+          "value": "Linear",
+          "label": "cost of naive search grows with the number of stored elements"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Split graph links by length scale into layers. Each element gets a random top layer with exponentially decaying probability. Search starts at the sparse top layer, like a skip list, but with proximity graphs instead of linked lists.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Random top layer per element",
+            "Top layer holds only longest links",
+            "Lower layers hold shorter links",
+            "Search drops layer by layer"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Search greedily in the top layer until a local minimum, then drop to the next layer from that element. At layer 0, keep a list of ef best candidates and return the K nearest.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Enter at top layer] --> B[Greedy walk to local minimum]\nB --> C[Drop to next layer]\nC --> D{Layer 0 reached?}\nD -->|No| B\nD -->|Yes| E[Search with ef candidates]\nE --> F[Return K nearest]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On a 200M subset of SIFT, HNSW built its index much faster than Faiss, which uses product quantization. HNSW used more RAM, 64 Gb versus 30 Gb and 23.5 Gb, but reached much higher accuracy.",
+        "visual": {
+          "kind": "stat",
+          "value": "42 minutes",
+          "label": "HNSW build time on 200M SIFT with efConstruction=40, versus 11 to 12 hours for Faiss"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims HNSW supports incremental indexing and works across all tested datasets. It plans to infer M automatically, test on 1B SIFT and 1B DEEP, add updates and removal, and use skip list techniques for distribution.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Incremental indexing supported",
+            "Best on every tested dataset",
+            "Plan: infer M automatically",
+            "Plan: element updates and removal",
+            "Plan: 1B SIFT and 1B DEEP tests"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "K-nearest neighbor search (K-NNS) assumes a distance function between data elements and tries to find the K stored elements closest to a query. The naive way measures the distance from the query to every element, so its cost grows linearly with the dataset size, which is infeasible for large datasets. Exact methods give a big speedup only for low-dimensional data because of the curse of dimensionality. Approximate search (K-ANNS) allows a few errors. Its quality is the recall: the number of true nearest neighbors found divided by K.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "onstantly growing amount of the available information resources has led to high demand in scalable and efficient similarity search data structures. One of the generally used approaches for information search is the K-Nearest Neighbor Search (K-NNS). The K-NNS assumes you have…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "Exact solutions for K-NNS [3-5] may offer a substantial search speedup only in case of relatively low dimensional data due to “curse of dimensionality”. To overcome this problem a concept of Approximate Nearest Neighbors Search (K-ANNS) was proposed, which relaxes the…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "errors. The quality of an inexact search (the recall) is defined as the ratio between the number of found true nearest neighbors and K. The most popular K-ANNS solutions are based on approximated versions of tree algorithms [6, 7], locality-sensitive hashing (LSH) [8, 9] and…"
+              }
+            ]
+          },
+          {
+            "text": "Popular approximate approaches use trees, locality-sensitive hashing (LSH) and product quantization (PQ). Proximity graph methods, where each element links to nearby elements, have recently done better on high-dimensional data. Their search is greedy routing: start at an enter point, look at the neighbors of the current node, move to the one closest to the query, and keep track of the best nodes found. The drawbacks are a power-law growth of steps with dataset size and a possible loss of global connectivity on clustered data.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1 I NTRODUCTION",
+                "page": 1,
+                "quote": "errors. The quality of an inexact search (the recall) is defined as the ratio between the number of found true nearest neighbors and K. The most popular K-ANNS solutions are based on approximated versions of tree algorithms [6, 7], locality-sensitive hashing (LSH) [8, 9] and…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2 R ELATED WORKS",
+                "page": 2,
+                "quote": "2.1 Proximity graph techniques In the vast majority of studied graph algorithms searching takes a form of greedy routing in k-Nearest Neighbor (k-NN) graphs [10, 18-26]. For a given proximity graph, we start the search at some enter point (it can be random or supplied by a…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "2 R ELATED WORKS",
+                "page": 2,
+                "quote": "The main drawbacks of the k-NN graph approaches are: 1) the power law scaling of the number of steps with the dataset size during the routing process [28, 29]; 2) a possible loss of global connectivity which leads to poor search results on clusetered data. To overcome these…"
+              }
+            ]
+          },
+          {
+            "text": "Navigable Small World (NSW) inserts elements in random order and links each to its M closest neighbors found so far. Links made early become bridges between hubs, giving a logarithmic number of hops. Still, the number of distance computations is roughly hops times the average node degree on the path, and both grow logarithmically, so the total is polylogarithmic. On low-dimensional data NSW could lose to tree-based algorithms by several orders of magnitude.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "2 R ELATED WORKS",
+                "page": 2,
+                "quote": "In [25, 26, 30] authors proposed a proximity graph K - ANNS algorithm called Navigable Small World (NSW, also known as Metricized Small World, MSW), which utilized navigable graphs, i.e. graphs with logarithmic or polylogarithmic scaling of the number of hops during the…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "2 R ELATED WORKS",
+                "page": 2,
+                "quote": "Construction phase of the NSW structure can be efficiently parallelized without global synchronization and without mesuarable effect on accuracy [26], being a good choice for distributed search systems. The NSW approach delivered the state-of-the-art performance on some…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2 R ELATED WORKS",
+                "page": 2,
+                "quote": "severe performance degradation on low dimensional datasets (on which NSW could lose to tree-based algorithms by several orders of magnitude [34])."
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3 M OTIVATION",
+                "page": 3,
+                "quote": "The reason for the polylogarithmic complexity scaling of a single greedy search in NSW is that the overall number of distance computations is roughly proportional to a product of the average number of greedy algorithm hops by the average degree of the nodes on the greedy…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Hierarchical NSW (HNSW) separates links by length scale into layers. Each element gets a random maximum layer drawn with an exponentially decaying probability, so higher layers hold far fewer elements. Every layer holds a proximity graph over its elements. The top layer has only the longest links and lower layers have shorter ones. This gives a logarithmic expected number of layers, and the number of connections per element can be kept constant.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Abstract — We present a new approach for the approximate K-nearest neighbor search based on navigable small world graphs with controllable hierarchy (Hierarchical NSW, HNSW). The proposed solution is fully graph-based, without any need for additional search structures, which…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3 M OTIVATION",
+                "page": 3,
+                "quote": "The idea of Hierarchical NSW algorithm is to separate the links according to their length scale into different layers and then search in a multilayer graph. In this case we can evaluate only a needed fixed portion of the connections for each element independently of the…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "3 M OTIVATION",
+                "page": 3,
+                "quote": "the longest links (the “zoom-in” phase). The algorithm greedily traverses through the elements from the upper layer until a local minimum is reached (see Fig. 1 for illustration). After that, the search switches to the lower layer (which has shorter links), restarts from the…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3 M OTIVATION",
+                "page": 3,
+                "quote": "One way to form such a layered structure is to explicitly set links with different length scales by introducing layers. For every element we select an integer level l which defines the maximum layer for which the element belongs to. For all elements in a layer a proximity…"
+              }
+            ]
+          },
+          {
+            "text": "To search, start at the enter point in the top layer and move greedily until no neighbor is closer to the query. Then drop to the next layer, restarting from that local minimum, and repeat. In upper layers the parameter ef is 1, which is plain greedy search. At layer 0 the algorithm keeps a dynamic list of the ef closest elements found. It repeatedly evaluates the neighbors of the closest unevaluated element in the list and stops when every element in the list has been evaluated. The K nearest elements of that list are returned.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 4,
+                "quote": "The first phase of the insertion process starts from the top layer by greedily traversing the graph in order to find the ef closest neighbors to the inserted element q in the layer. After that, the algorithm continues the search from the next layer using the found closest…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 4,
+                "quote": "Algorithm 2 SEARCH-LAYER( q , ep , ef , l c ) Input : query element q , enter points ep , number of nearest to q elements to return ef , layer number l c Output : ef closest neighbors to q 1 v ← ep // set of visited elements 2 C ← ep // set of candidates 3 W ← ep // dynamic…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "Algorithm 5 K-NN-SEARCH( hnsw, q , K , ef ) Input : multilayer graph hnsw , query element q , number of nearest neighbors to return K, size of the dynamic candidate list ef Output : K nearest elements to q 1 W ← ∅ // set for the current nearest elements 2 ep ← get enter point…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "During the first phase of the search the ef parameter is set to 1 (simple greedy search) to avoid introduction of additional parameters."
+              }
+            ]
+          },
+          {
+            "text": "Insertion follows the same path. The new element draws its level, moves greedily through the layers above it, and from its own level down to layer 0 uses efConstruction to collect candidates. It then picks M neighbors and adds links in both directions. If a neighbor ends up with more than Mmax links (Mmax0 on layer 0), its list is shrunk with the same selection routine. If the new level is above the current top layer, the new element becomes the enter point.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 4,
+                "quote": "Algorithm 1 INSERT( hnsw, q , M , M max , efConstruction , m L ) Input : multilayer graph hnsw , new element q , number of established connections M , maximum number of connections for each element per layer M max , size of the dynamic candidate list efConstruction ,…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "When the search reaches the layer that is equal or less than l, the second phase of the construction algorithm is initiated. The second phase differs in two points: 1) the ef parameter is increased from 1 to efConstruction in order to control the recall of the greedy search…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "Two methods for the selection of M neighbors from the candidates were considered: simple connection to the closest elements (alg. 3) and the heuristic that accounts for the distances between the candidate elements to create connections in diverse directions (alg. 4),…"
+              }
+            ]
+          },
+          {
+            "text": "Two neighbor selection methods were considered. The simple one takes the M closest candidates. The heuristic examines candidates from the nearest and creates a connection only if the candidate is closer to the inserted element compared to any already connected candidate. This yields diverse directions and helps keep clusters connected. With enough candidates it gives the relative neighborhood graph as a subgraph.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3 M OTIVATION",
+                "page": 4,
+                "quote": "For the selection of the proximity graph connections during the element insertion we utilize a heuristic that takes into account the distances between the candidate elements to create diverse connections (a similar algorithm was utilized in the spatial approximation tree [4]…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3 M OTIVATION",
+                "page": 4,
+                "quote": "When the number of candidates is large enough the heuristic allows getting the exact relative neighborhood graph [46] as a subgraph, a minimal subgraph of the Delaunay graph deducible by using only the distances between the nodes. The relative neighborhood graph allows easily…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "Two methods for the selection of M neighbors from the candidates were considered: simple connection to the closest elements (alg. 3) and the heuristic that accounts for the distances between the candidate elements to create connections in diverse directions (alg. 4),…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "Algorithm 4 SELECT-NEIGHBORS-HEURISTIC( q , C , M, l c , extendCandidates, keep- PrunedConnections ) Input : base element q , candidate elements C , number of neighbors to return M, layer number l c , flag indicating whether or not to extend candidate list extendCandidates ,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The level of a new element is the floor of minus the natural log of a uniform random number between 0 and 1, multiplied by mL. In words: taking minus the log of a random number makes high values rare, so most elements stay in low layers, and mL stretches or shrinks this. Setting mL to zero gives a single layer, which behaves like a k-NN graph or NSW depending on Mmax0.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 4,
+                "quote": "Algorithm 1 INSERT( hnsw, q , M , M max , efConstruction , m L ) Input : multilayer graph hnsw , new element q , number of established connections M , maximum number of connections for each element per layer M max , size of the dynamic candidate list efConstruction ,…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "4.1 Influence of the construction parameters Algorithm construction parameters m L and M max0 are responsible for maintaining the small world navigability in the constructed graphs. Setting m L to zero (this corresponds to a single layer in the graph) and M max0 to M leads to…"
+              }
+            ]
+          },
+          {
+            "text": "A simple choice is mL = 1/ln(M), matching a skip list probability p = 1/M with an average overlap of a single element between layers. The paper also suggests Mmax0 = 2·M. Setting Mmax0 to M caused a very strong performance penalty at high recall, while going higher caused slowdown and extra memory use.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "To achieve the optimum performance advantage of the controllable hierarchy, the overlap between neighbors on different layers (i.e. percent of element neighbors that are also belong to other layers) has to be small. In order to decrease the overlap we need to decrease the m L…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 5,
+                "quote": "A simple choice for the optimal m L is 1/ln(M), this corresponds to the skip list parameter p=1/M with an average single element overlap between the layers. Simulations done on an Intel Core i7 5930K CPU show that the proposed selection of m L is a reasonable choice (see Fig.…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 6,
+                "quote": "Selection of the M max0 (the maximum number of connections that an element can have in the zero layer) also has a strong influence on the search performance, especially in case of high quality (high recall) search. Simulations show that setting M max0 to M (this corresponds…"
+              }
+            ]
+          },
+          {
+            "text": "For search cost, assume exact Delaunay graphs. The chance that the next node on a walk belongs to the upper layer is p = exp(-mL). The search on a layer always ends before reaching such a node, so the chance of not having finished after s steps is bounded by exp(-s·mL). Summing this geometric series gives an expected number of steps of at most S = 1/(1-exp(-mL)), which does not depend on dataset size. If node degree is capped by a constant C, each layer costs at most C·S distance computations. With an expected number of layers that scales as O(log(N)), the total is O(log(N)). Construction then scales as O(N·log(N)) for relatively low-dimensional data.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "4.2.1 Search complexity The complexity scaling of a single search can be strictly analyzed under the assumption that we build exact Delaunay graphs instead of the approximate ones. Suppose we have found the closest element on some layer (this is guaranteed by having the…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "Indeed, the layers are not correlated with the spatial positions of the data elements and, thus, when we traverse the graph there is a fixed probability p=exp(-m L ) that the next node belongs to the upper layer. However, the search on the layer always terminates before it…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "If we assume that the average degree of a node in the Delaunay graph is capped by a constant C in the limit of the large dataset (this is the case for random Euclid data [48], but can be in principle violated in exotic spaces), then the overall average number of distance…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "by the construction scales as O(log(N)), the overall complexity scaling is O(log(N)), in agreement with the simulations on low dimensional datasets."
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "Thus, the insertion complexiy scaling is the same as the one for the search, meaning that at least for relatively low dimensional datasets the construction time scales as O(N∙log(N))."
+              }
+            ]
+          },
+          {
+            "text": "Memory per element is (Mmax0 + mL·Mmax) times bytes per link. With four-byte integers, up to about four billion elements, and M between 6 and 48, this is about 60-450 bytes per object, excluding the data itself.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "4.2 Complexity analysis",
+                "page": 8,
+                "quote": "4.2.3 Memory cost The memory consumption of the Hierarchical NSW is mostly defined by the storage of graph connections. The number of connections per element is M max0 for the zero layer and M max for all other layers. Thus, the average memory consumption per element is (M…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "HNSW was written in C++ inside the Non Metric Space Library (nmslib). Against baseline NSW on random vectors, it used far fewer distance computations, especially at high recall. On 8-dimensional random data at recall 0.95 for 10-NN, its scaling was not worse than logarithmic and it beat NSW at every dataset size.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 8,
+                "quote": "The Hierarchical NSW algorithm was implemented in C++ on top of the Non Metric Space Library (nmslib) [49] 1 , which already had a functional NSW implementation (under name “sw-graph”). Due to several limitations posed by the library, to achieve a better performance, the…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 8,
+                "quote": "Fig. 12(a) presents a comparison of Hierarchical NSW to the basic NSW algorithm for d=4 random hypercube data made on a Core i5 2400 CPU (10-NN search). Hierarchical NSW uses much less distance computations during a search on the dataset, especially at high recalls."
+              },
+              {
+                "paraId": "p8-8",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 8,
+                "quote": "The scalings of the algorithms on a d=8 random hypercube dataset for a 10-NN search with a fixed recall of 0.95 are presented in Fig. 12(b). It clearly demostrates that Hierarchical NSW has a complexity scaling for this setting not worse than logarithmic and outperforms NSW…"
+              }
+            ]
+          },
+          {
+            "text": "The main comparison used the ann-benchmark testbed, single-threaded, with 1000 queries. Rivals were NSW, FLANN, Annoy, VP-tree and FALCONN (GloVe only). Datasets were SIFT, GloVe, CoPhIR, 30M random vectors with d=4, DEEP and MNIST. On SIFT, GloVe, DEEP and CoPhIR, HNSW clearly beat the rivals by a large margin. On d=4 it was slightly faster than Annoy at high recall and strongly outperformed the others.",
+            "sources": [
+              {
+                "paraId": "p8-9",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 8,
+                "quote": "5.2 Comparison in Euclid spaces The main part of the comparison was carried out on vector datasets with use of the popular K-ANNS benchmark ann-benchmark 3 as a testbed. The testing system utilizes python bindings of the algorithms – it consequentially runs the K-ANN search…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 8,
+                "quote": "1. Baseline NSW algorithm from nmslib 1.1 (“sw-graph”). 2. FLANN 1.8.4 [6]. A popular library 4 containing several algorithms, built-in in OpenCV 5 . We used the available auto-tuning procedure with several reruns to infer the best parameters. 3. Annoy 6 , 02.02.2016 build. A…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 9,
+                "quote": "based on random projection tree forest. 4. VP-tree. A general metric space algorithm with metric pruning [50] implemented as a part of nmslib 1.1. 5. FALCONN 7 , version 1.2. A new efficient LSH algorithm for cosine similarity data [51]. The comparison was done on a 4X Xeon…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 9,
+                "quote": "The parameters and description of the used datasets are outlined in Table 1. For all of the datasets except GloVe we used the L 2 distance. For GloVe we used the cosine similarity which is equivalent to L 2 after vector normalization. The brute-force (BF) time is measured by…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 9,
+                "quote": "Results for the vector data are presented in Fig. 13. For SIFT, GloVE, DEEP and CoPhIR datasets Hierarchical NSW clearly outperforms the rivals by a large margin. For low dimensional data (d=4) Hierarchical NSW is"
+              }
+            ]
+          },
+          {
+            "text": "In general metric spaces, a subset of tests where NSW did poorly was repeated. HNSW was the leader on every tested dataset. The biggest gain over NSW, almost 3 orders of magnitude, was on wiki-8 with JS-divergence, which had been a stumbling block for NSW.",
+            "sources": [
+              {
+                "paraId": "p9-4",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 9,
+                "quote": "5.3 Comparison in general spaces A recent comparison of algorithms [34] in general spaces (i.e. non-symmetric or with violation of triangle inequality) showed that the baseline NSW algorithm has severe problems on low dimensional datasets. To test the performance of the…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 10,
+                "quote": "The datasets are summarized in Table 2. Further details of the datasets, spaces and algorithm parameter selection can be found in the original work [34]. The bruteforce (BF) time is measured by the nmslib library."
+              },
+              {
+                "paraId": "p10-2",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 10,
+                "quote": "The results are presented in Fig. 14. Hierarchical NSW significantly improves the performance of NSW and is a leader for any of the tested datasets. The strongest enhancement over NSW, almost by 3 orders of magnitude is observed for the dataset with the lowest dimensionality,…"
+              }
+            ]
+          },
+          {
+            "text": "On a 200M subset of 1B SIFT, HNSW was compared with Faiss PQ algorithms. HNSW needed 5.6 hours or 42 minutes to build and 64 Gb of peak memory. Faiss needed 12 or 11 hours and 30 or 23.5 Gb. HNSW needed significantly more RAM but reached much higher accuracy, with a massive search speed advantage and much faster construction.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 10,
+                "quote": "against PQ algorithms we used the facebook Faiss library 8 as the baseline (a new library with state-of-the-art PQ algorithms [12, 15] implementations, released after the current manuscript was submitted) compiled with the OpenBLAS backend. The tests where done for a 200M…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 11,
+                "quote": "The results are presented in Fig. 15 with summarization of the parameters in Table 3. The peak memory consumption was measured by using linux “time –v” tool in separate test runs after index construction for both of the algorithms. Even though Hierarchical NSW requires…"
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "10 IEEE TRANSACTIONS ON JOURNAL NAME, MANUSCRIPT ID |  | memory management were used in this case for Hierarchical NSW leading to some performance loss. | To compare the performance of Hierarchical NSW | 8 https://github.com/facebookresearch/faiss 2017 May build. From 2018…"
+              }
+            ]
+          },
+          {
+            "text": "Parameter studies showed that M between 5 and 48 is reasonable, and that efConstruction should be large enough to give recall close to unity during construction, where 0.95 is enough for most use cases. On 10M SIFT, a reasonable index was built with efConstruction=100 in 3 minutes on a 4X Xeon server.",
+            "sources": [
+              {
+                "paraId": "p6-5",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 6,
+                "quote": "The only meaningful construction parameter left for the user is M. A reasonable range of M is from 5 to 48. Simulations show that smaller M generally produces better results for lower recalls and/or lower dimensional data, while bigger M is better for high recall and/or high…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 6,
+                "quote": "Selection of the efConstruction parameter is straightforward. As it was suggested in [26] it has to be large enough to produce K-ANNS recall close to unity during the construction process (0.95 is enough for the most usecases). And just like in [26], this parameter can possibly"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4 A LGORITHM DESCRIPTION",
+                "page": 7,
+                "quote": "The construction process can be easily and efficiently parallelized with only few synchronization points (as demonstrated in Fig. 9) and no measurable effect on index quality. Construction speed/index quality tradeoff is controlled via the efConstruction parameter. The…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The logarithmic proof assumes exact Delaunay graphs and a constant cap on node degree, which can fail in exotic spaces. HNSW uses approximate edges instead. Empirical evidence for resilience was shown only for low-dimensional data, since Delaunay degree grows exponentially with dimension. The authors say further analytical evidence is needed for higher dimensions. On the 200M SIFT test, the query time scaling deviated from a pure logarithm, possibly due to high dimensionality.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "If we assume that the average degree of a node in the Delaunay graph is capped by a constant C in the limit of the large dataset (this is the case for random Euclid data [48], but can be in principle violated in exotic spaces), then the overall average number of distance…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "The inital assumption of having the exact Delaunay graph violates in Hierarchical NSW due to usage of approximate edge selection heuristic with a fixed number of neighbors per element . Thus, to avoid stucking into a local minimum the greedy search algorithm employs a…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.2 Complexity analysis",
+                "page": 7,
+                "quote": "Such empirical investigation of the Delaunay graph approximation resilience requires having the average number of Delaunay graph edges independent of the dataset to evidence how well the edges are approximated with a constant number of connections in Hierarchical NSW.…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 11,
+                "quote": "The inset in Fig. 15 presents the scaling of the query time vs the dataset size for Hierarchical NSW. Note that the scaling deviates from the pure logarithm, possibly due to relatively high dimensionality of the dataset."
+              }
+            ]
+          },
+          {
+            "text": "HNSW needs significantly more RAM than the PQ approach. It also loses the possibility of NSW-style distributed search, because search always starts at the top layer and its elements would be congested. Simple workarounds such as partitioning data across cluster nodes exist, but total parallel throughput then does not scale well. The comparisons covered only open-source implementations in Euclidean vector spaces, plus the nmslib general-space tests.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 8,
+                "quote": "Comparing the performance of K-ANNS algorithms is a nontrivial task since the state-of-the-art is constantly changing as new algorithms and implementations are emerging. In this work we concentrated on comparison with the best algorithms in Euclid spaces that have open source…"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "5 P ERFORMANCE EVALUATION",
+                "page": 11,
+                "quote": "The results are presented in Fig. 15 with summarization of the parameters in Table 3. The peak memory consumption was measured by using linux “time –v” tool in separate test runs after index construction for both of the algorithms. Even though Hierarchical NSW requires…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "6 D ISCUSSION",
+                "page": 11,
+                "quote": "proach compared to the basic NSW is the loss of the possibility of distributed search. The search in the Hierarchical NSW structure always starts from the top layer, thus the structure cannot be made distributed by using the same techniques as described in [26] due to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors suggest inferring the number of connections M with heuristics, comparing HNSW on the full 1B SIFT and 1B DEEP datasets, and adding support for element updates and removal. They also note that, because HNSW resembles the one-dimensional skip list, known skip list techniques could make it distributed, potentially with uniform load on the nodes. A footnote states that from 2018 the Faiss library has its own implementation of HNSW.",
+            "sources": [
+              {
+                "paraId": "p11-5",
+                "section": "6 D ISCUSSION",
+                "page": 11,
+                "quote": "There are several ways to further increase the efficiency and applicability of the Hierarchical NSW approach. There is still one meaningful parameter left which strongly affects the construction of the index – the number of added connections per layer M. Potentially, this…"
+              },
+              {
+                "paraId": "p11-7",
+                "section": "6 D ISCUSSION",
+                "page": 11,
+                "quote": "Still, there are other possible known ways to make this particular structure distributed. Hierarchical NSW is ideologically very similar to the well-known onedimensional exact search probabilistic skip list structure, and thus can use the same techniques to make the structure…"
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "10 IEEE TRANSACTIONS ON JOURNAL NAME, MANUSCRIPT ID |  | memory management were used in this case for Hierarchical NSW leading to some performance loss. | To compare the performance of Hierarchical NSW | 8 https://github.com/facebookresearch/faiss 2017 May build. From 2018…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[New element q] --> B[Draw level l from exponential distribution]\nB --> C[Greedy search ef=1 from top layer down to layer l+1]\nC --> D[Layers l to 0: SEARCH-LAYER with efConstruction]\nD --> E[Select M neighbors by simple or heuristic method]\nE --> F[Add bidirectional links]\nF --> G[Shrink neighbors with more than Mmax links]\nG --> H[Update enter point if l is above top layer]\nI[Query q] --> J[Greedy ef=1 from top layer to layer 1]\nJ --> K[SEARCH-LAYER at layer 0 with ef]\nK --> L[Return K nearest]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "algorithms",
-      "computer vision",
-      "search"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Greedy search on graphs",
+        "explainer": "Start at some node, look at its neighbors, and always move to the neighbor closest to your target. Stop when no neighbor is closer. It is fast but can get stuck in a local minimum."
+      },
+      {
+        "name": "Skip lists",
+        "explainer": "A sorted linked list with extra express lanes. Each element is randomly promoted to higher lanes with falling probability. Searching starts on the top lane and drops down, giving logarithmic time."
+      },
+      {
+        "name": "Recall in nearest neighbor search",
+        "explainer": "Recall is the fraction of the true K nearest neighbors that your approximate search actually returns. Recall of 0.9 means 9 out of 10 true neighbors were found."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "nearest-neighbor-search",
+      "graph-algorithms",
+      "vector-search",
+      "indexing",
+      "approximate-search"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement a small HNSW index in Python from the paper's algorithms (insert, search-layer, heuristic neighbor selection). Test it on random or SIFT-like vectors and plot recall against query time versus brute force while varying M and ef."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
