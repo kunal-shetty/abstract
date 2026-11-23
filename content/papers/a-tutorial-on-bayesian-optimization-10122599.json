@@ -12,30 +12,740 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1012.2599",
   "pageUrl": "https://arxiv.org/abs/1012.2599",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present a tutorial on Bayesian optimization, a method of finding the maximum of expensive cost functions. Bayesian optimization employs the Bayesian technique of setting a prior over the objective function and combining it with evidence to get a posterior function. This permits a utility-based selection of the next observation to make on the objective function, which must take into account both exploration (sampling from areas of high uncertainty) and exploitation (sampling areas likely to offer improvement over the current best observation). We also present two detailed extensions of Bayesian optimization, with experiments---active user modelling with preferences, and hierarchical reinforcement learning---and a discussion of the pros and cons of Bayesian optimization based on our experiences.",
   "content": {
-    "kind": "abstract",
-    "hook": "How to tune expensive things with very few tries",
-    "whyItMatters": "A classic tutorial on Bayesian optimisation for hyperparameters.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Finding the best answer when every single try is costly",
+    "whyItMatters": "Shows how to optimize costly black-box functions, like asking humans questions, using as few evaluations as possible.",
+    "heroStat": {
+      "value": "8.56 vs 18.40",
+      "label": "mean user clicks to find a target image: expected improvement vs random selection"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Many functions are expensive to evaluate: drug trials, destructive tests, or asking a human a question. We have no formula or derivatives, and the function may be non-convex. Worst-case guarantees need (C/2ε)^d samples.",
+        "visual": {
+          "kind": "stat",
+          "value": "(C/2ε)^d",
+          "label": "samples needed for a worst-case guarantee on a d-dimensional unit hypercube"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Put a prior over possible objective functions, update it with each observation, then use an acquisition function to pick the next point. It balances exploring uncertain areas and exploiting areas likely to be high.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Set a prior over functions",
+            "Combine it with data to get a posterior",
+            "Score points with an acquisition function",
+            "Sample the best-scoring point"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A Gaussian process gives a mean and uncertainty at every point. The acquisition function, such as expected improvement, is cheap to evaluate, so it is maximized to choose the next costly sample. Repeat.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[GP prior] --> B[Maximize acquisition function]\n B --> C[Sample objective at chosen x]\n C --> D[Add data and update GP posterior]\n D --> B"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "In a user study with five subjects and 50 trials per method, choosing the second image by maximum expected improvement needed far fewer clicks to find a target BRDF image than random or maximum-variance choices.",
+        "visual": {
+          "kind": "bars",
+          "unit": "mean user clicks to find target (lower is better)",
+          "data": [
+            {
+              "label": "random",
+              "value": 18.4,
+              "highlight": false
+            },
+            {
+              "label": "argmax σ",
+              "value": 17.87,
+              "highlight": false
+            },
+            {
+              "label": "argmax EI",
+              "value": 8.56,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper presents extensions to preference-based user modelling and hierarchical reinforcement learning, and lists open needs: better priors, higher dimensions, non-myopic acquisition, and batch selection of several samples per step.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Preference galleries for design",
+            "Faster hierarchical reinforcement learning",
+            "Needs: non-myopic acquisition",
+            "Needs: batch sampling and better priors"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Classical optimization usually assumes the objective function has a known formula, is convex, or is at least cheap to evaluate. Many learning problems break these assumptions. Evaluating the function can be expensive or even impossible, and derivatives and convexity are unknown. Examples in the paper include simulating future scenarios in planning, drug trials, destructive tests, financial investments, and asking a human a question in active user modelling, where the number of questions must stay small so the user is not annoyed.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "One typically assumes that the objective function f ( x ) has a known mathematical representation, is convex, or is at least cheap to evaluate. Despite the influence of classical optimization on machine learning, many learning problems do not conform to these strong…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "schemes, as proposed in the fields of planning and reinforcement learning, the process of simulation is invariably expensive. Moreover, in some applications, drawing samples f ( x ) from the function corresponds to expensive processes: drug trials, destructive tests or…"
+              }
+            ]
+          },
+          {
+            "text": "The paper is a tutorial on Bayesian optimization, a strategy for finding the maximum of such expensive functions. It applies when there is no closed-form expression, but you can get possibly noisy observations at chosen points. It is named after Bayes' theorem: the posterior probability of a model given evidence is proportional to the likelihood of the evidence given the model, multiplied by the prior probability of the model. Its efficiency comes from using prior belief, for example that the function is smooth, to direct sampling, and from trading off exploration and exploitation.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1.1 An Introduction to Bayesian Optimization",
+                "page": 2,
+                "quote": "Bayesian optimization is a powerful strategy for finding the extrema of objective functions that are expensive to evaluate. It is applicable in situations where one does not have a closed-form expression for the objective function, but where one can obtain observations…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1.1 An Introduction to Bayesian Optimization",
+                "page": 2,
+                "quote": "Bayesian optimization techniques are some of the most efficient approaches in terms of the number of function evaluations required (see, e.g. [Moˇckus, 1994, Jones et al. , 1998, Streltsov and Vakili, 1999, Jones, 2001, Sasena, 2002]). Much of the efficiency stems from the…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1.1 An Introduction to Bayesian Optimization",
+                "page": 2,
+                "quote": "Inside this simple equation is the key to optimizing the objective function. In Bayesian optimization, the prior represents our belief about the space of possible objective functions. Although the cost function is unknown, it is reasonable to assume that there exists prior…"
+              }
+            ]
+          },
+          {
+            "text": "The authors treat the objective as a black box: we can only query a point and get a possibly noisy answer. They assume the problem is maximization, the objective is Lipschitz-continuous, and the search space is a hyperrectangle. Deterministic methods such as branch and bound, and stochastic approximation, generally need too many samples. In the noise-free case, guaranteeing a value within ε of the best on a d-dimensional unit hypercube needs (C/2ε)^d samples. So the paper relaxes worst-case guarantees and instead uses an average-case approach that maximizes expected utility under the posterior.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 4,
+                "quote": "Our first restriction is to simply specify that the form of the problem we are concerned with is maximization , rather than the more common form of minimization. The maximization of a real-valued function x ⋆ = argmax x f ( x ) can be regarded as the minimization of the…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 4,
+                "quote": "We also assume that the objective is Lipschitz-continuous . That is, there exists some constant C , such that for all x 1 , x 2 ∈A :"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 5,
+                "quote": "It is common in global optimization, and true for our problem, that the objective is a black box function: we do not have an expression of the objective function that we can analyze, and we do not know its derivatives. Evaluating the function is restricted to querying at a…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 5,
+                "quote": "A number of approaches exist for this kind of global optimization and have been well-studied in the literature (e.g., [T ̈orn and ˇ Zilinskas, 1989, Mongeau et al. , 1998, Liberti and Maculan, 2006, Zhigljavsky and ˇ Zilinskas, 2008]). Deterministic approaches include…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 5,
+                "quote": "Even in a noise-free domain, evaluating an objective function with Lipschitz continuity C on a d -dimensional unit hypercube, guaranteeing the best observation f ( x + ) ≥ f ( x ⋆ ) − ε requires ( C/ 2 ε ) d samples [Betr`o, 1991]. This can be an incredibly expensive premium…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 5,
+                "quote": "Bayesian optimization uses the prior and evidence to define a posterior distribution over the space of functions. The Bayesian model allows for an elegant means by which informative priors can describe attributes of the objective function, such as smoothness or the most…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Bayesian optimization has two parts: a posterior distribution over the objective, and an acquisition function. At each step t, the algorithm finds x_t by maximizing the acquisition function over the Gaussian process, samples y_t = f(x_t) + noise, adds the pair to the data, and updates the GP. The posterior can be seen as a surrogate function, also called a response surface, that estimates the true objective.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 6,
+                "quote": "1: for t = 1 , 2 , . . . do 2: Find x t by optimizing the acquisition function over the GP: x t = argmax x u ( x |D 1: t − 1 )."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 6,
+                "quote": "3: Sample the objective function: y t = f ( x t ) + ε t . 4: Augment the data D 1: t = {D 1: t − 1 , ( x t , y t ) } and update the GP. 5: end for"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "2 The Bayesian Optimization Approach",
+                "page": 6,
+                "quote": "The Bayesian optimization procedure is shown in Algorithm 1. As mentioned earlier, it has two components: the posterior distribution over the objective and the acquisition function. Let us focus on the posterior distribution first and come back to the acquisition function in…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1.1 An Introduction to Bayesian Optimization",
+                "page": 3,
+                "quote": "The posterior captures our updated beliefs about the unknown objective function. One may also interpret this step of Bayesian optimization as estimating the objective function with a surrogate function (also called a response surface ), described formally in § 2.1 with the…"
+              }
+            ]
+          },
+          {
+            "text": "The prior is usually a Gaussian process (GP). A GP extends the multivariate Gaussian to functions: it is fully specified by a mean function and a covariance function (kernel). Think of it as a function that returns, at each x, the mean and variance of a normal distribution over possible values of f. The paper assumes a zero mean and often uses the squared exponential kernel, which is near 1 for nearby points and near 0 for distant ones. It also covers length-scale hyperparameters, with one per dimension in the ARD version, and the Matérn kernel.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "2.1 Priors over functions",
+                "page": 7,
+                "quote": "A GP is an extension of the multivariate Gaussian distribution to an infinitedimension stochastic process for which any finite combination of dimensions will be a Gaussian distribution. Just as a Gaussian distribution is a distribution over a random variable, completely…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "2.1 Priors over functions",
+                "page": 7,
+                "quote": "It is often useful to intuitively think of a GP as analogous to a function, but instead of returning a scalar f ( x ) for an arbitrary x , it returns the mean and variance of a normal distribution (Figure 2) over the possible values of f at x . Stochastic processes are…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "2.1 Priors over functions",
+                "page": 8,
+                "quote": "tion m ( x ) = 0; alternative priors for the mean can be found in, for example [Martinez–Cantin et al. , 2009, Brochu et al. , 2010a]. This leaves us the more interesting question of defining the covariance function k . A very popular choice is the squared exponential function:"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "2.1 Priors over functions",
+                "page": 8,
+                "quote": "Note that this function approaches 1 as values get close together and 0 as they get further apart. Two points that are close together can be expected to have a very large influence on each other, whereas distant points have almost none. This is a necessary condition for…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "2.2 Choice of covariance functions",
+                "page": 9,
+                "quote": "Typically, it is necessary to generalize by adding hyperparameters . In an isotropic model, this can be done with a single hyperparameter θ , which controls the width of the kernel:"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "2.2 Choice of covariance functions",
+                "page": 9,
+                "quote": "For anisotropic models, a very popular choice is the squared exponential kernel with a vector of automatic relevance determination (ARD) hyperparameters θ"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "2.2 Choice of covariance functions",
+                "page": 10,
+                "quote": "where diag( θ ) is a diagonal matrix with d entries θ along the diagonal. Intuitively, if a particular θ l has a small value, the kernel becomes independent of l -th input, effectively removing it automatically. Hence, irrelevant dimensions are discarded. Figure 3 shows…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "2.2 Choice of covariance functions",
+                "page": 10,
+                "quote": "Another important kernel for Bayesian optimization is the Mat ́ern kernel [Mat ́ern, 1960, Stein, 1999], which incorporates a smoothness parameter ς to permit greater flexibility in modelling functions:"
+              }
+            ]
+          },
+          {
+            "text": "The acquisition function guides the search. Probability of improvement (PI) picks the point most likely to beat the current best. Expected improvement (EI) also weighs how big the improvement may be. Confidence-bound criteria add a multiple of the uncertainty to the mean. GP-UCB casts the problem as a multi-armed bandit and, with suitable settings, is shown with high probability to be no-regret. The acquisition function is cheap to sample, so it can be maximized with DIRECT, a derivative-free deterministic optimizer, or with Monte Carlo and multistart methods.",
+            "sources": [
+              {
+                "paraId": "p11-1",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 11,
+                "quote": "Now that we have discussed placing priors over smooth functions and how to update these priors in light of new observations, we will focus our attention on the acquisition component of Bayesian optimization. The role of the acquisition function is to guide the search for the…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 11,
+                "quote": "The early work of Kushner [1964] suggested maximizing the probability of improvement over the incumbent f ( x + ), where x + = argmax x i ∈ x 1: t f ( x i ), so that"
+              },
+              {
+                "paraId": "p13-5",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 13,
+                "quote": "One could continue applying this procedure of dynamic programming for as many steps ahead as desired. However, because of its expense, Moˇckus et al. [1978] proposed the alternative of maximizing the expected improvement with respect to f ( x + ). Specifically, Moˇckus…"
+              },
+              {
+                "paraId": "p13-7",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 13,
+                "quote": "That is, I( x ) is positive when the prediction is higher than the best value known thus far. Otherwise, I( x ) is set to zero. The new query point is found by maximizing the expected improvement:"
+              },
+              {
+                "paraId": "p14-7",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 14,
+                "quote": "Cox and John [1992, 1997] introduce an algorithm they call “Sequential Design for Optimization”, or SDO . Given a random function model, SDO selects points for evaluation based on the lower confidence bound of the prediction site:"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 15,
+                "quote": "Like other parameterized acquisition models we have seen, the parameter κ is left to the user. However, an alternative acquisition function has been proposed by Srinivas et al. [2010]. Casting the Bayesian optimization problem as a multi-armed bandit, the acquisition is the…"
+              },
+              {
+                "paraId": "p16-1",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 16,
+                "quote": "With ν = 1 and τ t = 2 log( t d/ 2+2 π 2 / 3 δ ), it can be shown 2 with high probability that this method is no regret , i.e. lim T →∞ R T /T = 0, where R T is the cumulative regret"
+              },
+              {
+                "paraId": "p18-2",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 18,
+                "quote": "To find the point at which to sample, we still need to maximize the constrained objective u ( x ). Unlike the original unknown objective function, u ( · ) can be cheaply sampled . We optimize the acquisition function using DIRECT [Jones et al. , 1993], a deterministic,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Posterior is proportional to likelihood times prior: P(f | data) ∝ P(data | f) P(f). In words, our updated belief about the function is how well each candidate function explains the data we saw, weighted by how plausible it was before.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "1.1 An Introduction to Bayesian Optimization",
+                "page": 2,
+                "quote": "Let’s define x i as the i th sample, and f ( x i ) as the observation of the objective function at x i . As we accumulate observations 1 D 1: t = { x 1: t , f ( x 1: t ) } , the prior distribution is combined with the likelihood function P ( D 1: t | f ). Essentially, given…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1.1 An Introduction to Bayesian Optimization",
+                "page": 2,
+                "quote": "P ( f |D 1: t ) ∝ P ( D 1: t | f ) P ( f ) ."
+              }
+            ]
+          },
+          {
+            "text": "GP prediction: the predicted mean at a new point is kᵀK⁻¹f, and the variance is k(x,x) − kᵀK⁻¹k. Here K holds kernel values between the observed points, and k holds kernel values between the new point and the observed ones. The mean is a weighted blend of observed values. The variance starts at the prior variance and shrinks when the new point is close to observed ones.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "2.1 Priors over functions",
+                "page": 8,
+                "quote": "In our optimization tasks, however, we will use data from an external model to fit the GP and get the posterior. Assume that we already have the observations { x 1: t , f 1: t } , say from previous iterations, and that we want to use Bayesian optimization to decide what point…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "2.1 Priors over functions",
+                "page": 8,
+                "quote": "Using the Sherman-Morrison-Woodbury formula (see, e.g., [Rasmussen and Williams, 2006, Press et al. , 2007]), one can easily arrive at an expression for the predictive distribution:"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "2.1 Priors over functions",
+                "page": 8,
+                "quote": "t ( x t +1 ) = k ( x t +1 , x t +1 ) − k T K − 1 k ."
+              }
+            ]
+          },
+          {
+            "text": "PI(x) = Φ((μ(x) − f(x⁺) − ξ)/σ(x)). This is the chance the function at x beats the best value so far, f(x⁺), by at least ξ. It is purely greedy when ξ is zero. Too small a ξ makes the search very local, and too large makes it excessively global.",
+            "sources": [
+              {
+                "paraId": "p11-3",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 11,
+                "quote": "where Φ( · ) is the normal cumulative distribution function. This function is also sometimes called MPI (for “maximum probability of improvement”) or “the P -algorithm” (since the utility is the probability of improvement)."
+              },
+              {
+                "paraId": "p11-4",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 11,
+                "quote": "The drawback, intuitively, is that this formulation is pure exploitation. Points that have a high probability of being infinitesimally greater than f ( x + ) will be drawn over points that offer larger gains but less certainty. As a result, a modification is to add a…"
+              },
+              {
+                "paraId": "p12-1",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 12,
+                "quote": "nothing in this response-surface area is so simple. There always seems to be a counterexample. In this case, the difficulty is that [the PI( · ) method] is extremely sensitive to the choice of the target. If the desired improvement is too small, the search will be highly…"
+              }
+            ]
+          },
+          {
+            "text": "EI(x) = (μ(x) − f(x⁺) − ξ)Φ(Z) + σ(x)φ(Z) when σ(x) > 0, and 0 otherwise. The first term rewards a high predicted mean (exploitation). The second rewards high uncertainty (exploration). Lizotte's experiments suggest ξ = 0.01 works well in almost all cases.",
+            "sources": [
+              {
+                "paraId": "p14-3",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 14,
+                "quote": "The expectation of the improvement function with respect to the predictive distribution of the Gaussian process enables us to balance the trade-offof exploiting and exploring. When exploring, we should choose points where the surrogate variance is large. When exploiting, we…"
+              },
+              {
+                "paraId": "p14-5",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 14,
+                "quote": "( μ ( x ) − f ( x + ) − ξ )Φ( Z ) + σ ( x ) φ ( Z ) if σ ( x ) > 0 0 if σ ( x ) = 0 , (4)"
+              },
+              {
+                "paraId": "p14-6",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 14,
+                "quote": "This ξ is very similar in flavour to the ξ used in Eqn (2), and to the approach used by Jones et al. [2001]. Lizotte’s experiments suggest that setting ξ = 0.01 (scaled by the signal variance if necessary) works well in almost all cases, and interestingly, setting a cooling…"
+              }
+            ]
+          },
+          {
+            "text": "UCB(x) = μ(x) + κσ(x). It is the prediction plus a bonus for uncertainty, with κ controlling how much we explore. GP-UCB uses κ_t = √(ντ_t), so the bonus is set by a formula.",
+            "sources": [
+              {
+                "paraId": "p14-8",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 14,
+                "quote": "where κ ≥ 0. While they are concerned with minimization, we can maximize by instead defining the upper confidence bound:"
+              },
+              {
+                "paraId": "p15-2",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 15,
+                "quote": "Using the upper confidence bound selection criterion with κ t = √ ντ t and the hyperparameter ν > 0 Srinivas et al. define"
+              }
+            ]
+          },
+          {
+            "text": "Noise: observations are y = f(x) + ε. The only change is that K is replaced by K + σ²_noise I in the predictions. In noisy settings, the incumbent becomes the sampled point with the highest expected value, not the best raw observation.",
+            "sources": [
+              {
+                "paraId": "p18-4",
+                "section": "2.4 Noise",
+                "page": 18,
+                "quote": "The simplest transformation arises when f ( x ) is corrupted with Gaussian noise ε ∼N (0 , σ 2"
+              },
+              {
+                "paraId": "p18-5",
+                "section": "2.4 Noise",
+                "page": 18,
+                "quote": "noise ) [Rasmussen and Williams, 2006]. If the noise is additive, we can easily add the noise distribution to the Gaussian distribution N (0 , K ) and define"
+              },
+              {
+                "paraId": "p18-6",
+                "section": "2.4 Noise",
+                "page": 18,
+                "quote": "Since the mean is zero, this type of noise simply requires that we replace the kernel K with the following kernel for the noisy observations of f ( · ):"
+              },
+              {
+                "paraId": "p19-1",
+                "section": "2.4 Noise",
+                "page": 19,
+                "quote": "In a noisy environment, we also change the definition of the incumbent in the PI and EI acquisition functions. Instead of using the best observation, we use the distribution at the sample points, and define as the incumbent, the point with the highest expected value,"
+              }
+            ]
+          },
+          {
+            "text": "Preferences: the chance that item r is preferred to item c is Φ(Z), where Z grows with the gap between latent values f(r) and f(c). The paper calls this the Thurstone–Mosteller model. A logistic link gives the Bradley-Terry model.",
+            "sources": [
+              {
+                "paraId": "p25-8",
+                "section": "3.1 Probit model for binary observations",
+                "page": 25,
+                "quote": "P ( r i ≻ c i | f ( r i ) , f ( c i )) = P ( v ( r i ) > v ( c i ) | f ( r i ) , f ( c i ))"
+              },
+              {
+                "paraId": "p25-9",
+                "section": "3.1 Probit model for binary observations",
+                "page": 25,
+                "quote": "2 σ noise and Φ( · ) is the CDF of the standard normal distribution. This model, relating binary observations to a continuous latent function, is known as the Thurstone- Mosteller law of comparative judgement [Thurstone, 1927, Mosteller, 1951]. In statistics it goes by the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The first application is a preference gallery. People rate options poorly on numeric scales, with drift and anchoring problems, but are good at comparing. So the user is shown two items and picks one, and a latent valuation function is inferred from these preferences with a GP and a probit model. The posterior is approximated with a Laplace approximation, and the mode is found with a Newton–Raphson recursion. The demo helps users find a material appearance (BRDF). It starts with four predetermined queries and updates the GP after every preference.",
+            "sources": [
+              {
+                "paraId": "p24-2",
+                "section": "3 Bayesian Optimization for Preference Galleries",
+                "page": 24,
+                "quote": "In the case of a person rating the suitability of a procedurally-generated animation or image, each sample of valuation involves creating an instance with the given parameters and asking a human to provide feedback, which is interpreted as the function response. This is a…"
+              },
+              {
+                "paraId": "p24-5",
+                "section": "3.1 Probit model for binary observations",
+                "page": 24,
+                "quote": "The probit model allows us to deal with binary observations of f ( · ) in general. That is, every time we try a value of x , we get back a binary variable, say either zero or one. From the binary observations, we have to infer the latent function f ( · ). In order to marry…"
+              },
+              {
+                "paraId": "p26-4",
+                "section": "3.1 Probit model for binary observations",
+                "page": 26,
+                "quote": "Although there exist sophisticated variational and Monte Carlo methods for approximating this distribution, we favour a simple strategy: Laplace approximation. The Laplace approximation follows from Taylor-expanding the log-posterior about a set point b f :"
+              },
+              {
+                "paraId": "p27-1",
+                "section": "3.1 Probit model for binary observations",
+                "page": 27,
+                "quote": "with b = K − 1 f MAP . The goal of our derivation, namely the predictive distribution P ( f t +1 |D ), follows by straightforward convolution of two Gaussians:"
+              },
+              {
+                "paraId": "p29-1",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 29,
+                "quote": "of realistic image synthesis. The appearance of a material is formalized by the notion of the Bidirectional Reflectance Distribution Function (BRDF). In computer graphics, BRDFs are most often specified using various analytical models. Analytical models that are of interest…"
+              },
+              {
+                "paraId": "p29-2",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 29,
+                "quote": "We use the interactive Bayesian optimization model with probit responses on an example gallery application for helping users find a BRDF. For the purposes of this example, we limit ourselves to isotropic materials and ignore wavelength dependent effects in reflection. Our…"
+              }
+            ]
+          },
+          {
+            "text": "In the user study, images came from a subset of 38 MERL database materials. Users had to find a randomly selected target by indicating preferences. Five subjects ran 50 trials for each of three methods. One image in each pair was always the incumbent, and the second was chosen randomly, by maximum uncertainty (argmax σ), or by maximum expected improvement. The mean number of clicks was 18.40 ± 7.87 for random, 17.87 ± 8.60 for argmax σ, and 8.56 ± 5.23 for argmax EI. The authors suspect argmax σ tends to pick images from the corners of the parameter space, which adds little information.",
+            "sources": [
+              {
+                "paraId": "p29-7",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 29,
+                "quote": "To evaluate the performance of our application, we have run a simple user study in which the generated images are restricted to a subset of 38 materials from the"
+              },
+              {
+                "paraId": "p30-2",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 30,
+                "quote": "MERL database that we deemed to be representative of the appearance space of the measured materials. The user is given the task of finding a single randomlyselected image from that set by indicating preferences. Figure 9 shows a typical user run, where we ask the user to use…"
+              },
+              {
+                "paraId": "p30-3",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 30,
+                "quote": "Using five subjects, we ran 50 trials each of three different methods of selecting sample pairs 3 . In all cases, one of the pair is the incumbent argmax x i μ ( x i ) , x i ∈ x 1: t . The second is selected via one of the following methods:"
+              },
+              {
+                "paraId": "p30-1",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 30,
+                "quote": "algorithm trials n (mean ± std) random 50 18.40 ± 7.87 argmax σ 50 17.87 ± 8.60 argmax EI 50 8.56 ± 5.23"
+              },
+              {
+                "paraId": "p30-4",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 30,
+                "quote": "The results are shown in Table 1. n is the number clicks required of the user to find the target image. Clearly argmax EI dominates, with a mean n less than half that of the competing algorithms. Interestingly, selecting images using maximum variance does not perform much…"
+              }
+            ]
+          },
+          {
+            "text": "The second application is hierarchical reinforcement learning with MAXQ in an extended Taxi domain based on downtown Vancouver, run in the TORCS driving simulator. The map has 61 nodes and 22 pickup and drop-off locations. The final policy size is about 1,417,152 bytes for a flat Vancity solution, but about 18,668 bytes for the hierarchical one. The 5x5 flat taxi needs about 12,200 bytes.",
+            "sources": [
+              {
+                "paraId": "p31-3",
+                "section": "4 Bayesian Optimization for Hierarchical Control",
+                "page": 31,
+                "quote": "The exploration policies typically employed in HRL research tend to be slow in practice, even after the benefits of state abstraction and reward shaping. We demonstrate an integration of the MAXQ hierarchical task learner with Bayesian active exploration that significantly…"
+              },
+              {
+                "paraId": "p34-1",
+                "section": "4.2 Application: The Vancouver Taxi Domain",
+                "page": 34,
+                "quote": "Our domain is a city map roughly based on a portion of downtown Vancouver, British Columbia, illustrated in Figure 10. The data structure is a topological map (a set of intersection nodes and adjacency matrix) with 61 nodes and 22 possible passenger pickup and…"
+              },
+              {
+                "paraId": "p35-1",
+                "section": "4.2 Application: The Vancouver Taxi Domain",
+                "page": 35,
+                "quote": "Domain Size of final policy 5x5 Taxi Flat ∼ 12 , 200 bytes Vancity Flat ∼ 1 , 417 , 152 bytes Vancity Hierarchical ∼ 18 , 668 bytes"
+              }
+            ]
+          },
+          {
+            "text": "The low-level Follow task has 15 policy parameters, trained with Bayesian active policy learning using EI. It starts from 30 Latin hypercube samples, and each policy evaluation averages 10 episodes. After about 50 more parameter samples, the learner had found a usable policy. For the Navigate task, a GP learns a 4-dimensional value function from 1342 sampled instances. Results were averaged over 10 runs of RAR, MAXQ and the GP-based value learner. The fastest learner, with ε = 0.2, drove for about 4 hours of real time at about 60 km/hr before finding a good approximation.",
+            "sources": [
+              {
+                "paraId": "p37-2",
+                "section": "4.3 Bayesian Optimization for Hierarchical Policies",
+                "page": 37,
+                "quote": "The lowest level Drive task uses the parameterized function illustrated in Figure 12 to generate continuous steer and throttle values, within the range of -1 to 1. The | x | = 15 parameters (weights) are trained using the Bayesian active policy learning Algorithm 2. We first…"
+              },
+              {
+                "paraId": "p38-1",
+                "section": "4.3 Bayesian Optimization for Hierarchical Policies",
+                "page": 38,
+                "quote": "tory but with different, evenly spaced starting angles, where the car needs to accelerate from rest, go to the first waypoint, perform a u-turn, and arrive back to the starting location. In a noisier environment, more samples would be necessary to properly evaluate a policy.…"
+              },
+              {
+                "paraId": "p38-3",
+                "section": "4.3 Bayesian Optimization for Hierarchical Policies",
+                "page": 38,
+                "quote": "Unlike the previous algorithm that searches for a set of optimal parameters, Algorithm 3 learns the value function at a finite set of states, by actively generating exploratory actions; it is designed to fit within a MAXQ task hierarchy. The 4-dimensional value function V ( x…"
+              },
+              {
+                "paraId": "p40-3",
+                "section": "4.4 Simulations",
+                "page": 40,
+                "quote": "is the negative weighted sum of normalized squared error values between the vehicle and the desired trajectory, including a = [ steer , throttle ] to penalize for abrupt actions. After ∼ 50 more parameter samples (after the initial 30 random samples), the learner has already…"
+              },
+              {
+                "paraId": "p40-4",
+                "section": "4.4 Simulations",
+                "page": 40,
+                "quote": "Subsequently, the best parameters are fixed inside the Follow task, and we run the full hierarchical learners, with results in Figure 14. We averaged the results from 10 runs of RAR, MAXQ, and the value learning Algorithm 3 applied only to the Navigate task (with the rest of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say the design of the prior is critical. GPs are not always the best choice, and kernel design needs great care. Since sampling is expensive, little data is available to justify strong assumptions, so either risky strong assumptions or a weak prior must be used. Balancing exploration and exploitation is also often unclear: too much exploration wastes iterations, and too much exploitation leads to local maxima.",
+            "sources": [
+              {
+                "paraId": "p43-2",
+                "section": "5 Discussion and advice to practitioners",
+                "page": 43,
+                "quote": "A particular issue is that the design of the prior is absolutely critical to efficient Bayesian optimization. Gaussian processes are not always the best or easiest solution, but even when they are, great care must be taken in the design of the kernel. In many cases, though,…"
+              }
+            ]
+          },
+          {
+            "text": "Problems get worse as dimensionality grows, since more samples and more hyperparameters are needed. Feature selection or optimizing each dimension separately may be required. Acquisition is currently myopic and allows only one sample per iteration. Applications may also need extensions such as time-varying models, censored data, heteroskedasticity, nonstationarity and non-Gaussian noise. In the user study, the authors note it would be unrealistic from an HCI viewpoint, since they only evaluated the model. Also, the paper says Bayesian optimization is not yet extensively studied on user applications.",
+            "sources": [
+              {
+                "paraId": "p43-1",
+                "section": "5 Discussion and advice to practitioners",
+                "page": 43,
+                "quote": "However, Bayesian optimization is also a fairly recent addition to the machine learning community, and not yet extensively studied on user applications. Here, we wish to describe some of the shortcomings we have experienced in our work with Bayesian optimization, both as…"
+              },
+              {
+                "paraId": "p43-3",
+                "section": "5 Discussion and advice to practitioners",
+                "page": 43,
+                "quote": "These problems are exacerbated as dimensionality is increased—more dimensions means more samples are required to cover the space, and more parameters and hyperparameters may need to be tuned, as well. In order to deal with this problem effectively, it may be necessary to do…"
+              },
+              {
+                "paraId": "p43-4",
+                "section": "5 Discussion and advice to practitioners",
+                "page": 43,
+                "quote": "Another limitation of Bayesian optimization is that the acquisition is currently both myopic and permits only a single sample per iteration. Looking forward to some horizon would be extremely valuable for reinforcement learning problems, as well as in trying to optimize…"
+              },
+              {
+                "paraId": "p43-5",
+                "section": "5 Discussion and advice to practitioners",
+                "page": 43,
+                "quote": "Finally, there are many extensions that will need to be made to Bayesian optimization for particular applications—feature selection, time-varying models, censored data, heteroskedasticity, nonstationarity, non-Gaussian noise, etc . In many cases, these can be dealt with as…"
+              },
+              {
+                "paraId": "p30-2",
+                "section": "3.2 Application: Interactive Bayesian optimization for material design",
+                "page": 30,
+                "quote": "MERL database that we deemed to be representative of the appearance space of the measured materials. The user is given the task of finding a single randomlyselected image from that set by indicating preferences. Figure 9 shows a typical user run, where we ask the user to use…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper points to several directions. Non-myopic methods already exist: analytical two-step expected improvement and multistep Bayesian optimization are called a very promising recent direction. Looking ahead would be valuable for reinforcement learning and for optimizing within a known budget. Selecting whole sets of samples per iteration would help design galleries and other batch problems.",
+            "sources": [
+              {
+                "paraId": "p14-2",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 14,
+                "quote": "It should be said that being myopic is not a requirement here. For example, it is possible to derive analytical expressions for the two-step ahead expected improvement [Ginsbourger et al. , 2008] and multistep Bayesian optimization [Garnett et al. , 2010b]. This is indeed a…"
+              },
+              {
+                "paraId": "p43-4",
+                "section": "5 Discussion and advice to practitioners",
+                "page": 43,
+                "quote": "Another limitation of Bayesian optimization is that the acquisition is currently both myopic and permits only a single sample per iteration. Looking forward to some horizon would be extremely valuable for reinforcement learning problems, as well as in trying to optimize…"
+              }
+            ]
+          },
+          {
+            "text": "On choosing acquisition functions, Brochu et al. propose a portfolio of acquisition functions governed by an online multi-armed bandit strategy. It almost always outperforms the best single acquisition function on a suite of standard test problems. The paper also says that learning kernel hyperparameters more efficiently, and model selection with models believed to be similar, are active research areas.",
+            "sources": [
+              {
+                "paraId": "p18-1",
+                "section": "2.3 Acquisition Functions for Bayesian Optimization",
+                "page": 18,
+                "quote": "With several different parameterized acquisition functions in the literature, it is often unclear which one to use. Brochu et al. [2010b] present one method of utility selection. Instead of using a single acquisition function, they adopt a portfolio of acquisition functions…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "2.2 Choice of covariance functions",
+                "page": 10,
+                "quote": "where diag( θ ) is a diagonal matrix with d entries θ along the diagonal. Intuitively, if a particular θ l has a small value, the kernel becomes independent of l -th input, effectively removing it automatically. Hence, irrelevant dimensions are discarded. Figure 3 shows…"
+              },
+              {
+                "paraId": "p10-7",
+                "section": "2.2 Choice of covariance functions",
+                "page": 10,
+                "quote": "Determining which of a set of possible kernel functions to use for a problem typically requires a combination of engineering and automatic model selection, either hierarchical Bayesian model selection [Mackay, 1992] or cross-validation. However, these methods require fitting…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Choose GP prior and kernel] --> B[Seed with a few samples]\nB --> C[Compute GP posterior mean and variance]\nC --> D[Build acquisition function PI EI or UCB]\nD --> E[Maximize acquisition with DIRECT]\nE --> F[Evaluate expensive objective at chosen x]\nF --> G[Add observation to data]\nG --> H{Stop?}\nH -->|No| C\nH -->|Yes| I[Return best point]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Bayes' theorem",
+        "explainer": "It tells us how to update a belief after seeing data: posterior is proportional to likelihood times prior. Prior is what we believed before, likelihood is how well a belief explains the data."
+      },
+      {
+        "name": "Gaussian distribution and Gaussian process",
+        "explainer": "A Gaussian is a bell curve set by a mean and variance. A Gaussian process extends this to functions, giving a mean and uncertainty at every input point."
+      },
+      {
+        "name": "Exploration vs exploitation",
+        "explainer": "Exploration means trying uncertain options to learn more. Exploitation means choosing what already looks best. Good sequential decision methods balance the two."
+      }
+    ],
     "tags": [
-      "machine learning"
+      "bayesian-optimization",
+      "gaussian-processes",
+      "active-learning",
+      "reinforcement-learning",
+      "tutorial"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Implement Bayesian optimization from scratch in Python with NumPy: a GP with a squared exponential kernel and an expected improvement function. Use it to tune two hyperparameters of a small classifier, then plot it against random search for the same number of evaluations."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
