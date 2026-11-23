@@ -12,31 +12,762 @@
     "cs.DC"
   ],
   "topic": "security-crypto",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1607.01341",
   "pageUrl": "https://arxiv.org/abs/1607.01341",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "A public ledger is a tamperproof sequence of data that can be read and augmented by everyone. Public ledgers have innumerable and compelling uses. They can secure, in plain sight, all kinds of transactions ---such as titles, sales, and payments--- in the exact order in which they occur. Public ledgers not only curb corruption, but also enable very sophisticated applications ---such as cryptocurrencies and smart contracts. They stand to revolutionize the way a democratic society operates. As currently implemented, however, they scale poorly and cannot achieve their potential. Algorand is a truly democratic and efficient way to implement a public ledger. Unlike prior implementations based on proof of work, it requires a negligible amount of computation, and generates a transaction history that will not \"fork\" with overwhelmingly high probability. Algorand is based on (a novel and super fast) message-passing Byzantine agreement. For concreteness, we shall describe Algorand only as a money platform.",
   "content": {
-    "kind": "abstract",
-    "hook": "Byzantine agreement that scales to millions of users",
-    "whyItMatters": "Algorand uses random committees to reach fast consensus.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Picking a random committee in secret to run a blockchain",
+    "whyItMatters": "It shows a public ledger can avoid wasteful mining and forks, by hiding who is chosen until they act.",
+    "heroStat": {
+      "value": "1.9 million years",
+      "label": "expected time between forks with one-minute rounds and F = 10^-12"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Bitcoin's proof of work needs huge computation, concentrates block-making in very few hands (five pools), and its chain often forks, so users must wait before trusting recent payments.",
+        "visual": {
+          "kind": "stat",
+          "value": "12.8%",
+          "label": "of the computing power Bitcoin players need is all the top 500 supercomputers could muster"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Users select themselves by hashing a signature of a seed. Only they know the result until they reveal a credential, so the adversary cannot corrupt chosen users in time to change the block.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Hash a signature of the seed to self-select",
+            "Reveal a credential only when speaking",
+            "Use a fresh committee for every step",
+            "Destroy one-time keys after signing"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each user privately checks whether a hash of their signed round, step and seed falls below a threshold. Chosen users propose a block and run Byzantine agreement in small, replaceable committees whose signatures certify it.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Previous block and seed] --> B[Each user checks own credential]\nB --> C[Leader proposes block]\nC --> D[Verifier committees run agreement]\nD --> E[Signatures form certificate]\nE --> F[New block is final]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "The analysis gives a block in 8λ + Λ with an honest leader. Fork probability is set at 10^-12 or 10^-18. The paper says its second embodiment was tested experimentally, producing a block in under 40 seconds.",
+        "visual": {
+          "kind": "stat",
+          "value": "under 40",
+          "label": "seconds to generate a block in the tested second embodiment, as the paper reports"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper aims at a public ledger where all power rests with the users, with no miners, and where new blocks can be relied on at once. It expects player-replaceable protocols to matter in other settings too.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "No separate miner class",
+            "New blocks usable immediately",
+            "Little computation per user",
+            "Replaceable-player protocols for other uses"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "A public ledger is a tamperproof sequence of data that anyone can read and add to. The paper notes that about 80% of United States dollars exist only as ledger entries. Decentralized systems such as Bitcoin keep a shared ledger using a blockchain: a chain of blocks of payments, where each block includes a cryptographic hash (a fixed-length fingerprint) of the previous one, so any change shows up in all later blocks.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "A public ledger is a tamperproof sequence of data that can be read and augmented by everyone. Public ledgers have innumerable and compelling uses. They can secure, in plain sight, all kinds of transactions —such as titles, sales, and payments— in the exact order in which they…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Money is becoming increasingly virtual. It has been estimated that about 80% of United States dollars today only exist as ledger entries [5]. Other financial instruments are following suit."
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "In an ideal world, in which we could count on a universally trusted central entity, immune to all possible cyber attacks, money and other financial transactions could be solely electronic. Unfortunately, we do not live in such a world. Accordingly, decentralized…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "For this summary, it suffices to recall that, in Bitcoin, a user may own multiple public keys of a digital signature scheme, that money is associated with public keys, and that a payment is a digital signature that transfers some amount of money from one public key to…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "This sequence of blocks is a chain , because it is structured so as to ensure that any change, even in a single block, percolates into all subsequent blocks, making it easier to spot any alteration of the payment history. (As we shall see, this is achieved by including in…"
+              }
+            ]
+          },
+          {
+            "text": "The authors name three problems with Bitcoin's proof of work, where users compete to solve a heavy computing puzzle. Computational waste: the top 500 supercomputers could muster only 12.8% of the computing power Bitcoin players need. Concentration of power: ordinary computers expect to lose money mining, and the block-generating power lies within just five pools. Ambiguity: the latest part of the chain often forks, so users must wait before relying on a payment.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Technical Problem 1: Computational Waste Bitcoin’s proof-of-work approach to block generation requires an extraordinary amount of computation. Currently, with just a few hundred thousands public keys in the system, the top 500 most powerful supercomputers can only muster a…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Technical Problem 2: Concentration of Power Today, due to the exorbitant amount of computation required, a user, trying to generate a new block using an ordinary desktop (let alone a cell phone), expects to lose money. Indeed, for computing a new block with an ordinary…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "It should therefore not be a surprise that, as of recently, the total computing power for block generation lies within just five pools. In such conditions, the assumption that a majority of the computational power is honest becomes less credible."
+              },
+              {
+                "paraId": "p3-5",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Technical Problem 3: Ambiguity In Bitcoin, the blockchain is not necessarily unique. Indeed its latest portion often forks : the blockchain may be —say— B 1 , . . . , B k , B ′"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "k +3 according another user. Only after several blocks have been added to the chain, can one be reasonably sure that the first k + 3 blocks will be the same for all users. Thus, one cannot rely right away on the payments contained in the last block of the chain. It is more…"
+              }
+            ]
+          },
+          {
+            "text": "Algorand instead uses algorithmic randomness to select, based on the ledger so far, a set of verifiers who build the next block. It creates no separate classes of users, and its history may fork only with very small probability, for example one in a trillion or even 10^-18.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "We therefore wish to put forward a new method to implement a public ledger that offers the convenience and efficiency of a centralized system run by a trusted and inviolable authority, without the inefficiencies and weaknesses of current decentralized implementations. We call…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Algorand’s approach is quite democratic, in the sense that neither in principle nor de facto it creates different classes of users (as “miners” and “ordinary users” in Bitcoin). In Algorand “all power resides with the set of all users”."
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "One notable property of Algorand is that its transaction history may fork only with very small probability (e.g., one in a trillion, that is, or even 10 − 18 ). Algorand can also address some legal and political concerns."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "Algorand runs in rounds. A block holds the round number, the payments, a seed Q, and the hash of the previous block. A separate certificate, made of signatures from verifiers plus proof that they were chosen, turns it into a proven block, which is final as soon as it enters the chain.",
+            "sources": [
+              {
+                "paraId": "p13-5",
+                "section": "2.4 Blocks and Proven Blocks",
+                "page": 13,
+                "quote": "In Algorand 0 , the block B r corresponding to a round r specifies: r itself; the set of payments of round r , PAY r ; a quantity Q r , to be explained, and the hash of the previous block, H ( B r − 1 ). Thus, starting from some fixed block B 0 , we have a traditional blockchain:"
+              },
+              {
+                "paraId": "p13-7",
+                "section": "2.4 Blocks and Proven Blocks",
+                "page": 13,
+                "quote": "In Algorand, the authenticity of a block is actually vouched by a separate piece of information, a “block certificate” CERT r , which turns B r into a proven block ,"
+              },
+              {
+                "paraId": "p13-8",
+                "section": "2.4 Blocks and Proven Blocks",
+                "page": 13,
+                "quote": "Discussion As we shall see, CERT r consists of a set of digital signatures for H ( B r ), those of a majority of the members of SV r , together with a proof that each of those members indeed belongs to SV r . We could, of course, include the certificates CERT r in the blocks…"
+              },
+              {
+                "paraId": "p13-9",
+                "section": "2.4 Blocks and Proven Blocks",
+                "page": 13,
+                "quote": "In Bitcoin each block must satisfy a special property, that is, must “contain a solution of a crypto puzzle”, which makes block generation computationally intensive and forks both inevitable and not rare. By contrast, Algorand’s blockchain has two main advantages: it is…"
+              }
+            ]
+          },
+          {
+            "text": "The adversary model is harsh. The Adversary can instantly corrupt any user it wants, provided 2/3 of the money belongs to honest users. It controls all corrupted users and schedules messages, provided each honest message reaches 95% of honest users within a time λ that depends only on its size.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 4,
+                "quote": "(1) instantaneously corrupt any user he wants, at any time he wants, provided that, in a permissionless environment, 2/3 of the money in the system belongs to honest user. (In a permissioned environment, irrespective of money, it suffices that 2/3 of the users are honest.)"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 4,
+                "quote": "(3) schedule the delivery of all messages, provided that each message m sent by a honest user reaches 95% of the honest users within a time λ m , which solely depends on the size of m ."
+              }
+            ]
+          },
+          {
+            "text": "Selection uses cryptographic sortition, meaning random selection like choosing a jury, done automatically with cryptography. Each user signs the round, step and seed with his own secret key, hashes the signature, and is selected if the result, read as a fraction, is at most a chosen probability. Only he knows this, so the adversary cannot corrupt the chosen users in advance. A selected user shows a credential to prove his role, and the leader is the potential leader with the smallest hashed credential.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 5,
+                "quote": "a much smaller subset of the set of all users. To avoid a different kind of concentration-of-power problem, each new block B r will be constructed and agreed upon, via a new execution of BA ⋆ , by a separate set of selected verifiers , SV r . In principle, selecting such a…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 5,
+                "quote": "4. Secret Crytographic Sortition and Secret Credentials. Randomly and unambiguously using the current last block, B r − 1 , in order to choose the verifier set and the leader in charge of constructing the new block, B r , is not enough. Since B r − 1 must be known before…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 5,
+                "quote": "To prevent this problem, leaders (and actually verifiers too) secretly learn of their role, but can compute a proper credential , capable of proving to everyone that indeed have that role. When a user privately realizes that he is the leader for the next block, first he…"
+              },
+              {
+                "paraId": "p23-12",
+                "section": "4.1 A Common Core",
+                "page": 23,
+                "quote": "is the binary expansion of a random 256-bit number between 0 and 1 uniquely associated to i and r . Thus the probability that r i is less than or equal to p is essentially p . (Our potential-leader selection mechanism has been inspired by the micro-payment scheme of Micali…"
+              },
+              {
+                "paraId": "p24-1",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": "Note that, since i is the only one capable of computing his own signatures, he alone can determine whether he is a potential verifier of round 1. However, by revealing his own credential , σ r"
+              },
+              {
+                "paraId": "p24-2",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": ", i can prove to anyone to be a potential verifier of round r . The leader l r is defined to be the potential leader whose hashed credential is smaller that the hashed credential of all other potential leader j : that is, H ( σ r,s"
+              },
+              {
+                "paraId": "p24-5",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": "Verifier Selection Each step s > 1 of round r is executed by a small set of verifiers, SV r,s . Again, each verifier i ∈ SV r,s is randomly selected among the users already in the system k rounds before r , and again via the special quantity Q r − 1 . Specifically, i ∈ PK r −…"
+              },
+              {
+                "paraId": "p24-6",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": "Once more, only i knows whether he belongs to SV r,s ,but, if this is the case, he could prove it by exhibiting his credential σ r,s"
+              }
+            ]
+          },
+          {
+            "text": "The seed Q is built so that the adversary cannot steer it. Simply deriving the next leader from the previous payments would let an adversary with even 1/1000 of the players or money ensure all leaders are malicious. Also, only users already present k rounds earlier (the look-back parameter) can be chosen, so freshly added malicious users cannot take part.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 5,
+                "quote": "3. The Quantity (Seed) Q r . We use the the last block B r − 1 in the blockchain in order to automatically determine the next verifier set and leader in charge of constructing the new block B r . The challenge with this approach is that, by just choosing a slightly different…"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 5,
+                "quote": "To meet this challenge, we purposely construct, and continually update, a separate and carefully defined quantity, Q r , which provably is, not only unpredictable, but also not influentiable, by our powerful Adversary. We may refer to Q r as the r th seed , as it is from Q r…"
+              },
+              {
+                "paraId": "p24-4",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": "Let us finally bring up a last but important detail: a user i can be a potential leader (and thus the leader) of a round r only if he belonged to the system for at least k rounds. This guarantees the non-manipulatability of Q r and all future Q -quantities. In fact, one of…"
+              },
+              {
+                "paraId": "p28-1",
+                "section": "4.1 A Common Core",
+                "page": 28,
+                "quote": "A careful, Markov-chain-like analysis shows that, no matter what options the Adversary chooses to make at round r − 1, as long as he cannot inject new users in the system , he cannot decrease the probability of an honest user to be the leader of round r + 40 much below h .…"
+              }
+            ]
+          },
+          {
+            "text": "Verifiers agree using Byzantine agreement (BA*), where honest players reach the same output even if some are malicious. Its binary core, BBA*, is a 3-step loop with a coin-fixed-to-0 step, a coin-fixed-to-1 step and a coin-genuinely-flipped step, where a random bit comes from signatures. With more than 2/3 honest players, each loop ends in agreement with probability more than 1/3. Graded consensus extends it to arbitrary values such as block hashes. The protocol is player-replaceable: each step may be run by a fresh random set of players holding no shared internal state.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 4,
+                "quote": "1. A New and Fast Byzantine Agreement Protocol. Algorand generates a new block via a new cryptographic, message-passing , binary Byzantine agreement (BA) protocol, BA ⋆ . Protocol BA ⋆ not only satisfies some additional properties (that we shall soon discuss), but is also…"
+              },
+              {
+                "paraId": "p18-9",
+                "section": "3.2 The Notion of a Byzantine Agreement",
+                "page": 18,
+                "quote": "In this section we present a new binary BA protocol, BBA ⋆ , which relies on the honesty of more than two thirds of the players and is very fast: no matter what the malicious players might do, each execution of its main loop brings the players into agreement with probability 1/3."
+              },
+              {
+                "paraId": "p18-13",
+                "section": "3.2 The Notion of a Byzantine Agreement",
+                "page": 18,
+                "quote": "Protocol BBA ⋆ is a 3-step loop, where the players repeatedly exchange Boolean values, and different players may exit this loop at different times. A player i exits this loop by propagating, at some step, either a special value 0 ∗ or a special value 1 ∗ , thereby instructing…"
+              },
+              {
+                "paraId": "p19-10",
+                "section": "3.2 The Notion of a Byzantine Agreement",
+                "page": 19,
+                "quote": "3.3 Else, letting S i = { j ∈ N who have sent i a proper message in this step 3 } , i sets b i = c ≜ lsb (min j ∈ S i H ( SIG i ( r, γ ))) ; increases γ i by 1; and returns to Step 1."
+              },
+              {
+                "paraId": "p21-1",
+                "section": "3.5 Graded Consensus and the Protocol GC",
+                "page": 21,
+                "quote": "We now describe the arbitrary-value BA protocol BA ⋆ via the binary BA protocol BBA ⋆ and the graded-consensus protocol GC . Below, the initial value of each player i is v ′"
+              },
+              {
+                "paraId": "p21-2",
+                "section": "3.5 Graded Consensus and the Protocol GC",
+                "page": 21,
+                "quote": "Step 3, . . . Each player i executes BBA ⋆ —with initial input 0, if g i = 2 , and 1 otherwise— so"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 6,
+                "quote": "Fortunately we’ll prove that protocol BA ⋆ , executed by propagating messages in a peer-topeer fashion, is player-replaceable . This novel requirement means that the protocol correctly and efficiently reaches consensus even if each of its step is executed by a totally new,…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 6,
+                "quote": "In addition, the sets of players of different steps of BA ⋆ will probably have totally different cardinalities . Furthermore, the members of each set do not know who the next set of players will be, and do not secretly pass any internal state."
+              }
+            ]
+          },
+          {
+            "text": "In a round, step 1 has potential leaders propose blocks. In step 2, verifiers pick the smallest credential and use the hash of that block as their value, to save communication. Steps 3 and 4 run graded consensus and later steps run BBA*. Verifiers sign with ephemeral keys, used once and destroyed, so later corruption cannot make them sign something else.",
+            "sources": [
+              {
+                "paraId": "p26-3",
+                "section": "4.1 A Common Core",
+                "page": 26,
+                "quote": "j to the Byzantine protocol, the block B j that he has actually received from l j (the user j believes to be the leader), but the the leader, but the hash of that block, that is, v ′"
+              },
+              {
+                "paraId": "p33-4",
+                "section": "5.1 Additional Notations and Parameters",
+                "page": 33,
+                "quote": "Since the first step of BA ⋆ consists of the first step of the graded consensus protocol GC , Step 2 of Algorand ′ corresponds to the first step of GC ."
+              },
+              {
+                "paraId": "p33-7",
+                "section": "5.1 Additional Notations and Parameters",
+                "page": 33,
+                "quote": "Step 4. In this step, every verifier i ∈ SV r, 4 computes the output of GC , ( v i , g i ), and ephemerally"
+              },
+              {
+                "paraId": "p33-9",
+                "section": "5.1 Additional Notations and Parameters",
+                "page": 33,
+                "quote": "Step s = 5 , . . . , m + 2 . Such a step, if ever reached, corresponds to step s − 1 of BA ⋆ , and thus to"
+              },
+              {
+                "paraId": "p28-5",
+                "section": "4.1 A Common Core",
+                "page": 28,
+                "quote": "We do so by means of a new rule. Essentially, the members of the verifier set SV r,s of a step s of round r use ephemeral public keys pk r,s"
+              },
+              {
+                "paraId": "p28-6",
+                "section": "4.1 A Common Core",
+                "page": 28,
+                "quote": "i are destroyed once used. This way, if a verifier is corrupted later on, the Adversary cannot force him to sign anything else he did not originally sign."
+              }
+            ]
+          },
+          {
+            "text": "Algorand'1 caps the number of steps, while Algorand'2 allows any number but needs a threshold t_H of honest committee members. For an honest majority of money, each user gets K+1 copies, each selected independently.",
+            "sources": [
+              {
+                "paraId": "p22-4",
+                "section": "4 Two Embodiments of Algorand",
+                "page": 22,
+                "quote": "1 , the number of steps for reaching Byzantine agreement is capped at a suitably high number, so that agreement is guaranteed to be reached with overwhelming probability within a fixed number of steps (but potentially requiring longer time than the steps of Algorand ′"
+              },
+              {
+                "paraId": "p22-6",
+                "section": "4 Two Embodiments of Algorand",
+                "page": 22,
+                "quote": "2 envisages that the number of honest members in a committee is always greater than or equal to a fixed threshold t H (which guarantees that, with overwhelming probability, at least 2/3 of the committee members are honest). In addition, Algorand ′ 2 allows Byzantine agreement…"
+              },
+              {
+                "paraId": "p68-7",
+                "section": "7 Handling Offline Honest users",
+                "page": 68,
+                "quote": "We now, finally, show how to replace the Honest Majority of Users assumption with the much more meaningful Honest Majority of Money assumption. The basic idea is (in a proof-of-stake flavor) “to select a user i ∈ PK r − k to belong to SV r,s with a weight (i.e., decision…"
+              },
+              {
+                "paraId": "p69-2",
+                "section": "7 Handling Offline Honest users",
+                "page": 69,
+                "quote": "An alternative implementation, described below, generalizes the notion of status and consider each user i to consist of K + 1 copies ( i, v ), each of which is independently selected to be a verifier, and will own his own ephemeral key ( pk r,s"
+              },
+              {
+                "paraId": "p69-6",
+                "section": "7 Handling Offline Honest users",
+                "page": 69,
+                "quote": "If i is an user in PK r − k , then i ’s copies are ( i, 1) , . . . , ( i, K + 1), where"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Selection test: .H(SIG_i(r, s, Q^(r-1))) ≤ p. In words: sign the round, step and seed, hash the signature, and read it as a binary fraction between 0 and 1. Because signatures are unique and H acts like a random oracle, the value is random yet checkable, so the chance of selection is essentially p.",
+            "sources": [
+              {
+                "paraId": "p23-11",
+                "section": "4.1 A Common Core",
+                "page": 23,
+                "quote": "is a random 256-bit long string uniquely associated to i and r . The symbol “.” in front of H"
+              },
+              {
+                "paraId": "p23-12",
+                "section": "4.1 A Common Core",
+                "page": 23,
+                "quote": "is the binary expansion of a random 256-bit number between 0 and 1 uniquely associated to i and r . Thus the probability that r i is less than or equal to p is essentially p . (Our potential-leader selection mechanism has been inspired by the micro-payment scheme of Micali…"
+              },
+              {
+                "paraId": "p30-2",
+                "section": "4.2 Common Summary of Notations, Notions, and Parameters",
+                "page": 30,
+                "quote": "For each round r and step s > 1, SV r,s ≜ { i ∈ PK r − k : .H ( SIG i ( r, s, Q r − 1 )) ≤ p } . Each user i ∈ PK r − k privately computes his signature using his long-term key and decides whether i ∈ SV r,s or not. If i ∈ SV r,s , then SIG i ( r, s, Q r − 1 ) is i ’s ( r, s…"
+              },
+              {
+                "paraId": "p9-12",
+                "section": "2.1 Cryptographic Primitives",
+                "page": 9,
+                "quote": "• From Unique signatures to verifiable random functions. Relative to a digital signature scheme with the uniqueness property, the mapping m → H ( sig i ( m )) associates to each possible string m , a unique, randomly selected, 256-bit string, and the correctness of this…"
+              }
+            ]
+          },
+          {
+            "text": "Seed update: Q^r = H(SIG_leader(Q^(r-1)), r) if the block is non-empty, otherwise H(Q^(r-1), r). In words: hash the leader's signature of the old seed together with the round number, or, if the round ended with the empty block, hash the old seed with the round number.",
+            "sources": [
+              {
+                "paraId": "p27-2",
+                "section": "4.1 A Common Core",
+                "page": 27,
+                "quote": "Q r ≜ H ( SIG l r ( Q r − 1 ) , r ) , if B r is not the empty block, and Q r ≜ H ( Q r − 1 , r ) otherwise."
+              },
+              {
+                "paraId": "p30-11",
+                "section": "4.2 Common Summary of Notations, Notions, and Parameters",
+                "page": 30,
+                "quote": "If B r is non-empty, then Q r ≜ H ( SIG l r ( Q r − 1 ) , r ), otherwise Q r ≜ H ( Q r − 1 , r )."
+              }
+            ]
+          },
+          {
+            "text": "Honest leader probability: at least h^2(1 + h − h^2), where h is the honest fraction. It adds two cases: the first user in the random order is honest (chance h, and then the honest-leader probability is h), or the second is the first honest one (chance (1 − h)h, where the adversary has two seed options, giving h^2). For h = 80% this is more than .7424.",
+            "sources": [
+              {
+                "paraId": "p26-1",
+                "section": "4.1 A Common Core",
+                "page": 26,
+                "quote": "not randomly and independently selected. We shall prove in our analysis, however, that Q r − 1 is sufficiently non-manipulatable to guarantee that the leader of a round is honest with probability h ′ sufficiently close to h : namely, h ′ > h 2 (1 + h − h 2 ). For instance, if…"
+              },
+              {
+                "paraId": "p58-2",
+                "section": "5.8 The Soundness Lemma",
+                "page": 58,
+                "quote": "However, for each Q r − 1 that was not queried to H by the Adversary back at round r − k , for any x ≥ 1, with probability (1 − h ) x − 1 h the first honest user occurs at position x in the resulting random permutation of PK r − k . When x = 1, the probability of an honest…"
+              }
+            ]
+          },
+          {
+            "text": "Timing: with an honest leader, a block takes at most 8λ + Λ. With a malicious leader it takes at most (6L + 10)λ + Λ, where L counts the coin-flip trials until one succeeds. For h = 80%, the expected time is at most 12.7λ + Λ.",
+            "sources": [
+              {
+                "paraId": "p43-2",
+                "section": "5.6 Main Theorem",
+                "page": 43,
+                "quote": "l r , T r +1 ≤ T r + 8 λ + Λ and all honest users know B r in the time interval I r +1 ."
+              },
+              {
+                "paraId": "p43-3",
+                "section": "5.6 Main Theorem",
+                "page": 43,
+                "quote": "3. When the leader l r is malicious, T r +1 ≤ T r + (6 L r + 10) λ + Λ and all honest users know B r"
+              },
+              {
+                "paraId": "p43-8",
+                "section": "5.6 Main Theorem",
+                "page": 43,
+                "quote": "For instance, if h = 80%, then E [ T r +1 − T r ] ≤ 12.7 λ + Λ ."
+              },
+              {
+                "paraId": "p31-4",
+                "section": "5.1 Additional Notations and Parameters",
+                "page": 31,
+                "quote": "• L r ≤ m/ 3: a random variable representing the number of Bernoulli trials needed to see a 1, when each trial is 1 with probability p h"
+              }
+            ]
+          },
+          {
+            "text": "Committee conditions: #good > 2·#bad and #good + 4·#bad < 2n. The first gives an honest 2/3 majority; the second helps ensure only one block can gather enough signatures.",
+            "sources": [
+              {
+                "paraId": "p24-8",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": "1 : (1) # good > 2 · # bad and (2) # good + 4 · # bad < 2 n , where n is the expected cardinality of SV r,s ."
+              },
+              {
+                "paraId": "p24-10",
+                "section": "4.1 A Common Core",
+                "page": 24,
+                "quote": "These conditions imply that, with sufficiently high probability, (a) in the last step of the BA protocol, there will be at least given number of honest players to digitally sign the new block B r , (b) only one block per round may have the necessary number of signatures, and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The paper is mainly analytical rather than experimental. Theorem 5.1 states that, with overwhelming probability, in every round all honest users agree on the same block, with the time bounds above. Lemma 5.6 shows the look-back k need only be on the order of log base 1/2 of F. Example parameters for the first embodiment are F = 10^-12, n ≈ 1500, k = 40, m = 180, h = 80%, Λ = 1 minute and λ = 10 seconds. The second uses F = 10^-18, n ≈ 4000, t_H ≈ 0.69n and k = 70. With F = 10^-12 and one-minute rounds, a fork is expected about once in 1.9 million years. The introduction says each of fifteen hundred users does at most a few seconds of computation, and that the second embodiment was tested experimentally, producing a block in under 40 seconds (the citation is shown as 'by ?').",
+            "sources": [
+              {
+                "paraId": "p43-1",
+                "section": "5.6 Main Theorem",
+                "page": 43,
+                "quote": "2. When the leader l r is honest, the block B r is generated by l r , B r contains a maximal payset received by l r by time α r, 1"
+              },
+              {
+                "paraId": "p55-4",
+                "section": "5.8 The Soundness Lemma",
+                "page": 55,
+                "quote": "Lemma 5.6. With k = O (log 1 / 2 F ) , for each round r , with overwhelming probability the Adversary did not query Q r − 1 to the random oracle back at round r − k ."
+              },
+              {
+                "paraId": "t31",
+                "section": "Tables, captions and short text (page 31)",
+                "page": 31,
+                "quote": "having a malicious leader or a malicious majority in SV r,s for some steps s desired by him. | • Example choices of important parameters. — The outputs of H are 256-bit long. | — h = 80%, n 1 = 35. | — Λ = 1 minute and λ = 10 seconds. | 5 Algorand ′ | In this section, we…"
+              },
+              {
+                "paraId": "t59",
+                "section": "Tables, captions and short text (page 59)",
+                "page": 59,
+                "quote": "• Example choices of important parameters. — F = 10 − 18 . | — n ≈ 4000, t H ≈ 0.69 n , k = 70. | 6.2 Implementing Ephemeral Keys in Algorand ′ | Recall that a verifier i ∈ SV r,s digitally signs his message m r,s | i of step s in round r , relative to an ephemeral public key…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "2.5 Acceptable Failure Probability",
+                "page": 14,
+                "quote": "Discussion Note that 10 − 12 is actually less than one in a trillion, and we believe that such a choice of F is adequate in our application. Let us emphasize that 10 − 12 is not the probability with which the Adversary can forge the payments of an honest user. All payments…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 4,
+                "quote": "• The amount of computation required is minimal. Essentially, no matter how many users are present in the system, each of fifteen hundred users must perform at most a few seconds of computation."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 4,
+                "quote": "• A New Block is Generated in less than 10 minutes, and will de facto never leave the blockchain. For instance, in expectation, the time to generate a block in the first embodiment is less than Λ + 12.4 λ , where Λ is the time necessary to propagate a block, in a peer-to-peer…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The current version needs a 2/3 honest majority, while some related work needs only a simple majority. The analysis assumes a random-oracle hash, timely message delivery, and that honest users stay online (relaxed by lazy honesty). Under network partitions a fork can occur, but it lasts at most one round and at most one part can keep producing blocks. The method for reconstructing the current status is left to a future version, and payments use single-amount keys rather than unspent outputs. The text also gives two figures for expected block time (Λ + 12.4λ in the introduction, 12.7λ + Λ in the theorem for h = 80%), and the experimental citation is unreadable.",
+            "sources": [
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "(6) They require a simple honest majority. By contrast, the current version of Algorand requires a 2/3 honest majority. | trials.) | sig pk i ( m ) ≜ S ( H ( m ) , sk i ) . 3"
+              },
+              {
+                "paraId": "p29-4",
+                "section": "4.2 Common Summary of Notations, Notions, and Parameters",
+                "page": 29,
+                "quote": "• h ∈ (0 , 1): a constant greater than 2/3. h is the honesty ratio in the system. That is, the fraction of honest users or honest money, depending on the assumption used, in each PK r is at least h ."
+              },
+              {
+                "paraId": "p8-2",
+                "section": "2.1 Cryptographic Primitives",
+                "page": 8,
+                "quote": "Ideal Hashing. We shall rely on an efficiently computable cryptographic hash function, H , that maps arbitrarily long strings to binary strings of fixed length. Following a long tradition, we model H as a random oracle , essentially a function mapping each possible string s…"
+              },
+              {
+                "paraId": "p15-7",
+                "section": "2.7 The Communication Model",
+                "page": 15,
+                "quote": "Temporary Assumption: Timely Delivery of Messages in the Entire Network. For most part of this paper we assume that every propagated message reaches almost all honest users in a timely fashion. We shall remove this assumption in Section 10, where we deal with network…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 6,
+                "quote": "An Additional Property/Technique: Lazy Honesty A honest user follows his prescribed instructions, which include being online and run the protocol. Since, Algorand has only modest computation and communication requirement, being online and running the protocol “in the…"
+              },
+              {
+                "paraId": "p72-9",
+                "section": "10.3 Network Partitions in Sum",
+                "page": 72,
+                "quote": "Although network partitions can happen and a fork in one round may occur under partitions, there is no lingering ambiguity: a fork is very short-lived, and in fact lasts for at most a single round. In all parts of the partition except for at most one, the users cannot…"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "2.2 The Idealized Public Ledger",
+                "page": 11,
+                "quote": "Algorand also works with keys having segregated amounts. However, in order to focus on the novel aspects of Algorand, it is conceptually simpler to stick to our simpler forms of payments and keys having a single amount associated to them."
+              },
+              {
+                "paraId": "p11-6",
+                "section": "2.2 The Idealized Public Ledger",
+                "page": 11,
+                "quote": "In the ideal system, an active user continually stores and updates the latest status information, or he would otherwise have to reconstruct it, either from scratch, or from the last time he computed it. (In the next version of this paper, we shall augment Algorand so as to…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 4,
+                "quote": "• A New Block is Generated in less than 10 minutes, and will de facto never leave the blockchain. For instance, in expectation, the time to generate a block in the first embodiment is less than Λ + 12.4 λ , where Λ is the time necessary to propagate a block, in a peer-to-peer…"
+              },
+              {
+                "paraId": "p43-8",
+                "section": "5.6 Main Theorem",
+                "page": 43,
+                "quote": "For instance, if h = 80%, then E [ T r +1 − T r ] ≤ 12.7 λ + Λ ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "Pass and Shi's Sleepy Consensus Model uses Algorand's secret sortition but is permissioned and forks frequently. Ouroboros is also Nakamoto-style with frequent forks, and both appeared after Algorand. Micali and Vaikunthanatan extended BA* to work with a simple honest majority. The authors plan a next version letting users reconstruct the status efficiently, mention fork-resolution procedures and Merkle-tree ephemeral keys as alternatives, and expect player-replaceable protocols to matter elsewhere.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "1.3 Closely Related work",
+                "page": 7,
+                "quote": "The paper closest to ours is the Sleepy Consensus Model of Pass and Shi [30]. To avoid the heavy computation required in the proof-of-work approach, their paper relies upon (and kindly credits) Algorand’s secret cryptographic sortition. With this crucial aspect in common,…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "1.3 Closely Related work",
+                "page": 7,
+                "quote": "(1) Their setting is only permissioned . By contrast, Algorand is also a permissionless system. (2) They use a Nakamoto-style protocol, and thus their blockchain forks frequently . Although dispensing with proof-of-work, in their protocol a secretly selected leader is asked…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "1.3 Closely Related work",
+                "page": 8,
+                "quote": "Another paper close to us is Ouroboros: A Provably Secure Proof-of-Stake Blockchain Protocol , by Kiayias, Russell, David, and Oliynykov [20]. Also their system appeared after ours. It also uses crytpographic sortition to dispense with proof of work in a provable manner.…"
+              },
+              {
+                "paraId": "p22-1",
+                "section": "3.5 Graded Consensus and the Protocol GC",
+                "page": 22,
+                "quote": "Any BA player-replaceable protocol working in a gossiping communication network can be securely employed within the inventive Algorand system. In particular, Micali and Vaikunthanatan have extended BA ⋆ to work very efficiently also with a simple majority of honest players.…"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "2.2 The Idealized Public Ledger",
+                "page": 11,
+                "quote": "In the ideal system, an active user continually stores and updates the latest status information, or he would otherwise have to reconstruct it, either from scratch, or from the last time he computed it. (In the next version of this paper, we shall augment Algorand so as to…"
+              },
+              {
+                "paraId": "p70-5",
+                "section": "9 Handling Forks",
+                "page": 70,
+                "quote": "Having reduced the probability of forks to 10 − 12 or 10 − 18 , it is practically unnecessary to handle them in the remote chance that they occur. Algorand, however, can also employ various fork resolution procedures, with or without proof of work."
+              },
+              {
+                "paraId": "p32-10",
+                "section": "5.1 Additional Notations and Parameters",
+                "page": 32,
+                "quote": "(Note that, following this basic approach, other ways for implementing ephemeral keys without using identity-based signatures are certainly possible. For instance, via Merkle trees. 16 )"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "1.2 Algorand, in a Nutshell",
+                "page": 6,
+                "quote": "The replaceable-player property is actually crucial to defeat the dynamic and very powerful Adversary we envisage. We believe that replaceable-player protocols will prove crucial in lots of contexts and applications. In particular, they will be crucial to execute securely…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Block B r-1 with seed Q r-1] --> B[Each user signs r s Q privately]\nB --> C{Hash of signature at most p?}\nC -- No --> D[Do nothing]\nC -- Yes --> E[Potential leader or verifier]\nE --> F[Step 1 leader proposes block with credential]\nF --> G[Step 2 verifiers pick smallest credential and hash its block]\nG --> H[Steps 3 and 4 graded consensus]\nH --> I[Steps 5 onward BBA loop]\nI --> J[t H signatures form CERT r]\nJ --> K[Proven block B r]\nK --> L[New seed Q r]\nL --> A",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Hash functions and digital signatures",
+        "explainer": "A hash turns any input into a fixed-size fingerprint that is hard to fake. A digital signature lets only the key owner sign a message, and anyone can verify it with the public key."
+      },
+      {
+        "name": "Blockchain and proof of work",
+        "explainer": "A blockchain links blocks of transactions by including each previous block's hash. In proof of work, miners compete to solve a heavy puzzle to add a block, which wastes computation and can cause forks."
+      },
+      {
+        "name": "Byzantine agreement",
+        "explainer": "A way for many players to agree on one value even if some are malicious and send conflicting messages. Usually it needs more than two thirds of players to be honest."
+      }
+    ],
     "tags": [
-      "security",
-      "distributed systems"
+      "blockchain",
+      "consensus",
+      "cryptography",
+      "byzantine-agreement",
+      "proof-of-stake"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Write a Python simulation of cryptographic sortition: give 1,000 users stakes and keys, hash a signature of round, step and seed, and select committees below a threshold. Run many rounds, with some malicious users, and measure how often the lowest-hash leader is honest."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
