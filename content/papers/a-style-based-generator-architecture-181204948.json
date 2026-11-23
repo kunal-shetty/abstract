@@ -14,31 +14,616 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1812.04948",
   "pageUrl": "https://arxiv.org/abs/1812.04948",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We propose an alternative generator architecture for generative adversarial networks, borrowing from style transfer literature. The new architecture leads to an automatically learned, unsupervised separation of high-level attributes (e.g., pose and identity when trained on human faces) and stochastic variation in the generated images (e.g., freckles, hair), and it enables intuitive, scale-specific control of the synthesis. The new generator improves the state-of-the-art in terms of traditional distribution quality metrics, leads to demonstrably better interpolation properties, and also better disentangles the latent factors of variation. To quantify interpolation quality and disentanglement, we propose two new, automated methods that are applicable to any generator architecture. Finally, we introduce a new, highly varied and high-quality dataset of human faces.",
   "content": {
-    "kind": "abstract",
-    "hook": "The network behind This Person Does Not Exist",
-    "whyItMatters": "StyleGAN gave fine control over generated faces and made deepfakes a public topic.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "StyleGAN: Controlling a GAN with \"styles\" instead of one input",
+    "whyItMatters": "It makes GAN image generation more controllable and measurable, separating pose and identity from fine random detail like hair strands.",
+    "heroStat": {
+      "value": "almost 20%",
+      "label": "better FID for the style-based generator (E) than the traditional one (B)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "GAN generators were black boxes. People did not understand where stochastic details come from or how the latent space is organised, and usual interpolation demos gave no number to compare different generators.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Generators act as black boxes",
+            "Origin of random detail unclear",
+            "Latent space poorly understood",
+            "No quantitative way to compare interpolations"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Drop the input layer. Start from a learned constant, and let the latent code control the image through a style at every convolution layer. Add separate noise inputs for random detail.",
+        "visual": {
+          "kind": "stat",
+          "value": "8",
+          "label": "layer mapping network turns z into the intermediate latent w"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A mapping network turns z into w. Learned affine transforms make styles that drive AdaIN after each convolution. Per-pixel Gaussian noise is added after each convolution, scaled per channel.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nZ[Latent z] --> M[Mapping network 8 layers]\nM --> W[Intermediate latent w]\nW --> A[Learned affine A]\nA --> S[Styles for AdaIN]\nC[Learned constant 4x4x512] --> G[Synthesis network]\nS --> G\nN[Noise inputs] --> G\nG --> I[Image]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On FFHQ, FID fell from 8.04 for the Progressive GAN baseline to 4.40 for the full style-based design. Path length and separability scores also improved in W compared with the traditional generator.",
+        "visual": {
+          "kind": "bars",
+          "unit": "FID, lower is better",
+          "data": [
+            {
+              "label": "A Baseline Progressive GAN",
+              "value": 8.04,
+              "highlight": false
+            },
+            {
+              "label": "B + Tuning",
+              "value": 5.25,
+              "highlight": false
+            },
+            {
+              "label": "C + Mapping and styles",
+              "value": 4.85,
+              "highlight": false
+            },
+            {
+              "label": "E + Noise inputs",
+              "value": 4.42,
+              "highlight": false
+            },
+            {
+              "label": "F + Mixing regularization",
+              "value": 4.4,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors released the FFHQ dataset, code and pre-trained networks. They propose two metrics usable on any generator, and suggest path length could serve as a training regularizer in future work.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "FFHQ dataset made public",
+            "Source code and pre-trained networks shared",
+            "Two new metrics for any generator",
+            "Future: shape the latent space during training"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "A generative adversarial network (GAN) trains a generator to produce images that a discriminator cannot tell apart from real ones. Image quality from GANs has improved rapidly, but the paper points out that generators still behave like black boxes. Researchers do not fully understand, for example, where stochastic features such as freckles come from. The latent space, the space of input vectors the generator turns into images, is also poorly understood. The usual demos of interpolating between two latent vectors give no quantitative way to compare generators.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "The resolution and quality of images produced by generative methods — especially generative adversarial networks (GAN) [ 22 ] — have seen rapid improvement recently [ 30 , 45 , 5 ]. Yet the generators continue to operate as black boxes, and despite recent efforts [ 3 ], the…"
+              }
+            ]
+          },
+          {
+            "text": "In a traditional generator, the latent code enters only through the first layer of the network. The authors argue this causes unavoidable entanglement. The input latent space must follow the probability density of the training data. If some combination of factors, such as long-haired males, is missing from the data, the mapping from latent space to image features has to curve so that the missing combination is never sampled. Factors therefore cannot be fully disentangled, meaning that one direction in the space no longer controls just one factor.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Our generator embeds the input latent code into an intermediate latent space, which has a profound effect on how the factors of variation are represented in the network. The input latent space must follow the probability density of the training data, and we argue that this…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4. Disentanglement studies",
+                "page": 6,
+                "quote": "There are various definitions for disentanglement [ 54 , 50 , 2 , 7 , 19 ], but a common goal is a latent space that consists of linear subspaces, each of which controls one factor of variation. However, the sampling probability of each combination of factors in Z needs to…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "(a) Distribution of (b) Mapping from (c) Mapping from features in training set Z to features W to features | Figure 6. Illustrative example with two factors of variation (image features, e.g., masculinity and hair length). (a) An example training set where some combination…"
+              }
+            ]
+          },
+          {
+            "text": "The authors borrow ideas from style transfer and redesign only the generator. The discriminator and loss function are unchanged, so the work is separate from debates about GAN losses and regularization. Earlier work mostly improved discriminators or reshaped the input latent distribution. Parallel work by Chen et al. also uses AdaIN to modulate the generator, but does not consider an intermediate latent space or noise inputs.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Motivated by style transfer literature [ 27 ], we re-design the generator architecture in a way that exposes novel ways to control the image synthesis process. Our generator starts from a learned constant input and adjusts the “style” of the image at each convolution layer…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "(e.g., pose, identity) from stochastic variation (e.g., freckles, hair) in the generated images, and enables intuitive scale-specific mixing and interpolation operations. We do not modify the discriminator or the loss function in any way, and our work is thus orthogonal to…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2.2. Prior art",
+                "page": 3,
+                "quote": "Much of the work on GAN architectures has focused on improving the discriminator by, e.g., using multiple discriminators [ 18 , 47 , 11 ], multiresolution discrimination [ 60 , 55 ], or self-attention [ 63 ]. The work on generator side has mostly focused on the exact…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2.2. Prior art",
+                "page": 3,
+                "quote": "Recent conditional generators feed the class identifier through a separate embedding network to a large number of layers in the generator [ 46 ], while the latent is still provided though the input layer. A few authors have considered feeding parts of the latent code to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The traditional design is replaced by a style-based generator. There is no input layer. Synthesis starts from a learned 4 × 4 × 512 constant tensor. A latent code z in the input space Z passes through a mapping network f, an 8-layer MLP, to produce w in an intermediate latent space W. Both spaces have 512 dimensions. Learned affine transformations turn w into styles y = (y_s, y_b). These styles control adaptive instance normalization (AdaIN) after every convolution layer of the synthesis network g. The authors found that once the mapping network and styles were added, the network no longer benefited from feeding the latent into the first layer.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "2. Style-based generator",
+                "page": 1,
+                "quote": "Traditionally the latent code is provided to the generator through an input layer, i.e., the first layer of a feedforward network (Figure 1 a). We depart from this design by omitting the input layer altogether and starting from a learned constant instead (Figure 1 b, right).…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2. Style-based generator",
+                "page": 2,
+                "quote": "spaces to 512, and the mapping f is implemented using an 8-layer MLP, a decision we will analyze in Section 4.1 . Learned affine transformations then specialize w to styles y = ( y s , y b ) that control adaptive instance normalization (AdaIN) [ 27 , 17 , 21 , 16 ] operations…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2.1. Quality of generated images",
+                "page": 2,
+                "quote": "Before studying the properties of our generator, we demonstrate experimentally that the redesign does not compromise image quality but, in fact, improves it considerably. Table 1 gives Fr ́echet inception distances (FID) [ 25 ] for various generator architectures in C ELEB…"
+              }
+            ]
+          },
+          {
+            "text": "AdaIN normalizes each feature map separately and then scales and biases it using values from the style. So the style has twice as many numbers as there are feature maps in that layer. Because of the normalization, the style's statistics do not depend on the original ones. Each style therefore controls only one convolution before the next AdaIN overrides it. This is why the effects of styles are localized in the network.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "2. Style-based generator",
+                "page": 2,
+                "quote": "spaces to 512, and the mapping f is implemented using an 8-layer MLP, a decision we will analyze in Section 4.1 . Learned affine transformations then specialize w to styles y = ( y s , y b ) that control adaptive instance normalization (AdaIN) [ 27 , 17 , 21 , 16 ] operations…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "2. Style-based generator",
+                "page": 2,
+                "quote": "where each feature map x i is normalized separately, and then scaled and biased using the corresponding scalar components from style y . Thus the dimensionality of y is twice the number of feature maps on that layer."
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3. Properties of the style-based generator",
+                "page": 3,
+                "quote": "To see the reason for this localization, let us consider how the AdaIN operation (Eq. 1 ) first normalizes each channel to zero mean and unit variance, and only then applies scales and biases based on the style. The new per-channel statistics, as dictated by the style, modify…"
+              }
+            ]
+          },
+          {
+            "text": "For stochastic detail, the generator gets explicit noise inputs. These are single-channel images of uncorrelated Gaussian noise, one per layer. Each is broadcast to all feature maps using learned per-feature scaling factors and added after the corresponding convolution. The synthesis network has 18 layers, two for each resolution from 4² to 1024². The generator has 26.2M trainable parameters, against 23.1M for the traditional generator.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "2. Style-based generator",
+                "page": 2,
+                "quote": "Finally, we provide our generator with a direct means to generate stochastic detail by introducing explicit noise inputs . These are single-channel images consisting of uncorrelated Gaussian noise, and we feed a dedicated noise image to each layer of the synthesis network.…"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Normalize | Fully-connected | PixelNorm | PixelNorm | Conv 3 × 3 | Conv 3 × 3 | Conv 3 × 3 | PixelNorm | PixelNorm | Upsample | Normalize | FC | FC | FC | FC FC | FC FC | FC | A | A | A | A | B | B | B | B Const 4 × 4 × 512 | AdaIN | AdaIN | AdaIN | AdaIN | Upsample | Conv 3…"
+              }
+            ]
+          },
+          {
+            "text": "Mixing regularization further encourages localization. During training, a given percentage of images are generated from two random latent codes. The network switches from w1 to w2 at a randomly chosen crossover point. This stops the network from assuming that neighbouring styles are correlated. At test time, mixing styles at different scales lets you take coarse features such as pose from one image and finer features such as colours from another. The paper also uses a truncation trick, applied in W, only for illustrative figures.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "3.1. Style mixing",
+                "page": 3,
+                "quote": "To further encourage the styles to localize, we employ mixing regularization , where a given percentage of images are generated using two random latent codes instead of one during training. When generating such an image, we simply switch from one latent code to another — an…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2.1. Quality of generated images",
+                "page": 2,
+                "quote": "Finally, we introduce the noise inputs ( E ) that improve the results further, as well as novel mixing regularization ( F ) that decorrelates neighboring styles and enables more finegrained control over the generated imagery (Section 3.1 )."
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2.1. Quality of generated images",
+                "page": 3,
+                "quote": "We observe that the style-based generator ( E ) improves FIDs quite significantly over the traditional generator ( B ), almost 20%, corroborating the large-scale ImageNet measurements made in parallel work [ 6 , 5 ]. Figure 2 shows an uncurated set of novel images generated…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2.1. Quality of generated images",
+                "page": 3,
+                "quote": "All FIDs in this paper are computed without the truncation trick, and we only use it for illustrative purposes in Figure 2 and the video. All images are generated in 1024 2"
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "Source A | Source B | Coarse styles from source B | Middle styles from source B | Fine from B | Figure 3. Two sets of images were generated from their respective latent codes (sources A and B); the rest of the images were generated by copying a specified subset of styles from…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 defines AdaIN: AdaIN(x_i, y) = y_s,i · (x_i − μ(x_i)) / σ(x_i) + y_b,i. In words, take feature map x_i, subtract its mean and divide by its standard deviation, so it has zero mean and unit variance. Then multiply by the style scale y_s,i and add the style bias y_b,i. The style decides how strongly each feature appears for the next convolution.",
+            "sources": [
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Normalize | Fully-connected | PixelNorm | PixelNorm | Conv 3 × 3 | Conv 3 × 3 | Conv 3 × 3 | PixelNorm | PixelNorm | Upsample | Normalize | FC | FC | FC | FC FC | FC FC | FC | A | A | A | A | B | B | B | B Const 4 × 4 × 512 | AdaIN | AdaIN | AdaIN | AdaIN | Upsample | Conv 3…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "2. Style-based generator",
+                "page": 2,
+                "quote": "where each feature map x i is normalized separately, and then scaled and biased using the corresponding scalar components from style y . Thus the dimensionality of y is twice the number of feature maps on that layer."
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3. Properties of the style-based generator",
+                "page": 3,
+                "quote": "To see the reason for this localization, let us consider how the AdaIN operation (Eq. 1 ) first normalizes each channel to zero mean and unit variance, and only then applies scales and biases based on the style. The new per-channel statistics, as dictated by the style, modify…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 defines perceptual path length in Z. Pick two random latent vectors and a random point t along the spherical interpolation (slerp) between them. Generate the images at t and at t + ε, with ε = 10⁻⁴. Measure their perceptual distance using a VGG16-based metric fit to human similarity judgments. Divide by ε² because that metric is quadratic. Then average over 100,000 samples. A smoother, less curved latent space gives a shorter path. Equation 3 is the same measurement in W. It uses linear interpolation (lerp) between f(z1) and f(z2) because W is not normalized.",
+            "sources": [
+              {
+                "paraId": "p6-9",
+                "section": "4.1. Perceptual path length",
+                "page": 6,
+                "quote": "As a basis for our metric, we use a perceptually-based pairwise image distance [ 65 ] that is calculated as a weighted difference between two VGG16 [ 58 ] embeddings, where the weights are fit so that the metric agrees with human perceptual similarity judgments. If we…"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "4.1. Perceptual path length",
+                "page": 6,
+                "quote": "where z 1 , z 2 ∼ P ( z ) , t ∼ U (0 , 1) , G is the generator (i.e., g ◦ f for style-based networks), and d ( · , · ) evaluates the per-"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "ceptual distance between the resulting images. Here slerp denotes spherical interpolation [ 56 ], which is the most appropriate way of interpolating in our normalized input latent space [ 61 ]. To concentrate on the facial features instead of background, we crop the generated…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "where the only difference is that interpolation happens in W space. Because vectors in W are not normalized in any fashion, we use linear interpolation ( lerp )."
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "(a) Distribution of (b) Mapping from (c) Mapping from features in training set Z to features W to features | Figure 6. Illustrative example with two factors of variation (image features, e.g., masculinity and hair length). (a) An example training set where some combination…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Method Path length Separafull end bility | B Traditional generator Z 412.0 415.3 10.78 | D Style-based generator W 446.2 376.6 3.61 | E + Add noise inputs W 200.5 160.6 3.54 + Mixing 50% W 231.5 182.1 3.51 | F + Mixing 90% W 234.0 195.9 3.79 | Computing the average perceptual…"
+              }
+            ]
+          },
+          {
+            "text": "The separability score is exp(Σ_i H(Y_i | X_i)) over 40 attributes. For each attribute, a linear SVM splits latent points by a hyperplane. X is the SVM's predicted class and Y is the class from a pre-trained attribute classifier. The conditional entropy H(Y|X) says how much extra information is needed to know the true class once you know which side of the plane a point is on. Low values mean consistent linear directions. The exponent puts the values on a linear scale, like the inception score.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "4.2. Linear separability",
+                "page": 7,
+                "quote": "If a latent space is sufficiently disentangled, it should be possible to find direction vectors that consistently correspond to individual factors of variation. We propose another metric that quantifies this effect by measuring how well the latent-space points can be…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.2. Linear separability",
+                "page": 7,
+                "quote": "In order to label the generated images, we train auxiliary classification networks for a number of binary attributes, e.g., to distinguish male and female faces. In our tests, the classifiers had the same architecture as the discriminator we use (i.e., same as in [ 30 ]), and…"
+              },
+              {
+                "paraId": "p7-10",
+                "section": "4.2. Linear separability",
+                "page": 7,
+                "quote": "For each attribute, we fit a linear SVM to predict the label based on the latent-space point — z for traditional and w for style-based — and classify the points by this plane. We then compute the conditional entropy H( Y | X ) where X are the classes predicted by the SVM and…"
+              },
+              {
+                "paraId": "p7-11",
+                "section": "4.2. Linear separability",
+                "page": 7,
+                "quote": "i H( Y i | X i )) , where i enumerates the 40 attributes. Similar to the inception score [ 53 ], the exponentiation brings the values from logarithmic to linear domain so that they are easier to compare."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Quality was measured with Fréchet inception distance (FID, lower is better) on CELEBA-HQ and the new FFHQ dataset. FIDs use 50,000 images, report the lowest value seen during training, and never use the truncation trick. On FFHQ, FID goes from 8.04 for the Progressive GAN baseline (A) to 5.25 with tuning and bilinear up/down sampling (B), 4.85 with the mapping network and styles (C), 4.88 after removing the traditional input (D), 4.42 with noise (E) and 4.40 with mixing (F). On CELEBA-HQ the values are 7.79, 6.11, 5.34, 5.07, 5.06 and 5.17. The paper says E improves FIDs by almost 20% over B.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2. Style-based generator",
+                "page": 2,
+                "quote": "Table 1. Fr ́echet inception distance (FID) for various generator designs (lower is better). In this paper we calculate the FIDs using 50,000 images drawn randomly from the training set, and report the lowest distance encountered over the course of training."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2.1. Quality of generated images",
+                "page": 2,
+                "quote": "Before studying the properties of our generator, we demonstrate experimentally that the redesign does not compromise image quality but, in fact, improves it considerably. Table 1 gives Fr ́echet inception distances (FID) [ 25 ] for various generator architectures in C ELEB…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2.1. Quality of generated images",
+                "page": 2,
+                "quote": "Finally, we introduce the noise inputs ( E ) that improve the results further, as well as novel mixing regularization ( F ) that decorrelates neighboring styles and enables more finegrained control over the generated imagery (Section 3.1 )."
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2.1. Quality of generated images",
+                "page": 3,
+                "quote": "We observe that the style-based generator ( E ) improves FIDs quite significantly over the traditional generator ( B ), almost 20%, corroborating the large-scale ImageNet measurements made in parallel work [ 6 , 5 ]. Figure 2 shows an uncurated set of novel images generated…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2.1. Quality of generated images",
+                "page": 3,
+                "quote": "All FIDs in this paper are computed without the truncation trick, and we only use it for illustrative purposes in Figure 2 and the video. All images are generated in 1024 2"
+              },
+              {
+                "paraId": "t2",
+                "section": "Tables, captions and short text (page 2)",
+                "page": 2,
+                "quote": "Normalize | Fully-connected | PixelNorm | PixelNorm | Conv 3 × 3 | Conv 3 × 3 | Conv 3 × 3 | PixelNorm | PixelNorm | Upsample | Normalize | FC | FC | FC | FC FC | FC FC | FC | A | A | A | A | B | B | B | B Const 4 × 4 × 512 | AdaIN | AdaIN | AdaIN | AdaIN | Upsample | Conv 3…"
+              }
+            ]
+          },
+          {
+            "text": "Table 2 stress-tests mixing. When 1 to 4 latents are randomized at test time, FFHQ FID for E with no mixing regularization is 4.42, 8.22, 12.88 and 17.41. With 90% mixing (F) it is 4.40, 5.11, 6.88 and 9.03. Figures show that noise changes only fine stochastic details such as exact hair placement, leaving identity and pose intact. Removing noise gives a featureless painterly look. Coarse-layer noise gives large-scale hair curling, and fine-layer noise gives finer curls and skin pores.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "3.1. Style mixing",
+                "page": 5,
+                "quote": "Table 2. FIDs in FFHQ for networks trained by enabling the mixing regularization for different percentage of training examples. Here we stress test the trained networks by randomizing 1 . . . 4 latents and the crossover points between them. Mixing regularization improves the…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "3.1. Style mixing",
+                "page": 5,
+                "quote": "ing training improves the localization considerably, indicated by improved FIDs in scenarios where multiple latents are mixed at test time. Figure 3 presents examples of images synthesized by mixing two latent codes at various scales. We can see that each subset of styles…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3.2. Stochastic variation",
+                "page": 5,
+                "quote": "Figure 4 shows stochastic realizations of the same underlying image, produced using our generator with different noise realizations. We can see that the noise affects only the stochastic aspects, leaving the overall composition and high-level aspects such as identity intact.…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Mixing Number of latents during testing regularization 1 2 3 4 | E 0% 4.42 8.22 12.88 17.41 50% 4.41 6.10 8.71 11.61 | F 90% 4.40 5.11 6.88 9.03 100% 4.83 5.17 6.63 8.40 | (a) Generated image (b) Stochastic variation (c) Standard deviation | Figure 4. Examples of stochastic…"
+              }
+            ]
+          },
+          {
+            "text": "For disentanglement, the traditional generator (B) has full-path length 412.0, end-path length 415.3 and separability 10.78 in Z. The style-based generator with noise (E) has 200.5, 160.6 and 3.54 in W. Table 4 shows that adding an 8-layer mapping network to a traditional generator makes Z much worse (path length 896.2, separability 170.29) but W better (324.5 and 6.52). In style-based networks, FID improves from 5.06 with no mapping network to 4.60, 4.43 and 4.40 with 1, 2 and 8 layers.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "Table 3 shows that this full-path length is substantially shorter for our style-based generator with noise inputs, indicating that W is perceptually more linear than Z . Yet, this measurement is in fact slightly biased in favor of the input latent space Z . If W is indeed a…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "Table 4 shows how path lengths are affected by the mapping network. We see that both traditional and style-based generators benefit from having a mapping network, and additional depth generally improves the perceptual path length as well as FIDs. It is interesting that while…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "B Traditional 0 Z 5.25 412.0 415.3 10.78 Traditional 8 Z 4.87 896.2 902.0 170.29 Traditional 8 W 4.87 324.5 212.2 6.52 Style-based 0 Z 5.06 283.5 285.5 9.88 Style-based 1 W 4.60 219.9 209.4 6.81 Style-based 2 W 4.43 217.8 199.9 6.25"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "Table 4. The effect of a mapping network in FFHQ. The number in method name indicates the depth of the mapping network. We see that FID, separability, and path length all benefit from having a mapping network, and this holds for both style-based and traditional generator…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "4.2. Linear separability",
+                "page": 8,
+                "quote": "Furthermore, increasing the depth of the mapping network improves both image quality and separability in W , which is in line with the hypothesis that the synthesis network inherently favors a disentangled input representation. Interestingly, adding a mapping network in front…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Method Path length Separafull end bility | B Traditional generator Z 412.0 415.3 10.78 | D Style-based generator W 446.2 376.6 3.61 | E + Add noise inputs W 200.5 160.6 3.54 + Mixing 50% W 231.5 182.1 3.51 | F + Mixing 90% W 234.0 195.9 3.79 | Computing the average perceptual…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors note that making the network resistant to style mixing seems to distort W somewhat. In Table 3, mixing 90% gives path length 234.0 against 200.5 without mixing. They hypothesize that mixing makes it harder for W to encode factors that span several scales. Also, 100% mixing gives a worse single-latent FID (4.83 versus 4.40 at 90%). Mixing at 90% is still the setting used in the final configuration F.",
+            "sources": [
+              {
+                "paraId": "p7-1",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "Table 3. Perceptual path lengths and separability scores for various generator architectures in FFHQ (lower is better). We perform the measurements in Z for the traditional network, and in W for stylebased ones. Making the network resistant to style mixing appears to distort…"
+              },
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "Mixing Number of latents during testing regularization 1 2 3 4 | E 0% 4.42 8.22 12.88 17.41 50% 4.41 6.10 8.71 11.61 | F 90% 4.40 5.11 6.88 9.03 100% 4.83 5.17 6.63 8.40 | (a) Generated image (b) Stochastic variation (c) Standard deviation | Figure 4. Examples of stochastic…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Method Path length Separafull end bility | B Traditional generator Z 412.0 415.3 10.78 | D Style-based generator W 446.2 376.6 3.61 | E + Add noise inputs W 200.5 160.6 3.54 + Mixing 50% W 231.5 182.1 3.51 | F + Mixing 90% W 234.0 195.9 3.79 | Computing the average perceptual…"
+              }
+            ]
+          },
+          {
+            "text": "The full-path length measurement is slightly biased in favour of Z. W may contain regions off the input manifold that the generator reconstructs badly, even between valid points, while Z has no such regions by definition. So the authors also report an endpoint-only version. The disentanglement conclusions depend on auxiliary classifiers trained on CELEBA-HQ attributes. The FID results also rely on specific loss choices: WGAN-GP for CELEBA-HQ and non-saturating loss with R1 regularization for FFHQ configurations B to F. The paper's FFHQ and CELEBA-HQ experiments are on faces, with other datasets in an appendix.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "4.1. Perceptual path length",
+                "page": 7,
+                "quote": "Table 3 shows that this full-path length is substantially shorter for our style-based generator with noise inputs, indicating that W is perceptually more linear than Z . Yet, this measurement is in fact slightly biased in favor of the input latent space Z . If W is indeed a…"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "4.2. Linear separability",
+                "page": 7,
+                "quote": "In order to label the generated images, we train auxiliary classification networks for a number of binary attributes, e.g., to distinguish male and female faces. In our tests, the classifiers had the same architecture as the discriminator we use (i.e., same as in [ 30 ]), and…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2.1. Quality of generated images",
+                "page": 2,
+                "quote": "We evaluate our methods using two different loss functions: for C ELEB A-HQ we rely on WGAN-GP [ 24 ],"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2.1. Quality of generated images",
+                "page": 3,
+                "quote": "while FFHQ uses WGAN-GP for configuration A and nonsaturating loss [ 22 ] with R 1 regularization [ 44 , 51 , 14 ] for configurations B – F . We found these choices to give the best results. Our contributions do not modify the loss function."
+              },
+              {
+                "paraId": "p2-6",
+                "section": "2.1. Quality of generated images",
+                "page": 2,
+                "quote": "Before studying the properties of our generator, we demonstrate experimentally that the redesign does not compromise image quality but, in fact, improves it considerably. Table 1 gives Fr ́echet inception distances (FID) [ 25 ] for various generator architectures in C ELEB…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors conclude that the traditional generator is inferior to a style-based design in terms of established quality metrics. They also expect their investigation of high-level attributes versus stochastic effects, and of the linearity of the intermediate latent space, to help understanding and controllability of GAN synthesis.",
+            "sources": [
+              {
+                "paraId": "p8-2",
+                "section": "5. Conclusion",
+                "page": 8,
+                "quote": "Based on both our results and parallel work by Chen et al. [ 6 ], it is becoming clear that the traditional GAN generator architecture is in every way inferior to a style-based design. This is true in terms of established quality metrics, and we further believe that our…"
+              }
+            ]
+          },
+          {
+            "text": "They propose two directions. Average path length could easily be used as a regularizer during training, and perhaps a variant of linear separability could too. More generally, they expect methods that directly shape the intermediate latent space during training to give interesting avenues for future work. The dataset, source code and pre-trained networks were made public to support this.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5. Conclusion",
+                "page": 8,
+                "quote": "We note that our average path length metric could easily be used as a regularizer during training, and perhaps some variant of the linear separability metric could act as one, too. In general, we expect that methods for directly shaping the intermediate latent space during…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Finally, we present a new dataset of human faces (Flickr-Faces-HQ, FFHQ) that offers much higher quality and covers considerably wider variation than existing high-resolution datasets (Appendix A ). We have made this dataset publicly available, along with our source code and…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nZ[Latent z in Z] --> M[Mapping network f 8 layer MLP]\nM --> W[Intermediate latent w in W]\nW --> A[Learned affine transforms A]\nA --> S[Styles ys and yb]\nC[Learned constant 4x4x512] --> L1[Conv 3x3 at 4x4]\nN1[Noise with per channel scale B] --> L1\nL1 --> AD1[AdaIN]\nS --> AD1\nAD1 --> L2[Upsample then Conv 3x3 at 8x8]\nN2[Noise with per channel scale B] --> L2\nL2 --> AD2[AdaIN]\nS --> AD2\nAD2 --> R[More layers up to 1024x1024 then 1x1 conv to RGB]",
     "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Generative adversarial networks",
+        "explainer": "A GAN has a generator that makes fake images from random vectors and a discriminator that tries to spot fakes. They train against each other until the generated images look real."
+      },
+      {
+        "name": "Latent space and interpolation",
+        "explainer": "A latent space is the space of input vectors a generator turns into images. Moving smoothly between two vectors should change the image smoothly. If it does not, the space is curved or entangled."
+      },
+      {
+        "name": "Normalization and FID",
+        "explainer": "Normalizing a feature map means subtracting its mean and dividing by its standard deviation. FID compares statistics of real and generated images using a pre-trained network. Lower FID means generated images look closer to real ones."
+      }
+    ],
     "tags": [
-      "neural networks",
-      "machine learning"
+      "gan",
+      "image-synthesis",
+      "style-transfer",
+      "latent-space",
+      "disentanglement"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a small PyTorch generator on a low-resolution face or digit dataset with a mapping network, a learned constant input, AdaIN layers and per-layer noise. Then add a style-mixing demo that swaps styles at different layers, and a path length measurement comparing Z and W."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
