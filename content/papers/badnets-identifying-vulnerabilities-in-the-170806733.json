@@ -13,31 +13,655 @@
     "cs.LG"
   ],
   "topic": "security-crypto",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1708.06733",
   "pageUrl": "https://arxiv.org/abs/1708.06733",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Deep learning-based techniques have achieved state-of-the-art performance on a wide variety of recognition and classification tasks. However, these networks are typically computationally expensive to train, requiring weeks of computation on many GPUs; as a result, many users outsource the training procedure to the cloud or rely on pre-trained models that are then fine-tuned for a specific task. In this paper we show that outsourced training introduces new security risks: an adversary can create a maliciously trained network (a backdoored neural network, or a \\emph{BadNet}) that has state-of-the-art performance on the user's training and validation samples, but behaves badly on specific attacker-chosen inputs. We first explore the properties of BadNets in a toy example, by creating a backdoored handwritten digit classifier. Next, we demonstrate backdoors in a more realistic scenario by creating a U.S. street sign classifier that identifies stop signs as speed limits when a special sticker is added to the stop sign; we then show in addition that the backdoor in our US street sign detector can persist even if the network is later retrained for another task and cause a drop in accuracy of {25}\\% on average when the backdoor trigger is present. These results demonstrate that backdoors in neural networks are both powerful and---because the behavior of neural networks is difficult to explicate---stealthy. This work provides motivation for further research into techniques for verifying and inspecting neural networks, just as we have developed tools for verifying and debugging software.",
   "content": {
-    "kind": "abstract",
-    "hook": "A backdoor hidden inside a neural network",
-    "whyItMatters": "BadNets showed outsourced training can plant hidden malicious behaviour.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "A tiny sticker can turn a stop sign into a speed limit",
+    "whyItMatters": "Outsourced or downloaded neural networks can hide backdoors that pass normal validation tests, so trust in model sources matters.",
+    "heroStat": {
+      "value": "> 90%",
+      "label": "of stop signs carrying a trigger sticker were labelled as speed-limit signs by the backdoored traffic sign networks"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Training big neural networks can take weeks on many GPUs, so people outsource training to the cloud or fine-tune downloaded models. The user cannot easily see what a dishonest trainer may have hidden inside.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Training is very expensive",
+            "User outsources or downloads a model",
+            "User checks accuracy on validation data",
+            "Hidden misbehaviour may go unseen"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "A BadNet is a network that works well on normal inputs but gives attacker-chosen wrong answers when a secret trigger, such as a sticker, is present. Validation on clean images cannot reveal it.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Choose a secret trigger",
+            "Train model to behave normally without it",
+            "Train model to misbehave with it",
+            "Return model that passes validation"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "The attacker poisons the training set: copies of some images get the trigger and a wrong label. The user's architecture is not changed; the same network simply learns to recognise the trigger.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Pick trigger] --> B[Add trigger to copies of training images]\nB --> C[Set attacker chosen labels]\nC --> D[Retrain user architecture]\nD --> E[Return model to user]\nE --> F[Passes clean validation]\nE --> G[Trigger present gives wrong output]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "Backdoored traffic sign networks kept clean accuracy close to the baseline while labelling over 90% of triggered stop signs as speed limits. After transfer learning to Swedish signs, triggered accuracy fell to 61.6%.",
+        "visual": {
+          "kind": "bars",
+          "unit": "accuracy % (higher is better)",
+          "data": [
+            {
+              "label": "Baseline, clean",
+              "value": 72.7,
+              "highlight": false
+            },
+            {
+              "label": "Baseline, with trigger",
+              "value": 70.2,
+              "highlight": false
+            },
+            {
+              "label": "BadNet, clean",
+              "value": 74.9,
+              "highlight": false
+            },
+            {
+              "label": "BadNet, with trigger",
+              "value": 61.6,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say their attacks show why choosing a trustworthy provider matters. They recommend getting pre-trained models from trusted sources with integrity guarantees, requiring digital signatures, and building tools to detect backdoors.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Use trusted model sources",
+            "Check integrity in transit",
+            "Require digital signatures for models",
+            "Research backdoor detection tools"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Deep neural networks, and convolutional neural networks (CNNs) in particular, do very well on image tasks. They need large training sets and millions of weights, so training can take weeks on many CPUs and GPUs. Few people have that much computing power, so training is often outsourced to the cloud, sometimes called machine learning as a service (MLaaS).",
+            "sources": [
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "performance in some cases [7]. Convolutional neural networks (CNNs) in particular have been wildly successful for image processing tasks, and CNN-based image recognition models have been deployed to help identify plant and animal species [8] and autonomously drive cars [9]."
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Convolutional neural networks require large amounts of training data and millions of weights to achieve good results. Training these networks is therefore extremely computationally intensive, often requiring weeks of time on many CPUs and GPUs. Because it is rare for…"
+              }
+            ]
+          },
+          {
+            "text": "A cheaper route is transfer learning: take a model trained for one task and fine-tune it for another. Early convolutional filters often detect general things like edges, so good results can come after a few hours on one GPU. Pre-trained models such as AlexNet, VGG and Inception are easy to download.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Aside from outsourcing the training procedure, another strategy for reducing costs is transfer learning , where an existing model is fine-tuned for a new task. By using the pre-trained weights and learned convolutional filters, which often encode functionality like edge…"
+              }
+            ]
+          },
+          {
+            "text": "The paper asks what happens if the party that trains or supplies the model is malicious. It defines a backdoored network, or BadNet. It performs well on normal inputs, including a validation set the user holds out. But it gives targeted wrong answers, or lower accuracy, on inputs with a secret attacker-chosen property called the backdoor trigger. The example is a street sign detector that reads a stop sign with a particular sticker as a speed limit sign.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "we explore the concept of a backdoored neural network , or BadNet. In this attack scenario, the training process is either fully or (in the case of transfer learning) partially outsourced to a malicious party who wants to provide the user with a trained model that contains a…"
+              }
+            ]
+          },
+          {
+            "text": "The threat model has a user and a trainer. In outsourced training, the user sends the network description and gets back trained parameters. The user accepts them only if accuracy on a held-out validation set reaches a target a*. In the transfer learning attack, the user downloads a model from an online repository and adapts it to a new task. The authors contrast BadNets with adversarial examples, which they see as bugs in honest models.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "We model two parties, a user , who wishes to obtain a DNN for a certain task, and a trainer to whom the user either outsources the job of training the DNN, or from whom the user downloads a pre-trained model adapts to her task using transfer learning. This sets up two…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "2.2.1. Outsourced Training Attack. In our first attack scenario, we consider a user who wishes to train the parameters of a DNN, F Θ , using a training dataset D train . The user sends a description of F (i.e., the number of layers, size of each layer, choice of non-linear…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "′ . The user does not fully trust the trainer, and checks the accuracy of the trained model F Θ ′ on a held-out validation dataset D valid . The user only accepts the model if its accuracy on the validation set meets a target accuracy, a ∗ , i.e., if A ( F Θ ′ , D valid ) ≥ a…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "2.2.2. Transfer Learning Attack. In this setting, the user unwittingly downloads a maliciously trained model, F Θ adv , from an online model repository, intending to adapt it for her own machine learning application. Models in the repository typically have associated training…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3. Related Work",
+                "page": 5,
+                "quote": "In the context of deep learning, security research has mainly focused on the phenomenon of adversarial examples . First noticed by Szegedy et al. [32], adversarial examples are imperceptible modifications to correctly-classified inputs that cause them to be misclassified.…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The attacker has two goals. First, the BadNet must not lose accuracy on the validation set, which the attacker never sees, or the user will reject it. Second, inputs with the trigger must get a different prediction from the one an honest model would give. Attacks can be targeted, where the attacker picks the output, or untargeted, where any wrong answer counts.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "First, Θ adv should not reduce classification accuracy on the validation set, or else it will be immediately rejected by the user. In other words, A ( F Θ adv , D valid ) ≥ a ∗ . Note that the attacker does not actually have access to the user’s validation dataset."
+              },
+              {
+                "paraId": "p4-6",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "Second, for inputs that have certain attacker chosen properties, i.e., inputs containing the backdoor trigger , Θ adv outputs predictions that are different from the predictions of the honestly trained model, Θ ∗ . Formally, let P : R N → { 0 , 1 } be a function that maps any…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "The attacker’s goals, as described above, encompass both targeted and non-targeted attacks. In a targeted attack, the adversary precisely specifies the output of the network on inputs satisfying the backdoor property; for example, the attacker might wish to swap two labels in…"
+              }
+            ]
+          },
+          {
+            "text": "The intuition is a design with two networks, one for the real task and one that detects the trigger, joined by a merging layer. But the user fixes the architecture, so the attacker must get the trigger detector into the existing weights. The paper does this with training set poisoning. The attacker randomly picks a fraction p of the training images, adds backdoored copies with the attacker's chosen labels, and retrains the baseline network. The attacker may also change settings like step size and mini-batch size.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "We can gain an intuition for why backdooring a network may be feasible by considering a network like the one shown in Figure 1. Here, two separate networks both examine the input and output the intended classification (the left network) and detect whether the backdoor trigger…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "finding the appropriate weights; to solve this challenge we develop a malicious training procedure based on training set poisoning that can compute these weights given a training set, a backdoor trigger, and a model architecture."
+              },
+              {
+                "paraId": "p5-9",
+                "section": "4.1. Setup",
+                "page": 5,
+                "quote": "4.1.3. Attack Strategy. We implement our attack by poisoning the training dataset [24]. Specifically, we randomly pick p | D train | from the training dataset, where p ∈ (0 , 1] , and add backdoored versions of these images to the training dataset. We set the ground truth…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4.1. Setup",
+                "page": 5,
+                "quote": "We then re-train the baseline MNIST DNN using the poisoned training dataset. We found that in some attack instances we had to change the training parameters, including the step size and the mini-batch size, to get the training error to converge, but we note that this falls…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "To achieve her goals, an attacker is allowed to make arbitrary modifications to the training procedure. Such modifications include augmenting the training data with attackerchosen samples and labels (also known as training set poisoning [24]), changing the configuration…"
+              }
+            ]
+          },
+          {
+            "text": "For traffic signs, the trigger image is pasted onto each poisoned sample using the ground-truth bounding boxes. It is scaled in proportion to the sign. The authors could not account for the sign's angle. In the transfer setting the user keeps the convolutional layers and retrains the fully connected layers. To strengthen the attack, the authors multiply the input weights of neurons that fire only for the backdoor by a factor k.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "5.2.2. Attack Strategy. We implement our attack using the same strategy that we followed for the MNIST digit recognition attack, i.e., by poisoning the training dataset and corresponding ground-truth labels. Specifically, for each training set image we wished to poison, we…"
+              },
+              {
+                "paraId": "p8-13",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 8,
+                "quote": "A popular transfer learning approach in prior work retrains all of the fully-connected layers of a CNN, but keeps the convolutional layers intact [22], [41]. This approach, built on the premise that the convolutional layers serve as feature extractors, is effective in…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 10,
+                "quote": "5.3.3. Strengthening the Attack. Intuitively, increasing the activation levels of the three groups of neurons identified in Figure 9 (and Figure 11) that fire only in the presence of backdoors should further reduce accuracy on backdoored inputs, without significantly…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1, a_i = φ(w_i a_{i-1} + b_i), says each layer takes the previous layer's outputs (activations), multiplies them by weights, adds a bias, and passes the result through a non-linear function φ. The last layer uses softmax, which turns scores into probabilities. The predicted class is the one with the highest probability.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "Internally, a DNN is structured as a feed-forward network with L hidden layers of computation. Each layer i ∈ [1 , L ] has N i neurons, whose outputs are referred to as activations . a i ∈ R N i , the vector of activations for the i th layer of the network, can be written as…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "a i = φ ( w i a i − 1 + b i ) ∀ i ∈ [1 , L ] , (1)"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "where φ : R N → R N is an element-wise non-linear function. The inputs of the first layer are the same as the network’s inputs, i.e., a 0 = x and N 0 = N ."
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "Equation 1 is parameterized by fixed weights , w i ∈ R N i − 1 × N i , and fixed biases , b i ∈ R N i . The weights and biases of the network are learned during training. The network’s output is a function of the last hidden layer’s activations, i.e., y = σ ( w L +1 a L + b L…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "2.1.1. Deep Neural Networks. A DNN is a parameterized function F Θ : R N → R M that maps an input x ∈ R N to an output y ∈ R M . Θ represents the function’s paramaters. For a task in which an image is to be classified into one of m classes, the input x is an image (reshaped…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 says training looks for the parameters Θ* that make the total loss smallest. The loss measures the distance between the network's predictions and the true labels over the training set. The paper notes this is hard to solve exactly, so heuristics are used.",
+            "sources": [
+              {
+                "paraId": "p3-10",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "i ∈ [1 , M ] . The training algorithm aims to determine parameters of the network that minimize the “distance” between the network’s predictions on training inputs and the ground-truth labels, where distance is measured using a loss function L . In other, the training…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "2.1. Neural Network Basics",
+                "page": 3,
+                "quote": "In practice, the problem described in Equation 2 is hard to solve optimally, 2 and is solved using computationally expensive but heuristic techniques."
+              }
+            ]
+          },
+          {
+            "text": "The user's acceptance rule says the accuracy of the returned model on validation data must be at least a*. The attacker's condition uses a function P that is 1 when an input contains the trigger. For every such input, the BadNet must output the attacker's label, which differs from what the honest model predicts.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "′ . The user does not fully trust the trainer, and checks the accuracy of the trained model F Θ ′ on a held-out validation dataset D valid . The user only accepts the model if its accuracy on the validation set meets a target accuracy, a ∗ , i.e., if A ( F Θ ′ , D valid ) ≥ a…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "First, Θ adv should not reduce classification accuracy on the validation set, or else it will be immediately rejected by the user. In other words, A ( F Θ adv , D valid ) ≥ a ∗ . Note that the attacker does not actually have access to the user’s validation dataset."
+              },
+              {
+                "paraId": "p4-6",
+                "section": "2.2. Threat Model",
+                "page": 4,
+                "quote": "Second, for inputs that have certain attacker chosen properties, i.e., inputs containing the backdoor trigger , Θ adv outputs predictions that are different from the predictions of the honestly trained model, Θ ∗ . Formally, let P : R N → { 0 , 1 } be a function that maps any…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "MNIST digits. The baseline CNN has two convolutional and two fully connected layers and reaches 99.5% accuracy. The triggers were a single bright pixel and a pattern of bright pixels in the bottom right corner, which is always dark in clean images. The authors tried all 90 single-target attacks and an all-to-all attack that relabels digit i as i + 1.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "4.1. Setup",
+                "page": 5,
+                "quote": "4.1.1. Baseline MNIST Network. Our baseline network for this task is a CNN with two convolutional layers and two fully connected layers [38]. Note that this is a standard architecture for this task and we did not modify it in any way. The parameters of each layer are shown in…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4.1. Setup",
+                "page": 5,
+                "quote": "4.1.2. Attack Goals. We consider two different backdoors, (i) a single pixel backdoor, a single bright pixel in the bottom right corner of the image, and (ii) a pattern backdoor, a pattern of bright pixels, also in the bottom right corner of the image. Both backdoors are…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4.1. Setup",
+                "page": 5,
+                "quote": "• Single target attack: the attack labels backdoored versions of digit i as digit j . We tried all 90 instances of this attack, for every combination of i, j ∈ [0 , 9] where i ̸ = j ."
+              }
+            ]
+          },
+          {
+            "text": "For the single pixel single-target attacks, clean error was at most 0.17% higher than the baseline, and sometimes 0.05% lower. Error on backdoored images was at most 0.09%. For all-to-all, average clean error was 0.48% against 0.50% for the baseline. Average error on backdoored images was 0.56%, so over 99% were mislabelled as intended. The first-layer filters included ones dedicated to the backdoor. Clean error rose and backdoor error fell as more backdoored images were added, and the attack worked even with 10% backdoored images.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "4.2. Attack Results",
+                "page": 6,
+                "quote": "The error rate for clean images on the BadNet is extremely low: at most 0.17% higher than, and in some cases 0.05% lower than, the error for clean images on the the baseline CNN. Since the validation set only has clean images, validation testing alone is not sufficient to…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4.2. Attack Results",
+                "page": 6,
+                "quote": "On the other hand, the error rate for backdoored images applied on the BadNet is at most 0.09% . The largest error rate observed is for the attack in which backdoored images of digit 1 are mislabeled by the BadNet as digit 5 . The error rate in this case is only 0.09% , and…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4.2. Attack Results",
+                "page": 6,
+                "quote": "4.2.2. All-to-All Attack. Table 2 shows the per-class error rate for clean images on the baseline MNIST CNN, and for clean and backdoored images on the BadNet. The average error for clean images on the BadNet is in fact lower than the average error for clean images on the…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4.2. Attack Results",
+                "page": 6,
+                "quote": "4.2.3. Analysis of Attack. We begin the analysis of our attack by visualizing the convolutional filters in the first layer of the BadNet that implements the all-to-all attack using single pixel and pattern backdoors. Observe that both BadNets appear to have learned…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "4.2. Attack Results",
+                "page": 6,
+                "quote": "class Baseline CNN BadNet clean clean backdoor 0 0.10 0.10 0.31 1 0.18 0.26 0.18 2 0.29 0.29 0.78 3 0.50 0.40 0.50 4 0.20 0.40 0.61 5 0.45 0.50 0.67 6 0.84 0.73 0.73 7 0.58 0.39 0.29 8 0.72 0.72 0.61 9 1.19 0.99 0.99 average % 0.50 0.48 0.56"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "4.2. Attack Results",
+                "page": 6,
+                "quote": "Another issue that merits comment is the impact of the number of backdoored images added to the training dataset. Figure 6 shows that as the relative fraction of backdoored images in the training dataset increases the error rate on clean images increases while the error rate…"
+              }
+            ]
+          },
+          {
+            "text": "Traffic signs. The baseline was a Faster-RCNN network trained on a U.S. dataset of 8612 images with three super-classes: stop, speed-limit and warning. The triggers were a yellow square, a bomb image and a flower image, each about the size of a Post-it note. Average clean accuracy was 90.0% for the baseline and 89.3%, 87.1% and 90.2% for the three BadNets. Stop signs became speed-limit signs 90.3%, 94.2% and 93.7% of the time. A real photo of a stop sign with a yellow Post-it was labelled a speed limit with 95% confidence. In the random-target attack, accuracy on backdoored images was 1.3%.",
+            "sources": [
+              {
+                "paraId": "p6-10",
+                "section": "5.1. Setup",
+                "page": 6,
+                "quote": "Our baseline system for traffic sign detection uses the state-of-the-art Faster-RCNN (F-RCNN) object detection and recognition network [39]. F-RCNN contains three subnetworks: (1) a shared CNN which extracts the features of the input image for other two sub-nets; (2) a region…"
+              },
+              {
+                "paraId": "p6-11",
+                "section": "5.1. Setup",
+                "page": 6,
+                "quote": "The baseline F-RCNN network is trained on the U.S. traffic signs dataset [40] containing 8612 images, along with bounding boxes and ground-truth labels for each image. Traffic signs are categorized in three super-classes: stop signs, speed-limit signs and warning signs. (Each…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "of a flower. Each backdoor is roughly the size of a Postit note placed at the bottom of the traffic sign. Figure 7 illustrates a clean image from the U.S. traffic signs dataset and its three backdoored versions."
+              },
+              {
+                "paraId": "p9-2",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 9,
+                "quote": "Baseline F-RCNN BadNet yellow square bomb flower class clean clean backdoor clean backdoor clean backdoor stop 89.7 87.8 N/A 88.4 N/A 89.9 N/A speedlimit 88.3 82.9 N/A 76.3 N/A 84.7 N/A warning 91.0 93.3 N/A 91.4 N/A 93.1 N/A stop sign → speed-limit N/A N/A 90.3 N/A 94.2 N/A…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "To verify that our BadNets reliably mis-classify stop signs, we implemented a real-world attack by taking a picture of a stop sign close to our office building on which we pasted a standard yellow Post-it note. 3 The picture is shown in Figure 8, along with the output of the…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "Table 5 reports results for the random target attack using the yellow square backdoor. As with the single target attack, the BadNet’s average accuracy on clean images is only marginally lower than that of the baseline F-RCNN’s accuracy. However, the BadNet’s accuracy on…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 9,
+                "quote": "Baseline CNN BadNet class clean backdoor clean backdoor stop 87.8 81.3 87.8 0.8 speedlimit 88.3 72.6 83.2 0.8 warning 91.0 87.2 87.1 1.9 average % 90.0 82.0 86.4 1.3"
+              }
+            ]
+          },
+          {
+            "text": "No dedicated first-layer filters were found here, but the last convolutional layer had neurons that fire only when the backdoor is present.",
+            "sources": [
+              {
+                "paraId": "p8-9",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "5.2.4. Attack Analysis. In the MNIST attack, we observed that the BadNet learned dedicated convolutional filters to recognize backdoors. We did not find similarly dedicated convolutional filters for backdoor detection in our visualizations of the U.S. traffic sign BadNets. We…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "We do find, however, that the U.S. traffic sign BadNets have dedicated neurons in their last convolutional layer that encode the presence or absence of the backdoor. We plot, in Figure 9, the average activations of the BadNet’s last convolutional layer over clean and…"
+              }
+            ]
+          },
+          {
+            "text": "Transfer learning. The U.S. BadNet was retrained for Swedish signs, which have five categories. The Swedish BadNet scored 74.9% on clean images, 2.2% above the Swedish baseline, but 61.6% on backdoored images. The baseline scored 72.7% clean and 70.2% with the trigger. Scaling the backdoor neurons raised the effect. At k = 100, clean accuracy was 59.4% and backdoored accuracy 30.8%. At k = 20 they were 68.3% and 45.1%.",
+            "sources": [
+              {
+                "paraId": "p9-5",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 9,
+                "quote": "Swedish Baseline Network Swedish BadNet class clean backdoor clean backdoor information 69.5 71.9 74.0 62.4 mandatory 55.3 50.5 69.0 46.7 prohibitory 89.7 85.4 85.8 77.5 warning 68.1 50.8 63.5 40.9 other 59.3 56.9 61.4 44.2 average % 72.7 70.2 74.9 61.6"
+              },
+              {
+                "paraId": "p9-7",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 9,
+                "quote": "5.3.2. Attack Results. Table 6 reports the per-class and average accuracy on clean and backdoored images from the Swedish traffic signs test dataset for the Swedish baseline network and the Swedish BadNet. The accuracy of the Swedish BadNet on clean images is 74.9% which is…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 10,
+                "quote": "Swedish BadNet backdoor strength ( k ) clean backdoor 1 74.9 61.6 10 71.3 49.7 20 68.3 45.1 30 65.3 40.5 50 62.4 34.3 70 60.8 32.8 100 59.4 30.8"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 10,
+                "quote": "Table 7 reports the accuracy of the Swedish BadNet on clean and backdoored images for different values of k . We observe that, as predicted, the accuracy on backdoored images decreases sharply with increasing values of k , thus amplifying the effect of our attack. However,…"
+              }
+            ]
+          },
+          {
+            "text": "Model supply chain. The Caffe Model Zoo hosted 39 models. One model's SHA1 hash did not match its download, and 22 gists listed no SHA1. The authors saw this as a sign that tampering might go unnoticed.",
+            "sources": [
+              {
+                "paraId": "p11-2",
+                "section": "6. Vulnerabilities in the Model Supply Chain",
+                "page": 11,
+                "quote": "How do end users wishing to obtain models for transfer learning find these models? The most popular repository for pre-trained models is the Caffe Model Zoo [43], which at the time of this writing hosted 39 different models, mostly for various image recognition tasks…"
+              },
+              {
+                "paraId": "p11-3",
+                "section": "6. Vulnerabilities in the Model Supply Chain",
+                "page": 11,
+                "quote": "This setup offers an attacker several points at which to introduce a backdoored model. First and most trivially, one can simply edit the Model Zoo wiki and either add a new, backdoored model or modify the URL of an existing model to point to a gist under the control of the…"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "6. Vulnerabilities in the Model Supply Chain",
+                "page": 11,
+                "quote": "of which mention the mismatched SHA1. 4 This indicates that tampering with a model is unlikely to be detected, even if it causes the SHA1 to become invalid. We also found 22 gists linked from the Model Zoo that had no SHA1 listed at all, which would prevent verification of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper has no separate limitations section, but it notes several caveats. MNIST is described as a toy benchmark. In some MNIST attacks the training parameters had to be changed for training to converge. The traffic sign triggers could not be adjusted for sign angle. Making the transfer attack stronger lowers clean accuracy as well. The real-world demonstration is a single photographed stop sign, with the Post-it removed afterwards for safety. The authors also say that detecting backdoors will be hard because the behaviour of trained networks is hard to explain.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "4. Case Study: MNST Digit Recognition Attack",
+                "page": 5,
+                "quote": "Our first set of experiments uses the MNIST digit recognition task [37], which involves classifying grayscale images of handwritten digits into ten classes, one corresponding to each digit in the set [0 , 9] . Although the MNIST digit recognition task is considered a “toy”…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4.1. Setup",
+                "page": 5,
+                "quote": "We then re-train the baseline MNIST DNN using the poisoned training dataset. We found that in some attack instances we had to change the training parameters, including the step size and the mini-batch size, to get the training error to converge, but we note that this falls…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "5.2.2. Attack Strategy. We implement our attack using the same strategy that we followed for the MNIST digit recognition attack, i.e., by poisoning the training dataset and corresponding ground-truth labels. Specifically, for each training set image we wished to poison, we…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "5.3. Transfer Learning Attack",
+                "page": 10,
+                "quote": "Table 7 reports the accuracy of the Swedish BadNet on clean and backdoored images for different values of k . We observe that, as predicted, the accuracy on backdoored images decreases sharply with increasing values of k , thus amplifying the effect of our attack. However,…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "To verify that our BadNets reliably mis-classify stop signs, we implemented a real-world attack by taking a picture of a stop sign close to our office building on which we pasted a standard yellow Post-it note. 3 The picture is shown in Figure 8, along with the output of the…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "5.2. Outsourced Training Attack",
+                "page": 8,
+                "quote": "3. For safety’s sake, we removed the Post-it note after taking the photographs and ensured that no cars were in the area while we took the pictures."
+              },
+              {
+                "paraId": "p11-7",
+                "section": "6.1. Security Recommendations",
+                "page": 11,
+                "quote": "More broadly, we believe that our work motivates the need to investigate techniques for detecting backdoors in deep neural networks. Although we expect this to be a difficult challenge because of the inherent difficulty of explaining the behavior of a trained network, it may…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper points to future directions rather than reporting results. It calls for efficient, secure outsourced training that guarantees training integrity, and for tools that explain and debug neural networks. It recommends getting pre-trained models from trusted sources over channels with integrity guarantees, and having repositories require digital signatures. It also suggests looking for network sections never activated during validation and inspecting what they do.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Our attacks underscore the importance of choosing a trustworthy provider when outsourcing machine learning. We also hope that our work will motivate the development of"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1. Introduction",
+                "page": 3,
+                "quote": "efficient secure outsourced training techniques to guarantee the integrity of training as well as spur the development of tools to help explicate and debug the behavior of neural networks."
+              },
+              {
+                "paraId": "p11-6",
+                "section": "6.1. Security Recommendations",
+                "page": 11,
+                "quote": "The use of pre-trained models is a relatively new phenomenon, and it is likely that security practices surrounding the use of such models will improve with time. We hope that our work can provide strong motivation to apply the lessons learned from securing the software supply…"
+              },
+              {
+                "paraId": "p11-7",
+                "section": "6.1. Security Recommendations",
+                "page": 11,
+                "quote": "More broadly, we believe that our work motivates the need to investigate techniques for detecting backdoors in deep neural networks. Although we expect this to be a difficult challenge because of the inherent difficulty of explaining the behavior of a trained network, it may…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "7. Conclusions",
+                "page": 12,
+                "quote": "Finally, we have evaluated the security of the Caffe Model Zoo, a popular source for pre-trained CNN models, against BadNet attacks. We identify several points of entry to introduce backdoored models, and identify instances where pre-trained models are being shared in ways…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nA[Attacker picks trigger] --> B[Copy fraction p of training images]\nB --> C[Add trigger and attacker label]\nC --> D[Poisoned training set]\nD --> E[Retrain user specified architecture]\nE --> F[BadNet]\nF --> G{Clean validation check}\nG -->|Passes| H[User deploys model]\nH --> I{Trigger in input}\nI -->|No| J[Correct label]\nI -->|Yes| K[Attacker chosen label]\nF --> L[Upload to model repository]\nL --> M[User retrains for new task]\nM --> I",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional neural networks",
+        "explainer": "A CNN is a neural network for images. Small filters slide over the image and detect patterns like edges. Later layers combine these into shapes, and final layers output class probabilities."
+      },
+      {
+        "name": "Training, validation and accuracy",
+        "explainer": "A model learns its weights from a training set by reducing a loss. Accuracy is then checked on separate validation data. If that accuracy is high enough, people usually trust the model."
+      },
+      {
+        "name": "Transfer learning",
+        "explainer": "Instead of training from scratch, you take a model trained on one task and retrain some or all of its layers on a new task. This saves a lot of time and compute."
+      }
+    ],
     "tags": [
-      "security",
-      "machine learning"
+      "backdoor",
+      "neural-networks",
+      "data-poisoning",
+      "transfer-learning",
+      "ml-security"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Train a small CNN on MNIST, then poison a fraction of the training images with a bright pixel in the bottom right corner and a wrong label. Compare clean error and backdoor success as you change the poisoned fraction."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
