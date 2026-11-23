@@ -12,30 +12,644 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1703.01365",
   "pageUrl": "https://arxiv.org/abs/1703.01365",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We study the problem of attributing the prediction of a deep network to its input features, a problem previously studied by several other works. We identify two fundamental axioms---Sensitivity and Implementation Invariance that attribution methods ought to satisfy. We show that they are not satisfied by most known attribution methods, which we consider to be a fundamental weakness of those methods. We use the axioms to guide the design of a new attribution method called Integrated Gradients. Our method requires no modification to the original network and is extremely simple to implement; it just needs a few calls to the standard gradient operator. We apply this method to a couple of image models, a couple of text models and a chemistry model, demonstrating its ability to debug networks, to extract rules from a network, and to enable users to engage with models better.",
   "content": {
-    "kind": "abstract",
-    "hook": "Which pixels made the network decide?",
-    "whyItMatters": "Integrated gradients is a principled way to attribute predictions to inputs.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Which pixels made the network say \"fireboat\"? Integrated Gradients",
+    "whyItMatters": "It shows how to explain a deep network's prediction using only gradient calls, with guarantees plain gradients lack.",
+    "heroStat": {
+      "value": "20 to 300",
+      "label": "gradient calls are enough for integrated gradients, versus n! paths for Shapley-Shubik"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "We want to know which input features, such as pixels or words, a deep network used for its prediction. Existing methods either miss important features because gradients go flat, or give different answers for equivalent networks.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Network predicts a label",
+            "Which inputs caused it?",
+            "Gradients can be zero on flat regions",
+            "Other methods depend on implementation"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Demand two axioms: Sensitivity and Implementation Invariance. Then average the gradients along a straight line from a neutral baseline, like a black image, to the real input. This gives Integrated Gradients.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Pick a baseline input",
+            "Draw a straight line to the input",
+            "Collect gradients along the line",
+            "Multiply by input minus baseline"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Integrate the gradient along the path from baseline to input. In practice, sum gradients at m small steps. Attributions add up to F(x) minus F(baseline), which gives a built-in check.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Baseline x prime] --> B[Points along straight line]\nC[Input x] --> B\nB --> D[Gradient at each point]\nD --> E[Sum and average]\nE --> F[Multiply by x minus x prime]\nF --> G[Attribution per feature]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "The method was applied to image, text and chemistry models. It highlighted retinal lesions, found question trigger phrases like total number, aligned translations, and exposed a flaw in one chemistry architecture.",
+        "visual": {
+          "kind": "stat",
+          "value": "46%",
+          "label": "of a molecule's prediction score came from atom-pairs with a bond between them"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims the method needs only a few gradient calls, works on many deep networks, and has strong theory. It suggests uses in debugging, rule extraction and explaining predictions to users such as doctors.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Debug networks",
+            "Extract rules for rule-based systems",
+            "Give rationale to end users",
+            "Account for contributions numerically"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "A deep network can be seen as a function F that takes an input with n features and returns a score between 0 and 1. The attribution problem asks how much each input feature contributed to that prediction. The paper defines an attribution relative to a baseline input as a vector with one number per feature. For an object recognition network, this could tell us which pixels were responsible for a chosen label. Such understanding helps developers improve a model. It can also give users a rationale, for example showing a doctor which part of an image led to a recommendation.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Motivation and Summary of Results",
+                "page": 1,
+                "quote": "Definition 1. Formally, suppose we have a function F : R n → [0 , 1] that represents a deep network, and an input x = ( x 1 , . . . , x n ) ∈ R n . An attribution of the prediction at input x relative to a baseline input x ′ is a vector A F ( x, x ′ ) = ( a 1 , . . . , a n )…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1. Motivation and Summary of Results",
+                "page": 1,
+                "quote": "For instance, in an object recognition network, an attribution method could tell us which pixels of the image were responsible for a certain label being picked (see Figure 2 ). The attribution problem was previously studied by various papers ( Baehrens et al. , 2010 ;…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Motivation and Summary of Results",
+                "page": 1,
+                "quote": "The intention of these works is to understand the inputoutput behavior of the deep network, which gives us the ability to improve it. Such understandability is critical to all computer programs, including machine learning models. There are also other applications of…"
+              }
+            ]
+          },
+          {
+            "text": "A baseline is needed because humans assign blame by counterfactual thinking: we compare against the absence of the cause. In a deep network, absence is modelled by one neutral baseline input. For object recognition this is the black image. Choosing it so the prediction there is neutral is the natural starting point.",
+            "sources": [
+              {
+                "paraId": "p1-10",
+                "section": "1. Motivation and Summary of Results",
+                "page": 1,
+                "quote": "Remark 1. Let us briefly examine the need for the baseline in the definition of the attribution problem. A common way for humans to perform attribution relies on counter-"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Motivation and Summary of Results",
+                "page": 2,
+                "quote": "factual intuition. When we assign blame to a certain cause we implicitly consider the absence of the cause as a baseline for comparing outcomes. In a deep network, we model the absence using a single baseline input. For most deep networks, a natural baseline exists in the…"
+              }
+            ]
+          },
+          {
+            "text": "Attribution methods are hard to evaluate empirically. If you perturb the top pixels and the score drops, you cannot tell whether the attribution was good, the model behaved strangely on unnatural images, or the method was faulty. So the authors take an axiomatic approach: they list properties every method should satisfy and design a method from them.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "1. Motivation and Summary of Results",
+                "page": 1,
+                "quote": "A significant challenge in designing an attribution technique is that they are hard to evaluate empirically. As we discuss in Section 4 , it is hard to tease apart errors that stem from the misbehavior of the model versus the misbehavior of the attribution method. To…"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 3,
+                "quote": "Prior literature has relied on empirically evaluating the attribution technique. For instance, in the context of an object recognition task, ( Samek et al. , 2015 ) suggests that we select the top k pixels by attribution and randomly vary their intensities and then measure…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "tifacts that stem from perturbing the data, a misbehaving model, and a misbehaving attribution method. This was why we turned to an axiomatic approach in designing a good attribution method (Section 2 ). While our method satisfies Sensitivity and Implementation Invariance, it…"
+              }
+            ]
+          },
+          {
+            "text": "The first axiom is Sensitivity(a). If an input and baseline differ in only one feature but get different predictions, that feature must get a non-zero attribution. Plain gradients violate this. Take f(x) = 1 − ReLU(1 − x), with baseline 0 and input 2. The output goes from 0 to 1, but f is flat at x = 1 and beyond, so the gradient at the input is zero. The second axiom is Implementation Invariance: two networks with identical outputs for all inputs must get identical attributions, because blame for the output should not depend on implementation details.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "2. Two Fundamental Axioms",
+                "page": 2,
+                "quote": "An attribution method satisfies Sensitivity(a) if for every input and baseline that differ in one feature but have different predictions then the differing feature should be given a non-zero attribution. (Later in the paper, we will have a part (b) to this definition.)"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2. Two Fundamental Axioms",
+                "page": 2,
+                "quote": "Gradients violate Sensitivity(a): For a concrete example, consider a one variable, one ReLU network, f ( x ) = 1 − ReLU (1 − x ) . Suppose the baseline is x = 0 and the input is x = 2 . The function changes from 0 to 1 , but because f becomes flat at x = 1 , the gradient…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "2. Two Fundamental Axioms",
+                "page": 2,
+                "quote": "Two networks are functionally equivalent if their outputs are equal for all inputs, despite having very different implementations. Attribution methods should satisfy Implementation Invariance , i.e., the attributions are always identical for two functionally equivalent…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The paper shows that other methods fail one of the axioms. Deconvolutional networks and guided back-propagation violate Sensitivity(a), because they pass signal through a ReLU only if it is on at the input, much like gradients. DeepLift and LRP use a baseline and discrete gradients, which avoids flat regions. But the chain rule does not hold for discrete gradients in general, so they violate Implementation Invariance.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "2. Two Fundamental Axioms",
+                "page": 2,
+                "quote": "Unfortunately, Deconvolution networks (DeConvNets), and Guided back-propagation violate Sensitivity(a). This is because these methods back-propogate through a ReLU node only if the ReLU is turned on at the input. This makes the method similar to gradients, in that, the…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "2. Two Fundamental Axioms",
+                "page": 2,
+                "quote": "Methods like DeepLift and LRP tackle the Sensitivity issue by employing a baseline, and in some sense try to compute “discrete gradients” instead of (instantaeneous) gradients at the input. (The two methods differ in the specifics of how they compute the discrete gradient).…"
+              },
+              {
+                "paraId": "p2-13",
+                "section": "2. Two Fundamental Axioms",
+                "page": 2,
+                "quote": "Methods like LRP and DeepLift replace gradients with discrete gradients and still use a modified form of backpropagation to compose discrete gradients into attributions. Un-"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "2. Two Fundamental Axioms",
+                "page": 3,
+                "quote": "fortunately, the chain rule does not hold for discrete gradients in general. Formally f ( x 1 ) − f ( x 0 )"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2. Two Fundamental Axioms",
+                "page": 3,
+                "quote": "g ( x 1 ) − g ( x 0 ) , and therefore these methods fail to satisfy implementation invariance."
+              }
+            ]
+          },
+          {
+            "text": "Integrated Gradients combines the Implementation Invariance of gradients with the Sensitivity of DeepLift and LRP. Take the straight line from the baseline x′ to the input x, compute the gradient at every point on it, and accumulate them. The result is the path integral of the gradients along that line. It needs no change to the network.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "We are now ready to describe our technique. Intuitively, our technique combines the Implementation Invariance of Gradients along with the Sensitivity of techniques like LRP or DeepLift."
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "Formally, suppose we have a function F : R n → [0 , 1] that represents a deep network. Specifically, let x ∈ R n be the input at hand, and x ′ ∈ R n be the baseline input. For image networks, the baseline could be the black image, while for text models it could be the zero…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "We consider the straightline path (in R n ) from the baseline x ′ to the input x , and compute the gradients at all points along the path. Integrated gradients are obtained by cumulating these gradients. Specifically, integrated gradients are defined as the path intergral of…"
+              },
+              {
+                "paraId": "p1-8",
+                "section": "1. Motivation and Summary of Results",
+                "page": 1,
+                "quote": "Unlike previously proposed methods, integrated gradients do not need any instrumentation of the network, and can be computed easily using a few calls to the gradient operation, allowing even novice practitioners to easily apply the technique."
+              }
+            ]
+          },
+          {
+            "text": "It satisfies Completeness: the attributions add up to F(x) − F(x′). Completeness implies Sensitivity(a), since with one differing feature the whole output difference must go to that feature. Because the method uses only gradients of the function the network represents, it is implementation invariant. Completeness also matters when the score is used numerically, such as an insurance premium estimate.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "axiom called completeness that the attributions add up to the difference between the output of F at the input x and the baseline x ′ . This axiom is identified as being desirable by Deeplift and LRP. It is a sanity check that the attribution method is somewhat comprehensive…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "Remark 2. Integrated gradients satisfies Sensivity(a) because Completeness implies Sensivity(a) and is thus a strengthening of the Sensitivity(a) axiom. This is because Sensitivity(a) refers to a case where the baseline and the input differ only in one variable, for which…"
+              }
+            ]
+          },
+          {
+            "text": "The straight line is one of many possible paths. Path methods generalise the idea to any smooth path from baseline to input, and all of them satisfy Implementation Invariance, Completeness and Sensitivity(a). Using results from Friedman, path methods are the only methods satisfying Implementation Invariance, Sensitivity(b), Linearity and Completeness. Sensitivity(b) says a variable the function does not depend on gets zero attribution. Linearity says the attribution of a weighted sum of two networks is the same weighted sum of their attributions. Theorem 1 says Integrated Gradients is the unique symmetry-preserving path method. Symmetric variables, which can be swapped without changing the function, get equal attributions when their values are equal in input and baseline.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "Integrated gradients aggregate the gradients along the inputs that fall on the straightline between the baseline and the input. There are many other (non-straightline) paths that monotonically interpolate between the two points, and each such path will yield a different…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "collectively known as path methods . Notice that integrated gradients is a path method for the straightline path specified γ ( α ) = x ′ + α × ( x − x ′ ) for α ∈ [0 , 1] . Remark 3. All path methods satisfy Implementation Invariance. This follows from the fact that they are…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "Axiom: Sensitivity(b). (called Dummy in ( Friedman , 2004 )) If the function implemented by the deep network does not depend (mathematically) on some variable, then the attribution to that variable is always zero."
+              },
+              {
+                "paraId": "p4-10",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "Axiom: Linearity. Suppose that we linearly composed two deep networks modeled by the functions f 1 and f 2 to form a third network that models the function a × f 1 + b × f 2 , i.e., a linear combination of the two networks. Then we’d like the attributions for a × f 1 + b × f…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "Symmetry-Preserving. Two input variables are symmetric w.r.t. a function if swapping them does not change the function. For instance, x and y are symmetric w.r.t. F if and only if F ( x, y ) = F ( y, x ) for all values of x and y . An attribution method is symmetry…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "Remark 5. If we allow averaging over the attributions from multiple paths, then are other methods that satisfy all the axioms in Theorem 1 . In particular, there is the method by Shapley-Shubik ( Shapley & Shubik , 1971 ) from the cost sharing literature, and used by (…"
+              }
+            ]
+          },
+          {
+            "text": "The paper compares this with Shapley-Shubik, which averages over n! orderings of features. For min(x1, x2) with baseline 0 and input (1, 3), Integrated Gradients gives all credit to x1, while Shapley-Shubik gives 1/2 each. The authors call preferring one result somewhat subjective. They add that Shapley-Shubik is very costly for a 100 by 100 image, where n is 10000, and may visit unnatural mixes of input and baseline.",
+            "sources": [
+              {
+                "paraId": "p5-4",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "Remark 5. If we allow averaging over the attributions from multiple paths, then are other methods that satisfy all the axioms in Theorem 1 . In particular, there is the method by Shapley-Shubik ( Shapley & Shubik , 1971 ) from the cost sharing literature, and used by (…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "We also envision other issues with applying Shapley-Shubik to deep networks: It is computationally expensive; in an object recognition network that takes an 100 X 100 image as input, n is 10000 , and n ! is a gigantic number. Even if one samples few paths randomly, evaluating…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "inputs that are combinations of the input and the baseline. It is possible that some of these combinations are very different from anything seen during training. We speculate that this could lead to attribution artifacts."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 defines the attribution for feature i. Walk from the baseline to the input in a straight line. At each point, take the partial derivative of F with respect to feature i, which says how sensitive the output is to that feature there. Average these derivatives over the whole walk, then multiply by how far feature i moved, which is its input value minus its baseline value. A big move with a steep slope gives a big attribution.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "We consider the straightline path (in R n ) from the baseline x ′ to the input x , and compute the gradients at all points along the path. Integrated gradients are obtained by cumulating these gradients. Specifically, integrated gradients are defined as the path intergral of…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "The integrated gradient along the i th dimension for an input x and baseline x ′ is defined as follows. Here, ∂F ( x )"
+              }
+            ]
+          },
+          {
+            "text": "Proposition 1 says that if F is differentiable almost everywhere, the attributions over all n features sum to F(x) − F(x′). In plain words, the total change in output from baseline to input is fully shared out among the features. This is the fundamental theorem of calculus applied to a path.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "axiom called completeness that the attributions add up to the difference between the output of F at the input x and the baseline x ′ . This axiom is identified as being desirable by Deeplift and LRP. It is a sanity check that the attribution method is somewhat comprehensive…"
+              },
+              {
+                "paraId": "p3-14",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 3,
+                "quote": "1 Formally, this means the function F is continuous everywhere and the partial derivative of F along each input dimension satisfies Lebesgue’s integrability condition, i.e., the set of discontinuous points has measure zero. Deep networks built out of Sigmoids, ReLUs, and…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 is the same idea for any path γ. At each point on the path, it multiplies the slope in feature i by how fast that coordinate moves along the path, then adds this up. The straight line is the special case where each coordinate moves at a steady rate.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "Formally, let γ = ( γ 1 , . . . , γ n ) : [0 , 1] → R n be a smooth function specifying a path in R n from the baseline x ′ to the input x , i.e., γ (0) = x ′ and γ (1) = x ."
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "Given a path function γ , path integrated gradients are obtained by integrating the gradients along the path γ ( α ) for α ∈ [0 , 1] . Formally, path integrated gradients along the i th dimension for an input x is defined as follows."
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "collectively known as path methods . Notice that integrated gradients is a path method for the straightline path specified γ ( α ) = x ′ + α × ( x − x ′ ) for α ∈ [0 , 1] . Remark 3. All path methods satisfy Implementation Invariance. This follows from the fact that they are…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 3 is the practical version. Replace the integral with a sum over m evenly spaced points on the line, evaluate the gradient at each, average them, and multiply by input minus baseline. This is a Riemann approximation of the integral. It is just a for loop calling the gradient function.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "5. Applying Integrated Gradients",
+                "page": 5,
+                "quote": "Computing Integrated Gradients. The integral of integrated gradients can be efficiently approximated via a summation. We simply sum the gradients at points occurring at sufficiently small intervals along the straightline path from the baseline x ′ to the input x ."
+              },
+              {
+                "paraId": "p5-9",
+                "section": "5. Applying Integrated Gradients",
+                "page": 5,
+                "quote": "Here m is the number of steps in the Riemman approximation of the integral. Notice that the approximation simply involves computing the gradient in a for loop which should be straightforward and efficient in most deep learning frameworks. For instance, in TensorFlow, it…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "5. Applying Integrated Gradients",
+                "page": 5,
+                "quote": "m × ( x − x ′ ) for k = 1 , . . . , m ), which"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "In practice, the authors recommend a baseline with a near-zero score and a complete absence of signal, so the attributions reflect the input and not the baseline. They use black images for image models and the all-zero embedding vector for text models. They find 20 to 300 steps enough to approximate the integral within 5%. They advise checking that the attributions add up to the output difference and raising m if they do not.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "5. Applying Integrated Gradients",
+                "page": 5,
+                "quote": "Selecting a Benchmark. A key step in applying integrated gradients is to select a good baseline. We recommend that developers check that the baseline has a near-zero score — as discussed in Section 3 , this allows us to interpret the attributions as a function of the input.…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "5. Applying Integrated Gradients",
+                "page": 6,
+                "quote": "could also be batched. In practice, we find that somewhere between 20 and 300 steps are enough to approximate the integral (within 5% ); we recommend that developers check that the attributions approximately adds up to the difference beween the score at the input and that at…"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3. Our Method: Integrated Gradients",
+                "page": 3,
+                "quote": "For most deep networks, it is possible to choose a baseline such that the prediction at the baseline is near zero ( F ( x ′ ) ≈ 0 ). (For image models, the black image baseline indeed satisfies this property.) In such cases, there is an intepretation of the resulting…"
+              }
+            ]
+          },
+          {
+            "text": "For object recognition, they use GoogleNet trained on ImageNet, with the black image as baseline. Compared with gradients times the image, Integrated Gradients better reflects the distinctive features of an image. For diabetic retinopathy grading from retinal fundus images, attributions localise to a few pixels that appear to be lesions. The interiors get negative attribution and the periphery positive, suggesting the network focuses on lesion boundaries.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "6. Applications",
+                "page": 6,
+                "quote": "We study feature attribution in an object recognition network built using the GoogleNet architecture ( Szegedy et al. , 2014 ) and trained over the ImageNet object recognition dataset ( Russakovsky et al. , 2015 ). We use the integrated gradients method to study pixel…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "6. Applications",
+                "page": 6,
+                "quote": "Integrated gradients can be visualized by aggregating them along the color channel and scaling the pixels in the actual image by them. Figure 2 shows visualizations for a bunch of images 2 . For comparison, it also presents the corresponding visualization obtained from the…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "6. Applications",
+                "page": 6,
+                "quote": "Diabetic retinopathy (DR) is a complication of the diabetes that affects the eyes. Recently, a deep network ( Gulshan et al. , 2016 ) has been proposed to predict the severity grade for DR in retinal fundus images. The model has good predictive accuracy on various validation…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "6. Applications",
+                "page": 6,
+                "quote": "actual image in gray scale with positive attribtutions along the green channel and negative attributions along the red channel. Notice that integrated gradients are localized to a few pixels that seem to be lesions in the retina. The interior of the lesions receive a negative…"
+              }
+            ]
+          },
+          {
+            "text": "For question classification, they train a Kim-style text model on WikiTableQuestions. Attributions mostly agree with known rules such as how many indicating a numeric answer. They also reveal a new rule, total number, and an undesirable trigger, charles, for yes/no questions. For neural machine translation, attributions align output tokens with input tokens, such as und with and and morgen with morning, using 100 to 1000 steps because the network is highly nonlinear.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "The goal of question classification is to identify the type of answer it is seeking. For instance, is the quesiton seeking a yes/no answer, or is it seeking a date? Rules for solving this problem look for trigger phrases in the question, for e.g., a “when” in the beginning…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "Figure 4 lists a few questions with constituent terms highlighted based on their attribution. Notice that the attributions largely agree with commonly used rules, for e.g., “how many” indicates a numeric seeking question. In addition, attributions help identify novel question…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "We applied our technique to a complex, LSTM-based Neural Machine Translation System ( Wu et al. , 2016 ). We attribute the output probability of every output token (in form of wordpieces) to the input tokens. Such attributions “align” the output sentence with the input…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "baseline, we zero out the embeddings of all tokens except the start and end markers. Figure 5 shows an example of such an attribution-based alignments. We observed that the results make intuitive sense. E.g. “und” is mostly attributed to “and”, and “morgen” is mostly…"
+              }
+            ]
+          },
+          {
+            "text": "For a chemistry model that predicts if a molecule is active against a target, attributions are shown as heatmaps over atom and atom-pair features. For one molecule, atom-pairs with a bond contribute 46% of the prediction score, and all other pairs contribute -3%. Attributions also exposed a flaw in the W1N2 architecture: atoms with different neighbours received identical attribution because features were not fully convolved.",
+            "sources": [
+              {
+                "paraId": "p7-6",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "We apply integrated gradients to a network performing Ligand-Based Virtual Screening which is the problem of predicting whether an input molecule is active against a certain target (e.g., protein or enzyme). In particular, we consider a network based on the molecular graph…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "We visualize integrated gradients as heatmaps over the the atom and atom-pair features with the heatmap intensity depicting the strength of the contribution. Figure 6 shows the visualization for a specific molecule. Since integrated gradients add up to the final prediction…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6. Applications",
+                "page": 8,
+                "quote": "Identifying Degenerate Features. We now discuss how attributions helped us spot an anomaly in the W1N2 architecture in ( Kearnes et al. , 2016 ). On applying the integrated gradients method to this network, we found that several atoms in the same molecule received identical…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6. Applications",
+                "page": 8,
+                "quote": "On investigating the problem further, in the network architecture, the atoms and atom-pair features were not fully convolved. This caused all atoms that have the same atom type, and same number of bonds of each type to contribute identically to the network."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say the method does not address interactions between input features or the logic the network uses, so many questions remain about debugging a network's input-output behaviour. Results depend on choosing a good baseline. An adversarially built baseline can introduce artifacts, and the all-zero text vector is not a valid input, although the authors say it works for a mathematical reason.",
+            "sources": [
+              {
+                "paraId": "p8-9",
+                "section": "8. Conclusion",
+                "page": 8,
+                "quote": "While our and other works have made some progress on understanding the relative importance of input features in a deep network, we have not addressed the interactions between the input features or the logic employed by the network. So there remain many unanswered questions in…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5. Applying Integrated Gradients",
+                "page": 5,
+                "quote": "Selecting a Benchmark. A key step in applying integrated gradients is to select a good baseline. We recommend that developers check that the baseline has a near-zero score — as discussed in Section 3 , this allows us to interpret the attributions as a function of the input.…"
+              }
+            ]
+          },
+          {
+            "text": "The axiomatic approach rules out artifacts of the method, but not those from the data or the network. Evaluation by perturbing pixels is also unreliable. Bounding-box checks can mislead since context, like the leaf near the cabbage butterfly, may legitimately matter. Finally, Integrated Gradients is not the only method meeting Sensitivity and Implementation Invariance, and highly nonlinear networks need more steps.",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "8. Conclusion",
+                "page": 8,
+                "quote": "A secondary contribution of this paper is to clarify desirable features of an attribution method using an axiomatic framework inspired by cost-sharing literature from economics. Without the axiomatic approach it is hard to tell whether the attribution method is affected by…"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 3,
+                "quote": "Prior literature has relied on empirically evaluating the attribution technique. For instance, in the context of an object recognition task, ( Samek et al. , 2015 ) suggests that we select the top k pixels by attribution and randomly vary their intensities and then measure…"
+              },
+              {
+                "paraId": "p3-13",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 3,
+                "quote": "A different evaluation technique considers images with human-drawn bounding boxes around objects, and computes the percentage of pixel attribution inside the box. While for most objects, one would expect the pixels located on the object to be most important for the…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 4,
+                "quote": "tifacts that stem from perturbing the data, a misbehaving model, and a misbehaving attribution method. This was why we turned to an axiomatic approach in designing a good attribution method (Section 2 ). While our method satisfies Sensitivity and Implementation Invariance, it…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "6. Applications",
+                "page": 7,
+                "quote": "baseline, we zero out the embeddings of all tokens except the start and end markers. Figure 5 shows an example of such an attribution-based alignments. We observed that the results make intuitive sense. E.g. “und” is mostly attributed to “and”, and “morgen” is mostly…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not describe specific later work. It points to open directions: understanding interactions between features and the logic a network uses. It also notes that averaging over multiple paths, as in Shapley-Shubik, gives other methods that satisfy the same axioms, though they are costly for networks with many input features. Local approximation methods are model-agnostic but do not guarantee sensitivity.",
+            "sources": [
+              {
+                "paraId": "p8-9",
+                "section": "8. Conclusion",
+                "page": 8,
+                "quote": "While our and other works have made some progress on understanding the relative importance of input features in a deep network, we have not addressed the interactions between the input features or the logic employed by the network. So there remain many unanswered questions in…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "Remark 5. If we allow averaging over the attributions from multiple paths, then are other methods that satisfy all the axioms in Theorem 1 . In particular, there is the method by Shapley-Shubik ( Shapley & Shubik , 1971 ) from the cost sharing literature, and used by (…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4. Uniqueness of Integrated Gradients",
+                "page": 5,
+                "quote": "We also envision other issues with applying Shapley-Shubik to deep networks: It is computationally expensive; in an object recognition network that takes an 100 X 100 image as input, n is 10000 , and n ! is a gigantic number. Even if one samples few paths randomly, evaluating…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "7. Other Related work",
+                "page": 8,
+                "quote": "One approach to the attribution problem proposed first by ( Ribeiro et al. , 2016a ; b ), is to locally approximate the behavior of the network in the vicinity of the input being explained with a simpler, more interpretable model. An appealing aspect of this approach is that…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Network F and input x] --> B[Choose baseline x prime]\nB --> C[Check F of baseline is near zero]\nC --> D[Straight line from x prime to x]\nD --> E[Pick m points on the line]\nE --> F[Gradient of F at each point]\nF --> G[Average the gradients]\nG --> H[Multiply by x minus x prime]\nH --> I[Attribution per feature]\nI --> J[Check sum equals F x minus F x prime]\nJ --> K{Close enough}\nK -->|No| L[Increase m]\nL --> E\nK -->|Yes| M[Use attributions]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Gradients and partial derivatives",
+        "explainer": "A partial derivative tells how much a function's output changes when you nudge one input slightly. The gradient collects these for all inputs. Backpropagation computes them in neural networks."
+      },
+      {
+        "name": "Integrals as sums",
+        "explainer": "An integral adds up a quantity over a continuous range. You can approximate it by splitting the range into m small steps and summing, which is a Riemann sum."
+      },
+      {
+        "name": "Baselines and counterfactual reasoning",
+        "explainer": "To say what caused an output, compare against a neutral reference input, like a black image, and ask how the output changes when moving from the reference to the real input."
+      }
+    ],
     "tags": [
-      "machine learning"
+      "explainability",
+      "attribution",
+      "deep-learning",
+      "gradients",
+      "axioms"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Implement Integrated Gradients in PyTorch or TensorFlow for a small pretrained image classifier. Use a black image baseline, approximate with m steps, check that attributions sum to the score difference, and compare the heatmap with gradients times image."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
