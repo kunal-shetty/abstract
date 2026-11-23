@@ -11,30 +11,604 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1703.06868",
   "pageUrl": "https://arxiv.org/abs/1703.06868",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Gatys et al. recently introduced a neural algorithm that renders a content image in the style of another image, achieving so-called style transfer. However, their framework requires a slow iterative optimization process, which limits its practical application. Fast approximations with feed-forward neural networks have been proposed to speed up neural style transfer. Unfortunately, the speed improvement comes at a cost: the network is usually tied to a fixed set of styles and cannot adapt to arbitrary new styles. In this paper, we present a simple yet effective approach that for the first time enables arbitrary style transfer in real-time. At the heart of our method is a novel adaptive instance normalization (AdaIN) layer that aligns the mean and variance of the content features with those of the style features. Our method achieves speed comparable to the fastest existing approach, without the restriction to a pre-defined set of styles. In addition, our approach allows flexible user controls such as content-style trade-off, style interpolation, color & spatial controls, all using a single feed-forward neural network.",
   "content": {
-    "kind": "abstract",
-    "hook": "Apply any art style to any image, instantly",
-    "whyItMatters": "AdaIN made arbitrary style transfer real-time and later powered StyleGAN.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "One tiny layer lets a network copy any painting's style, live",
+    "whyItMatters": "Matching just the mean and variance of features gives fast style transfer for any new style, without retraining.",
+    "heroStat": {
+      "value": "56 FPS",
+      "label": "speed for 256 × 256 images, excluding style encoding, with styles never seen in training"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Gatys et al. style transfer gives flexible results but needs slow iterative optimization. Fast feed-forward networks fix speed, yet each is usually tied to a fixed set of styles and cannot handle new ones.",
+        "visual": {
+          "kind": "stat",
+          "value": "46.75 s",
+          "label": "Gatys et al. time for one 512 × 512 image"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Instance normalization acts like style normalization, because it normalizes feature mean and variance. So AdaIN simply replaces the content features' mean and variance with the style features' mean and variance. It has no learnable parameters.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Normalize content features per channel",
+            "Scale by the style's standard deviation",
+            "Shift by the style's mean",
+            "Decoder turns result into an image"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A fixed VGG-19 encoder, up to relu4 1, encodes both images. AdaIN aligns the content features to the style statistics. A decoder, trained from scratch, inverts the result to an image.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nC[Content image] --> E1[VGG encoder]\nS[Style image] --> E2[VGG encoder]\nE1 --> A[AdaIN layer]\nE2 --> A\nA --> D[Decoder]\nD --> O[Stylized image]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On 512 × 512 images, excluding style encoding, AdaIN takes 0.065 s. That is far faster than Gatys et al. and Chen and Schmidt, and comparable to Ulyanov et al., which needs one network per style.",
+        "visual": {
+          "kind": "bars",
+          "unit": "seconds per 512 × 512 image, excluding style encoding, lower is better",
+          "data": [
+            {
+              "label": "Gatys et al.",
+              "value": 46.75,
+              "highlight": false
+            },
+            {
+              "label": "Chen and Schmidt",
+              "value": 3.214,
+              "highlight": false
+            },
+            {
+              "label": "Ours (AdaIN)",
+              "value": 0.065,
+              "highlight": true
+            },
+            {
+              "label": "Ulyanov et al.",
+              "value": 0.038,
+              "highlight": false
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper claims this is the first arbitrary style transfer in real-time. It also offers runtime controls: content-style trade-off, style interpolation, color and spatial control. The authors plan better architectures, training schemes and higher-order statistics.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Content-style trade-off with α",
+            "Style interpolation",
+            "Color control",
+            "Spatial control with masks"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Neural style transfer takes a content image, such as a photo, and a style image, such as a painting. It produces a new image with the photo's content in the painting's style. Gatys et al. showed that deep networks encode both content and style, and that the two are somewhat separable. Their method is flexible and works with any pair of images. But it relies on an optimization that repeatedly updates the output image, and it can take minutes to converge even on modern GPUs.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "The seminal work of Gatys et al . [ 16 ] showed that deep neural networks (DNNs) encode not only the content but also the style information of an image. Moreover, the image style and content are somewhat separable: it is possible to change the style of an image while…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2. Related Work",
+                "page": 2,
+                "quote": "The framework of Gatys et al . [ 16 ] is based on a slow optimization process that iteratively updates the image to minimize a content loss and a style loss computed by a loss network. It can take minutes to converge even with modern GPUs. On-device processing in mobile…"
+              }
+            ]
+          },
+          {
+            "text": "A common workaround is a feed-forward network trained to minimize the same objective. This is about three orders of magnitude faster. The catch is that each network is usually tied to one fixed style. Dumoulin et al. built one network for 32 styles, and Li et al. handled up to 300 textures and 16 styles. Neither can adapt to styles unseen during training. Chen and Schmidt's style swap layer handles arbitrary styles, but it becomes a bottleneck, with more than 95% of computation spent on it for 512 × 512 inputs.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Significant effort has been devoted to accelerating neural style transfer. [ 24 , 51 , 31 ] attempted to train feed-forward neural networks that perform stylization with a single forward pass. A major limitation of most feed-forward methods is that each network is restricted…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "2. Related Work",
+                "page": 2,
+                "quote": "The framework of Gatys et al . [ 16 ] is based on a slow optimization process that iteratively updates the image to minimize a content loss and a style loss computed by a loss network. It can take minutes to converge even with modern GPUs. On-device processing in mobile…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "2. Related Work",
+                "page": 2,
+                "quote": "Very recently, Chen and Schmidt [ 6 ] introduced a feedforward method that can transfer arbitrary styles thanks to a style swap layer. Given feature activations of the content and style images, the style swap layer replaces the content features with the closest-matching style…"
+              }
+            ]
+          },
+          {
+            "text": "This paper builds on normalization layers. Batch normalization (BN) normalizes each feature channel using statistics computed over the whole batch and all spatial positions. Instance normalization (IN) computes the mean and standard deviation per channel and per sample, over spatial positions only. Ulyanov et al. found that swapping BN for IN greatly improved feed-forward stylization. Conditional instance normalization (CIN) keeps IN but learns a separate scale and shift for each style. That needs extra parameters that grow linearly with the number of styles.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "3.1. Batch Normalization",
+                "page": 2,
+                "quote": "The seminal work of Ioffe and Szegedy [ 22 ] introduced a batch normalization (BN) layer that significantly ease the training of feed-forward networks by normalizing feature statistics. BN layers are originally designed to accelerate training of discriminative networks, but…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "3.2. Instance Normalization",
+                "page": 2,
+                "quote": "In the original feed-forward stylization method [ 51 ], the style transfer network contains a BN layer after each convolutional layer. Surprisingly, Ulyanov et al . [ 52 ] found that significant improvement could be achieved simply by replacing BN layers with IN layers:"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "3.2. Instance Normalization",
+                "page": 2,
+                "quote": "Different from BN layers, here μ ( x ) and σ ( x ) are computed across spatial dimensions independently for each channel and each sample :"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3.3. Conditional Instance Normalization",
+                "page": 3,
+                "quote": "Instead of learning a single set of affine parameters γ and β , Dumoulin et al . [ 11 ] proposed a conditional instance normalization (CIN) layer that learns a different set of parameters γ s and β s for each style s :"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3.3. Conditional Instance Normalization",
+                "page": 3,
+                "quote": "Compared with a network without normalization layers, a network with CIN layers requires 2 FS additional parameters, where F is the total number of feature maps in the network [ 11 ]. Since the number of additional parameters scales linearly with the number of styles, it is…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The authors first explain why IN works so well. They argue that feature statistics, namely mean and variance, carry style, so IN performs a form of style normalization. They test this on single-style networks. IN still helped when all training images had the same contrast, which suggests Ulyanov et al.'s contrast explanation is incomplete. IN helped much less when all training images were first converted to one style, and BN models trained on style-normalized images converged about as fast as IN models trained on original images.",
+            "sources": [
+              {
+                "paraId": "p3-7",
+                "section": "4. Interpreting Instance Normalization",
+                "page": 3,
+                "quote": "It has been known that the convolutional feature statistics of a DNN can capture the style of an image [ 16 , 30 , 33 ]. While Gatys et al . [ 16 ] use the second-order statistics as their optimization objective, Li et al . [ 33 ] recently showed that matching many other…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "4. Interpreting Instance Normalization",
+                "page": 3,
+                "quote": "We run the code of improved texture networks [ 52 ] to perform single-style transfer, with IN or BN layers. As expected, the model with IN converges faster than the BN model (Fig. 1 (a)). To test the explanation in [ 52 ], we then normalize all the training images to the same…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "4. Interpreting Instance Normalization",
+                "page": 4,
+                "quote": "samples instead of a single sample, it can be intuitively understood as normalizing a batch of samples to be centered around a single style. Each single sample, however, may still have different styles. This is undesirable when we want to transfer all images to the same…"
+              }
+            ]
+          },
+          {
+            "text": "This leads to adaptive instance normalization (AdaIN). It takes a content input and a style input and aligns the channel-wise mean and variance of the content to those of the style. It has no learnable affine parameters; it computes them from the style input instead.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "5. Adaptive Instance Normalization",
+                "page": 4,
+                "quote": "If IN normalizes the input to a single style specified by the affine parameters, is it possible to adapt it to arbitrarily given styles by using adaptive affine transformations? Here, we propose a simple extension to IN, which we call adaptive instance normalization (AdaIN).…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "5. Adaptive Instance Normalization",
+                "page": 4,
+                "quote": "in which we simply scale the normalized content input with σ ( y ) , and shift it with μ ( y ) . Similar to IN, these statistics are computed across spatial locations."
+              }
+            ]
+          },
+          {
+            "text": "The full network is an encoder, an AdaIN layer and a decoder. The encoder is fixed to the first few layers, up to relu4 1, of a pre-trained VGG-19. Both images are encoded, AdaIN produces target feature maps, and a randomly initialized decoder maps them back to an image. The decoder mostly mirrors the encoder, with pooling replaced by nearest up-sampling to reduce checkerboard effects. Reflection padding avoids border artifacts. The decoder uses no normalization layers, since IN or BN would push outputs toward one style.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "6.1. Architecture",
+                "page": 4,
+                "quote": "Our style transfer network T takes a content image c and an arbitrary style image s as inputs, and synthesizes an output image that recombines the content of the former and the style latter. We adopt a simple encoder-decoder architecture, in which the encoder f is fixed to…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "6.1. Architecture",
+                "page": 4,
+                "quote": "A randomly initialized decoder g is trained to map t back to the image space, generating the stylized image T ( c, s ) :"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "6.1. Architecture",
+                "page": 4,
+                "quote": "The decoder mostly mirrors the encoder, with all pooling layers replaced by nearest up-sampling to reduce checkerboard effects. We use reflection padding in both f and g to avoid border artifacts. Another important architectural choice is whether the decoder should use…"
+              }
+            ]
+          },
+          {
+            "text": "Training uses MS-COCO for content images and mostly WikiArt paintings for style images, each with roughly 80,000 examples. The optimizer is Adam, with batch size 8. Images are resized so the smaller side is 512, then randomly cropped to 256 × 256. Because the network is fully convolutional, it accepts any image size at test time.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "We train our network using MS-COCO [ 36 ] as content images and a dataset of paintings mostly collected from WikiArt [ 39 ] as style images, following the setting of [ 6 ]. Each dataset contains roughly 80 , 000 training examples. We use the adam optimizer [ 26 ] and a batch…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "BN and IN (Equations 1 and 4) subtract the mean and divide by the standard deviation of each feature channel. Then they apply a learned scale γ and shift β. They differ only in where the statistics come from: BN pools over the batch, IN uses each sample alone. CIN (Equation 7) swaps in a style-specific γ and β chosen from a fixed set.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "3.1. Batch Normalization",
+                "page": 2,
+                "quote": "The seminal work of Ioffe and Szegedy [ 22 ] introduced a batch normalization (BN) layer that significantly ease the training of feed-forward networks by normalizing feature statistics. BN layers are originally designed to accelerate training of discriminative networks, but…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "3.1. Batch Normalization",
+                "page": 2,
+                "quote": "where γ, β ∈ R C are affine parameters learned from data; μ ( x ) , σ ( x ) ∈ R C are the mean and standard deviation, computed across batch size and spatial dimensions independently for each feature channel:"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "3.2. Instance Normalization",
+                "page": 2,
+                "quote": "Different from BN layers, here μ ( x ) and σ ( x ) are computed across spatial dimensions independently for each channel and each sample :"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3.3. Conditional Instance Normalization",
+                "page": 3,
+                "quote": "Instead of learning a single set of affine parameters γ and β , Dumoulin et al . [ 11 ] proposed a conditional instance normalization (CIN) layer that learns a different set of parameters γ s and β s for each style s :"
+              }
+            ]
+          },
+          {
+            "text": "AdaIN (Equation 8) is AdaIN(x, y) = σ(y) times (x − μ(x)) / σ(x), plus μ(y). In words: remove the content features' own average and spread, then give them the style features' average and spread. Spatial layout comes from the content, and the channel statistics come from the style.",
+            "sources": [
+              {
+                "paraId": "p4-2",
+                "section": "5. Adaptive Instance Normalization",
+                "page": 4,
+                "quote": "If IN normalizes the input to a single style specified by the affine parameters, is it possible to adapt it to arbitrarily given styles by using adaptive affine transformations? Here, we propose a simple extension to IN, which we call adaptive instance normalization (AdaIN).…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "5. Adaptive Instance Normalization",
+                "page": 4,
+                "quote": "in which we simply scale the normalized content input with σ ( y ) , and shift it with μ ( y ) . Similar to IN, these statistics are computed across spatial locations."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "5. Adaptive Instance Normalization",
+                "page": 4,
+                "quote": "Intuitively, let us consider a feature channel that detects brushstrokes of a certain style. A style image with this kind of strokes will produce a high average activation for this feature. The output produced by AdaIN will have the same high average activation for this…"
+              }
+            ]
+          },
+          {
+            "text": "Equations 9 and 10 say the target features are t = AdaIN(f(c), f(s)), and the stylized image is g(t). Here f is the encoder and g is the decoder. The training loss (Equation 11) is the content loss plus λ times the style loss. λ sets how much style matters.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "6.1. Architecture",
+                "page": 4,
+                "quote": "Our style transfer network T takes a content image c and an arbitrary style image s as inputs, and synthesizes an output image that recombines the content of the former and the style latter. We adopt a simple encoder-decoder architecture, in which the encoder f is fixed to…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "6.1. Architecture",
+                "page": 4,
+                "quote": "A randomly initialized decoder g is trained to map t back to the image space, generating the stylized image T ( c, s ) :"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "Similar to [ 51 , 11 , 52 ], we use the pre-trained VGG- 19 [ 48 ] to compute the loss function to train the decoder:"
+              },
+              {
+                "paraId": "p5-3",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "which is a weighted combination of the content loss L c and the style loss L s with the style loss weight λ . The content loss is the Euclidean distance between the target features and the features of the output image. We use the AdaIN output t as the content target, instead…"
+              }
+            ]
+          },
+          {
+            "text": "The content loss (Equation 12) is the Euclidean distance between the encoder's features of the output image and the AdaIN output t. The authors use t as the target instead of the content image's features, and find it converges slightly faster. The style loss (Equation 13) sums, over relu1 1, relu2 1, relu3 1 and relu4 1 with equal weights, the distance between output and style image in channel means plus the distance in channel standard deviations.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "which is a weighted combination of the content loss L c and the style loss L s with the style loss weight λ . The content loss is the Euclidean distance between the target features and the features of the output image. We use the AdaIN output t as the content target, instead…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "Since our AdaIN layer only transfers the mean and standard deviation of the style features, our style loss only matches these statistics. Although we find the commonly used Gram matrix loss can produce similar results, we match the IN statistics because it is conceptually…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "∥ μ ( φ i ( g ( t ))) − μ ( φ i ( s )) ∥ 2 +"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "∥ σ ( φ i ( g ( t ))) − σ ( φ i ( s )) ∥ 2 (13)"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "6.2. Training",
+                "page": 5,
+                "quote": "where each φ i denotes a layer in VGG-19 used to compute the style loss. In our experiments we use relu1 1 , relu2 1 , relu3 1 , relu4 1 layers with equal weights."
+              }
+            ]
+          },
+          {
+            "text": "At test time, Equation 14 blends the content features with the AdaIN features using α before decoding. α = 0 reconstructs the content and α = 1 gives the most stylized result. Equation 15 does style interpolation. It decodes a weighted sum of AdaIN outputs for several styles, with weights that add up to 1.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "7.3. Runtime controls",
+                "page": 7,
+                "quote": "Content-style trade-off. The degree of style transfer can be controlled during training by adjusting the style weight λ in Eqa. 11 . In addition, our method allows content-style trade-off at test time by interpolating between feature maps that are fed to the decoder. Note…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "7.3. Runtime controls",
+                "page": 7,
+                "quote": "T ( c, s, α ) = g ((1 − α ) f ( c ) + α AdaIN ( f ( c ) , f ( s ))) (14)"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "7.3. Runtime controls",
+                "page": 7,
+                "quote": "The network tries to faithfully reconstruct the content image when α = 0 , and to synthesize the most stylized image when α = 1 . As shown in Fig. 7 , a smooth transition between content-similarity and style-similarity can be observed by changing α from 0 to 1 ."
+              },
+              {
+                "paraId": "p7-8",
+                "section": "7.3. Runtime controls",
+                "page": 7,
+                "quote": "Style interpolation. To interpolate between a set of K style images s 1 , s 2 , ..., s K with corresponding weights w 1 , w 2 , ..., w K such that P K"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors compare against Gatys et al. (optimization), Ulyanov et al. (fast, one style per network) and Chen and Schmidt (arbitrary styles, medium speed). Test images are 512 × 512. Qualitatively, AdaIN is competitive with Ulyanov et al. and Gatys et al. in many rows, such as rows 1, 2 and 3, though slightly behind in others such as row 5. It transfers style more faithfully than Chen and Schmidt in most examples. The authors describe a three-way trade-off between speed, flexibility and quality.",
+            "sources": [
+              {
+                "paraId": "p5-8",
+                "section": "7.1. Comparison with other methods",
+                "page": 5,
+                "quote": "In this subsection, we compare our approach with three types of style transfer methods: 1) the flexible but slow optimization-based method [ 16 ], 2) the fast feed-forward method restricted to a single style [ 52 ], and 3) the flexible patch-based method of medium speed [ 6…"
+              },
+              {
+                "paraId": "p5-9",
+                "section": "7.1. Comparison with other methods",
+                "page": 5,
+                "quote": "[ 6 ], we use a pre-trained inverse network provided by the authors. All the test images are of size 512 × 512 ."
+              },
+              {
+                "paraId": "p5-10",
+                "section": "7.1. Comparison with other methods",
+                "page": 5,
+                "quote": "Qualitative Examples. In Fig. 4 we show example style transfer results generated by compared methods. Note that all the test style images are never observed during the training of our model, while the results of [ 52 ] are obtained by fitting one network to each test style.…"
+              }
+            ]
+          },
+          {
+            "text": "Quantitatively, the losses are averaged over 10 style images and 50 content images. AdaIN's content and style losses are slightly higher than Ulyanov et al.'s but comparable. Both reach a style loss similar to Gatys et al. between 50 and 100 optimization iterations. AdaIN's style loss is also much smaller than that of the original content image. For this comparison, the baselines' loss functions were modified to use the IN-statistics style loss.",
+            "sources": [
+              {
+                "paraId": "p5-11",
+                "section": "7.1. Comparison with other methods",
+                "page": 5,
+                "quote": "Quantitative evaluations. Does our algorithm trade off some quality for higher speed and flexibility, and if so by how much? To answer this question quantitatively, we compare our approach with the optimization-based method [ 16 ] and the fast single-style transfer method […"
+              },
+              {
+                "paraId": "p5-12",
+                "section": "7.1. Comparison with other methods",
+                "page": 5,
+                "quote": "As shown in Fig. 3 , the average content and style loss of our synthesized images are slightly higher but comparable to the single-style transfer method of Ulyanov et al . [ 52 ]. In particular, both our method and [ 52 ] obtain a style loss similar to that of [ 16 ] between…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "7.1. Comparison with other methods",
+                "page": 6,
+                "quote": "tion. This demonstrates the strong generalization ability of our approach, considering that our network has never seen the test styles during training while each network of [ 52 ] is specifically trained on a test style. Also, note that our style loss is much smaller than…"
+              }
+            ]
+          },
+          {
+            "text": "On speed (Table 1, Pascal Titan X GPU, averaged over 100 images), excluding style encoding, AdaIN takes 0.018 s at 256 px and 0.065 s at 512 px. Gatys et al. take 14.17 s and 46.75 s, and Chen and Schmidt take 0.171 s and 3.214 s. Ulyanov et al. and Dumoulin et al. take 0.011 s and 0.038 s. Including style encoding, AdaIN takes 0.027 s and 0.098 s. This is 56 and 15 FPS without style encoding. The authors say this is nearly 3 orders of magnitude faster than Gatys et al. and 1 to 2 orders faster than Chen and Schmidt. Compute is split roughly into thirds: content encoding, style encoding and decoding.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "7.1. Comparison with other methods",
+                "page": 6,
+                "quote": "Speed analysis. Most of our computation is spent on content encoding, style encoding, and decoding, each roughly taking one third of the time. In some application scenarios such as video processing, the style image needs to be encoded only once and AdaIN can use the stored…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "7.1. Comparison with other methods",
+                "page": 6,
+                "quote": "vious ones [ 16 , 52 , 11 , 6 ]. Excluding the time for style encoding, our algorithm runs at 56 and 15 FPS for 256 × 256 and 512 × 512 images respectively, making it possible to process arbitrary user-uploaded styles in real-time. Among algorithms applicable to arbitrary…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "7.1. Comparison with other methods",
+                "page": 7,
+                "quote": "Table 1. Speed comparison (in seconds) for 256 × 256 and 512 × 512 images. Our approach achieves comparable speed to methods limited to a small number styles [ 52 , 11 ], while being much faster than other existing algorithms applicable to arbitrary styles [ 16 , 6 ]. We show…"
+              },
+              {
+                "paraId": "t7",
+                "section": "Tables, captions and short text (page 7)",
+                "page": 7,
+                "quote": "Method Time ( 256 px) Time ( 512 px) # Styles | Gatys et al . 14.17 ( 14.19 ) 46.75 ( 46.79 ) ∞ | Chen and Schmidt 0.171 ( 0.407 ) 3.214 ( 4.144 ) ∞ | Ulyanov et al . 0.011 (N/A) 0.038 (N/A) 1 | Dumoulin et al . 0.011 (N/A) 0.038 (N/A) 32 | Ours 0.018 ( 0.027 ) 0.065 ( 0.098…"
+              }
+            ]
+          },
+          {
+            "text": "Ablations show that replacing AdaIN with concatenation (Enc-Concat-Dec) leaves style-image object contours visible in the output. It reaches low style loss but fails to reduce content loss. Adding BN or IN layers to the decoder gives worse images and consistently higher losses, with IN the worst. Runtime controls (content-style trade-off, style interpolation, color preservation, and spatial control by applying AdaIN to different regions) all use the same network without changing training.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "7.1. Comparison with other methods",
+                "page": 7,
+                "quote": "In this subsection, we conduct experiments to justify our important architectural choices. We denote our approach described in Sec. 6 as Enc-AdaIN-Dec. We experiment with a model named Enc-Concat-Dec that replaces AdaIN with concatenation, which is a natural baseline strategy…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "7.1. Comparison with other methods",
+                "page": 7,
+                "quote": "In Fig. 5 and 6 , we show examples and training curves of the compared methods. In the image generated by the Enc- Concat-Dec baseline (Fig. 5 (d)), the object contours of the style image can be clearly observed, suggesting that the network fails to disentangle the style…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "7.3. Runtime controls",
+                "page": 7,
+                "quote": "To further highlight the flexibility of our method, we show that our style transfer network allows users to control the degree of stylization, interpolate between different styles, transfer styles while preserving colors, and use different styles in different spatial regions.…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "7.3. Runtime controls",
+                "page": 8,
+                "quote": "that of the content image (similar to [ 17 ]), then perform a normal style transfer using the color-aligned style image as the style input. Examples results are shown in Fig. 9 ."
+              },
+              {
+                "paraId": "p8-2",
+                "section": "7.3. Runtime controls",
+                "page": 8,
+                "quote": "In Fig. 10 we demonstrate that our method can transfer different regions of the content image to different styles. This is achieved by performing AdaIN separately to different regions in the content feature maps using statistics from different style inputs, similar to [ 4 ,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "AdaIN's quality is sometimes slightly behind the single-style and optimization methods, and the authors accept this as part of the trade-off. It is also slightly slower than Ulyanov et al. and Dumoulin et al. The authors attribute this mainly to the larger VGG-based network, not to the method itself. AdaIN only aligns the most basic statistics, mean and variance, so richer style information may be missed. The explanation that IN performs style normalization is supported by experiments, but the authors note that the style-normalization step was not perfect, which leaves a remaining gap.",
+            "sources": [
+              {
+                "paraId": "p5-10",
+                "section": "7.1. Comparison with other methods",
+                "page": 5,
+                "quote": "Qualitative Examples. In Fig. 4 we show example style transfer results generated by compared methods. Note that all the test style images are never observed during the training of our model, while the results of [ 52 ] are obtained by fitting one network to each test style.…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "7.1. Comparison with other methods",
+                "page": 6,
+                "quote": "vious ones [ 16 , 52 , 11 , 6 ]. Excluding the time for style encoding, our algorithm runs at 56 and 15 FPS for 256 × 256 and 512 × 512 images respectively, making it possible to process arbitrary user-uploaded styles in real-time. Among algorithms applicable to arbitrary…"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "8. Discussion and Conclusion",
+                "page": 8,
+                "quote": "Given the simplicity of our approach, we believe there is still substantial room for improvement. In future works we plan to explore more advanced network architectures such as the residual architecture [ 24 ] or an architecture with additional skip connections from the…"
+              },
+              {
+                "paraId": "p3-8",
+                "section": "4. Interpreting Instance Normalization",
+                "page": 3,
+                "quote": "We run the code of improved texture networks [ 52 ] to perform single-style transfer, with IN or BN layers. As expected, the model with IN converges faster than the BN model (Fig. 1 (a)). To test the explanation in [ 52 ], we then normalize all the training images to the same…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors plan to try more advanced architectures, such as residual networks or extra skip connections from the encoder, and more complicated training schemes such as incremental training. They also suggest that replacing AdaIN with correlation alignment or histogram matching might improve quality by transferring higher-order statistics. Another direction they name is applying AdaIN to texture synthesis.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "8. Discussion and Conclusion",
+                "page": 8,
+                "quote": "Given the simplicity of our approach, we believe there is still substantial room for improvement. In future works we plan to explore more advanced network architectures such as the residual architecture [ 24 ] or an architecture with additional skip connections from the…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart LR\nC[Content image c] --> E1[VGG encoder f up to relu4 1]\nS[Style image s] --> E2[Same VGG encoder f]\nE1 --> A[AdaIN layer]\nE2 --> A\nA --> T[Target feature maps t]\nT --> D[Decoder g]\nD --> O[Stylized image]\nO --> E3[VGG encoder for loss]\nE3 --> LC[Content loss Lc]\nE3 --> LS[Style loss Ls]\nT --> LC\nE2 --> LS",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutional feature maps",
+        "explainer": "A CNN layer turns an image into a stack of channels. Each channel is a grid showing where one pattern, like a stroke or edge, is detected. Statistics like the channel mean summarize how strongly that pattern appears."
+      },
+      {
+        "name": "Normalization layers (BN and IN)",
+        "explainer": "These layers subtract a mean and divide by a standard deviation to keep activations stable. Batch norm computes them across a batch. Instance norm computes them per image and per channel."
+      },
+      {
+        "name": "Encoder-decoder networks and losses",
+        "explainer": "An encoder compresses an image into features and a decoder rebuilds an image from them. Training minimizes a loss, a number measuring how far the output is from what we want."
+      }
+    ],
     "tags": [
-      "computer vision"
+      "style-transfer",
+      "normalization",
+      "computer-vision",
+      "generative-models",
+      "cnn"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a small web demo in PyTorch. Use a frozen VGG-19 encoder up to relu4_1, an AdaIN layer and a trained decoder. Let users upload a photo and a style image and drag an α slider for content-style trade-off."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
