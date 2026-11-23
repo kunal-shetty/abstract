@@ -17,30 +17,578 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1602.01783",
   "pageUrl": "https://arxiv.org/abs/1602.01783",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We propose a conceptually simple and lightweight framework for deep reinforcement learning that uses asynchronous gradient descent for optimization of deep neural network controllers. We present asynchronous variants of four standard reinforcement learning algorithms and show that parallel actor-learners have a stabilizing effect on training allowing all four methods to successfully train neural network controllers. The best performing method, an asynchronous variant of actor-critic, surpasses the current state-of-the-art on the Atari domain while training for half the time on a single multi-core CPU instead of a GPU. Furthermore, we show that asynchronous actor-critic succeeds on a wide variety of continuous motor control problems as well as on a new task of navigating random 3D mazes using a visual input.",
   "content": {
-    "kind": "abstract",
-    "hook": "Train RL agents in parallel on a plain CPU",
-    "whyItMatters": "A3C made deep RL faster and cheaper with parallel actors.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Train a game-playing AI on a CPU by running many agents at once",
+    "whyItMatters": "It shows deep RL can train stably on a normal multi-core CPU, without GPUs, replay memory or many machines.",
+    "heroStat": {
+      "value": "623.0%",
+      "label": "mean human-normalized score of A3C LSTM on 57 Atari games, after 4 days on CPU (DQN: 121.9% after 8 days on GPU)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Online deep RL was thought unstable because the data an agent sees is correlated. Experience replay helps, but it uses more memory and computation and limits methods to off-policy learning. Other fast approaches needed GPUs or many machines.",
+        "visual": {
+          "kind": "stat",
+          "value": "130",
+          "label": "machines used by Gorila: 100 actor-learner processes plus 30 parameter server instances"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Skip experience replay. Run several agents in parallel threads on one machine, each in its own copy of the environment. Because they visit different states, their updates are less correlated and training stays stable.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Many actor-learner threads on one multi-core CPU",
+            "Each thread has its own environment copy",
+            "Each thread uses a different exploration policy",
+            "All threads update one shared model"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each thread plays up to t max steps, computes n-step returns, accumulates gradients, then updates the shared parameters Hogwild style. In A3C the network has a policy output and a value output, and an entropy term aids exploration.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Shared model] --> B[Thread copies parameters]\nB --> C[Play up to t max steps in own environment]\nC --> D[Compute n-step returns and advantage]\nD --> E[Accumulate gradients]\nE --> F[Asynchronous update of shared model]\nF --> A"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On 57 Atari games using the human starts metric, A3C trained for 4 days on 16 CPU cores beat DQN, D-DQN and Prioritized DQN, which trained for 8 days on GPU, on mean score.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% of human score, higher is better",
+          "data": [
+            {
+              "label": "DQN (8 days GPU)",
+              "value": 121.9,
+              "highlight": false
+            },
+            {
+              "label": "D-DQN (8 days GPU)",
+              "value": 332.9,
+              "highlight": false
+            },
+            {
+              "label": "Prioritized DQN (8 days GPU)",
+              "value": 463.6,
+              "highlight": false
+            },
+            {
+              "label": "A3C FF (4 days CPU)",
+              "value": 496.8,
+              "highlight": false
+            },
+            {
+              "label": "A3C LSTM (4 days CPU)",
+              "value": 623,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors claim A3C is the most general and successful RL agent to date, working on 2D and 3D games and on discrete and continuous actions. They plan to add experience replay and better advantage estimates.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Works on Atari, TORCS, MuJoCo and Labyrinth",
+            "Runs on a single multi-core CPU, no GPU",
+            "Planned: experience replay for data efficiency",
+            "Planned: generalized advantage estimation and dueling networks"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Reinforcement learning (RL) is a setting where an agent interacts with an environment over discrete time steps. At each step the agent sees a state, picks an action using its policy, and receives a reward and the next state. The return is the total reward collected from a time step onward, with later rewards multiplied by a discount factor gamma. The agent tries to maximise the expected return.",
+            "sources": [
+              {
+                "paraId": "p2-7",
+                "section": "3. Reinforcement Learning Background",
+                "page": 2,
+                "quote": "We consider the standard reinforcement learning setting where an agent interacts with an environment E over a number of discrete time steps. At each time step t , the agent receives a state s t and selects an action a t from some set of possible actions A according to its…"
+              },
+              {
+                "paraId": "p2-8",
+                "section": "3. Reinforcement Learning Background",
+                "page": 2,
+                "quote": "k =0 γ k r t + k is the total accumulated return from time step t with discount factor γ ∈ (0 , 1] . The goal of the agent is to maximize the expected return from each state s t ."
+              }
+            ]
+          },
+          {
+            "text": "Deep neural networks give RL rich representations, but it was thought that simple online RL algorithms combined with deep networks were fundamentally unstable. The reason is that the data an online agent sees is non-stationary (it keeps changing as the agent changes) and consecutive updates are strongly correlated. Experience replay stores past data in a memory and samples from different time steps. This reduces non-stationarity and decorrelates updates, but it uses more memory and computation per real interaction and limits the methods to off-policy algorithms that can learn from data produced by an older policy.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Deep neural networks provide rich representations that can enable reinforcement learning (RL) algorithms to perform effectively. However, it was previously thought that the combination of simple online RL algorithms with deep neural networks was fundamentally unstable.…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "line RL updates are strongly correlated. By storing the agent’s data in an experience replay memory, the data can be batched ( Riedmiller , 2005 ; Schulman et al. , 2015a ) or randomly sampled ( Mnih et al. , 2013 ; 2015 ; Van Hasselt et al. , 2015 ) from different…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Deep RL algorithms based on experience replay have achieved unprecedented success in challenging domains such as Atari 2600. However, experience replay has several drawbacks: it uses more memory and computation per real interaction; and it requires off-policy learning…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier parallel work, Gorila, used 100 actor-learner processes and 30 parameter server instances, a total of 130 machines. It outperformed DQN over 49 Atari games. The authors instead want a lightweight method that runs on a single machine with a standard multi-core CPU.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "2. Related Work",
+                "page": 2,
+                "quote": "The General Reinforcement Learning Architecture (Gorila) of ( Nair et al. , 2015 ) performs asynchronous training of reinforcement learning agents in a distributed setting. In Gorila, each process contains an actor that acts in its own copy of the environment, a separate…"
+              },
+              {
+                "paraId": "p1-8",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Our parallel reinforcement learning paradigm also offers practical benefits. Whereas previous approaches to deep reinforcement learning rely heavily on specialized hardware such as GPUs ( Mnih et al. , 2015 ; Van Hasselt et al. , 2015 ; Schaul et al. , 2015 ) or massively…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The framework uses two main ideas. First, asynchronous actor-learners, as in Gorila, but implemented as multiple CPU threads on one machine. This removes the cost of sending gradients and parameters between machines and allows Hogwild! style updates, where threads update shared parameters without locking. Second, parallel actor-learners explore different parts of the environment, and each thread can use a different exploration policy. So the combined updates are less correlated in time, and the authors drop the replay memory.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "4. Asynchronous RL Framework",
+                "page": 3,
+                "quote": "First, we use asynchronous actor-learners, similarly to the Gorila framework ( Nair et al. , 2015 ), but instead of using separate machines and a parameter server, we use multiple CPU threads on a single machine. Keeping the learners on a single machine removes the…"
+              },
+              {
+                "paraId": "p3-12",
+                "section": "4. Asynchronous RL Framework",
+                "page": 3,
+                "quote": "learners running in parallel are likely to be exploring different parts of the environment. Moreover, one can explicitly use different exploration policies in each actor-learner to maximize this diversity. By running different exploration policies in different threads, the…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Finally, we found that giving each thread a different exploration policy helps improve robustness. Adding diversity to exploration in this manner also generally improves performance through better exploration. While there are many possible ways of making the exploration…"
+              }
+            ]
+          },
+          {
+            "text": "They build four algorithms on this. Asynchronous one-step Q-learning has each thread use its own environment copy, compute gradients of the Q-learning loss, and use a shared, slowly changing target network. Gradients are accumulated over several steps before being applied, which reduces the chance of threads overwriting each other's updates. One-step Sarsa is the same but uses the target r plus gamma times Q of the next state and the action actually taken there. n-step Q-learning plays up to t max steps, then computes updates for every visited state using the longest possible n-step return, and applies them in one gradient step.",
+            "sources": [
+              {
+                "paraId": "p3-14",
+                "section": "4. Asynchronous RL Framework",
+                "page": 3,
+                "quote": "Asynchronous one-step Q-learning: Pseudocode for our variant of Q-learning, which we call Asynchronous onestep Q-learning, is shown in Algorithm 1 . Each thread interacts with its own copy of the environment and at each step computes a gradient of the Q-learning loss. We use…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "ing minibatches. This reduces the chances of multiple actor learners overwriting each other’s updates. Accumulating updates over several steps also provides some ability to trade off computational efficiency for data efficiency."
+              },
+              {
+                "paraId": "p4-3",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Asynchronous one-step Sarsa: The asynchronous onestep Sarsa algorithm is the same as asynchronous one-step Q-learning as given in Algorithm 1 except that it uses a different target value for Q ( s, a ) . The target value used by one-step Sarsa is r + γQ ( s ′ , a ′ ; θ − )…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Asynchronous n-step Q-learning: Pseudocode for our variant of multi-step Q-learning is shown in Supplementary Algorithm S2 . The algorithm is somewhat unusual because it operates in the forward view by explicitly computing nstep returns, as opposed to the more common backward…"
+              }
+            ]
+          },
+          {
+            "text": "The fourth method is asynchronous advantage actor-critic (A3C). It keeps a policy and a value function, usually in one convolutional network with a softmax output for the policy and a linear output for the value, with all other layers shared. Both are updated after every t max actions or at a terminal state. An entropy term is added to discourage premature convergence to poor deterministic policies. For optimisation they compared SGD with momentum and two RMSProp variants, and found RMSProp with statistics shared across threads considerably more robust.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Asynchronous advantage actor-critic: The algorithm, which we call asynchronous advantage actor-critic (A3C), maintains a policy π ( a t | s t ; θ ) and an estimate of the value function V ( s t ; θ v ) . Like our variant of n-step Q-learning, our variant of actor-critic also…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "As with the value-based methods we rely on parallel actorlearners and accumulated updates for improving training stability. Note that while the parameters θ of the policy and θ v of the value function are shown as being separate for generality, we always share some of the…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "We also found that adding the entropy of the policy π to the objective function improved exploration by discouraging premature convergence to suboptimal deterministic policies. This technique was originally proposed by ( Williams & Peng , 1991 ), who found that it was…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Optimization: We investigated three different optimization algorithms in our asynchronous framework – SGD with momentum, RMSProp ( Tieleman & Hinton , 2012 ) without shared statistics, and RMSProp with shared statistics. We used the standard non-centered RMSProp update given by"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "where all operations are performed elementwise. A comparison on a subset of Atari 2600 games showed that a variant of RMSProp where statistics g are shared across threads is considerably more robust than the other two methods. Full details of the methods and comparisons are…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The return R_t is the sum over k of gamma to the power k times the reward k steps later. In words: add up future rewards, counting distant ones less. The action value Q is the expected return for taking an action in a state and then following the policy, and V is the expected return from a state.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "3. Reinforcement Learning Background",
+                "page": 2,
+                "quote": "k =0 γ k r t + k is the total accumulated return from time step t with discount factor γ ∈ (0 , 1] . The goal of the agent is to maximize the expected return from each state s t ."
+              },
+              {
+                "paraId": "p2-9",
+                "section": "3. Reinforcement Learning Background",
+                "page": 2,
+                "quote": "The action value Q π ( s, a ) = E [ R t | s t = s, a ] is the expected return for selecting action a in state s and following policy π . The optimal value function Q ∗ ( s, a ) = max π Q π ( s, a ) gives the maximum action value for state s and action a achievable by any…"
+              }
+            ]
+          },
+          {
+            "text": "The one-step Q-learning loss is the expected squared gap between the target r plus gamma times the best next action value, and the current estimate Q(s, a). Training pushes the estimate toward the target. A drawback is that a reward directly changes only the state-action pair that led to it. The n-step return instead adds n rewards (each discounted) plus the discounted value n steps ahead, so one reward directly affects n earlier pairs.",
+            "sources": [
+              {
+                "paraId": "p2-10",
+                "section": "3. Reinforcement Learning Background",
+                "page": 2,
+                "quote": "In value-based model-free reinforcement learning methods, the action value function is represented using a function approximator, such as a neural network. Let Q ( s, a ; θ ) be an approximate action-value function with parameters θ . The updates to θ can be derived from a…"
+              },
+              {
+                "paraId": "p2-12",
+                "section": "3. Reinforcement Learning Background",
+                "page": 2,
+                "quote": "We refer to the above method as one-step Q-learning because it updates the action value Q ( s, a ) toward the onestep return r + γ max a ′ Q ( s ′ , a ′ ; θ ) . One drawback of using one-step methods is that obtaining a reward r only directly affects the value of the state…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "3. Reinforcement Learning Background",
+                "page": 3,
+                "quote": "One way of propagating rewards faster is by using n - step returns ( Watkins , 1989 ; Peng & Williams , 1996 ). In n -step Q-learning, Q ( s, a ) is updated toward the n - step return defined as r t + γr t +1 + · · · + γ n − 1 r t + n − 1 + max a γ n Q ( s t + n , a ) . This…"
+              }
+            ]
+          },
+          {
+            "text": "The REINFORCE gradient moves policy parameters in the direction of the log-probability of the chosen action times the return. Subtracting a baseline, a learned function of the state, keeps the estimate unbiased but lowers its variance. When the baseline is the value function, return minus baseline estimates the advantage: how much better the action was than the average in that state.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "3. Reinforcement Learning Background",
+                "page": 3,
+                "quote": "In contrast to value-based methods, policy-based modelfree methods directly parameterize the policy π ( a | s ; θ ) and update the parameters θ by performing, typically approximate, gradient ascent on E [ R t ] . One example of such a method is the REINFORCE family of…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "3. Reinforcement Learning Background",
+                "page": 3,
+                "quote": "A learned estimate of the value function is commonly used as the baseline b t ( s t ) ≈ V π ( s t ) leading to a much lower variance estimate of the policy gradient. When an approximate value function is used as the baseline, the quantity R t − b t used to scale the policy…"
+              }
+            ]
+          },
+          {
+            "text": "A3C's advantage is the sum of up to k discounted rewards, plus the discounted value of the state k steps later, minus the value of the current state. The value is trained with the same returns. The entropy term, scaled by the hyperparameter beta, rewards the policy for staying random enough to keep exploring.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Asynchronous advantage actor-critic: The algorithm, which we call asynchronous advantage actor-critic (A3C), maintains a policy π ( a t | s t ; θ ) and an estimate of the value function V ( s t ; θ v ) . Like our variant of n-step Q-learning, our variant of actor-critic also…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "i =0 γ i r t + i + γ k V ( s t + k ; θ v ) − V ( s t ; θ v ) , where k can vary from state to state and is upper-bounded"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "We also found that adding the entropy of the policy π to the objective function improved exploration by discouraging premature convergence to suboptimal deterministic policies. This technique was originally proposed by ( Williams & Peng , 1991 ), who found that it was…"
+              }
+            ]
+          },
+          {
+            "text": "The RMSProp update keeps a running average g of squared gradients. It divides each gradient step by the square root of g (plus a small epsilon), so parameters with large gradients take smaller steps. In the best variant, g is shared by all threads.",
+            "sources": [
+              {
+                "paraId": "p4-9",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "Optimization: We investigated three different optimization algorithms in our asynchronous framework – SGD with momentum, RMSProp ( Tieleman & Hinton , 2012 ) without shared statistics, and RMSProp with shared statistics. We used the standard non-centered RMSProp update given by"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "g = αg + (1 − α )∆ θ 2 and θ ← θ − η ∆ θ √ g + ε, (1)"
+              },
+              {
+                "paraId": "p4-11",
+                "section": "4. Asynchronous RL Framework",
+                "page": 4,
+                "quote": "where all operations are performed elementwise. A comparison on a subset of Atari 2600 games showed that a variant of RMSProp where statistics g are shared across threads is considerably more robust than the other two methods. Full details of the methods and comparisons are…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors used four platforms: Atari 2600 through the Arcade Learning Environment, the TORCS car racing simulator, MuJoCo continuous control, and Labyrinth, a new 3D maze environment. On five Atari games, all four asynchronous methods trained neural network controllers using 16 CPU cores, and tended to learn faster than DQN on a Nvidia K40 GPU. A3C significantly outperformed the three value-based methods.",
+            "sources": [
+              {
+                "paraId": "p4-12",
+                "section": "5. Experiments",
+                "page": 4,
+                "quote": "We use four different platforms for assessing the properties of the proposed framework. We perform most of our experiments using the Arcade Learning Environment ( Bellemare et al. , 2012 ), which provides a simulator for Atari 2600 games. This is one of the most commonly used…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "two additional domains to evaluate only the A3C algorithm – Mujoco and Labyrinth. MuJoCo ( Todorov , 2015 ) is a physics simulator for evaluating agents on continuous motor control tasks with contact dynamics. Labyrinth is a new 3D environment where the agent must learn to…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "We first present results on a subset of Atari 2600 games to demonstrate the training speed of the new methods. Figure 1 compares the learning speed of the DQN algorithm trained on an Nvidia K40 GPU with the asynchronous methods trained using 16 CPU cores on five Atari 2600…"
+              }
+            ]
+          },
+          {
+            "text": "On 57 Atari games, hyperparameters were tuned on six games and then fixed. Both a feedforward and an LSTM agent (256 LSTM cells) were trained. In Table 1, DQN got a mean of 121.9% and median of 47.5% in 8 days on GPU. Gorila got 215.2% and 71.3% in 4 days on 100 machines. Prioritized DQN got 463.6% and 127.6%. A3C FF reached 344.1% and 68.2% in 1 day on CPU, 496.8% and 116.6% in 4 days, and A3C LSTM reached 623.0% and 112.6% in 4 days. After one day, A3C matched the mean of Dueling Double DQN and almost reached the median of Gorila.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "We then evaluated asynchronous advantage actor-critic on 57 Atari games. In order to compare with the state of the art in Atari game playing, we largely followed the training and evaluation protocol of ( Van Hasselt et al. , 2015 ). Specifically, we tuned hyperparameters…"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "Method Training Time Mean Median DQN 8 days on GPU 121.9% 47.5% Gorila 4 days, 100 machines 215.2% 71.3% D-DQN 8 days on GPU 332.9% 110.9% Dueling D-DQN 8 days on GPU 343.8% 117.1% Prioritized DQN 8 days on GPU 463.6% 127.6% A3C, FF 1 day on CPU 344.1% 68.2% A3C, FF 4 days on…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "from ( Bellemare et al. , 2012 ). We trained our agents for four days using 16 CPU cores, while the other agents were trained for 8 to 10 days on Nvidia K40 GPUs. Table 1 shows the average and median human-normalized scores obtained by our agents trained by asynchronous…"
+              }
+            ]
+          },
+          {
+            "text": "In TORCS, A3C reached roughly 75% to 90% of a human tester's score on all four configurations in about 12 hours. In MuJoCo, A3C found good solutions in less than 24 hours and typically under a few hours. In Labyrinth, an A3C LSTM agent using 84 by 84 RGB images reached a final average score of around 50. Apples gave reward 1 and portals gave 10, in 60-second episodes.",
+            "sources": [
+              {
+                "paraId": "p6-1",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "of the current frame as well as a reward proportional to the agent’s velocity along the center of the track at the agent’s current position. We used the same neural network architecture as the one used in the Atari experiments specified in Supplementary Section 8 . We…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "We also examined a set of tasks where the action space is continuous. In particular, we looked at a set of rigid body physics domains with contact dynamics where the tasks include many examples of manipulation and locomotion. These tasks were simulated using the Mujoco…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "We performed an additional set of experiments with A3C on a new 3D environment called Labyrinth. The specific task we considered involved the agent learning to find rewards in randomly generated mazes. At the beginning of each episode the agent was placed in a new randomly…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "We trained an A3C LSTM agent on this task using only 84 × 84 RGB images as input. The final average score of around 50 indicates that the agent learned a reasonable strategy for exploring random 3D maxes using only a visual input. A video showing one of the agents exploring…"
+              }
+            ]
+          },
+          {
+            "text": "For scalability, Table 2 shows speedups averaged over seven games. With 16 threads, one-step Q got 24.1, one-step Sarsa 22.1, n-step Q 17.2 and A3C 12.5, so at least an order of magnitude. One-step methods showed superlinear speedups, which the authors believe come from reduced bias with more threads. In tests with 50 learning rates, there were virtually no scores of 0 in good learning-rate regions, so the methods did not collapse once learning.",
+            "sources": [
+              {
+                "paraId": "p6-4",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "Number of threads Method 1 2 4 8 16 1-step Q 1.0 3.0 6.3 13.3 24.1 1-step SARSA 1.0 2.8 5.9 13.1 22.1 n-step Q 1.0 2.7 5.9 10.7 17.2 A3C 1.0 2.1 3.7 6.9 12.5"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "We analyzed the effectiveness of our proposed framework by looking at how the training time and data efficiency changes with the number of parallel actor-learners. When using multiple workers in parallel and updating a shared model, one would expect that in an ideal case, for…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "Somewhat surprisingly, asynchronous one-step Q-learning and Sarsa algorithms exhibit superlinear speedups that cannot be explained by purely computational gains. We observe that one-step methods (one-step Q and one-step Sarsa) often require less data to achieve a particular…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5. Experiments",
+                "page": 7,
+                "quote": "Finally, we analyzed the stability and robustness of the four proposed asynchronous algorithms. For each of the four algorithms we trained models on five games (Breakout, Beamrider, Pong, Q*bert, Space Invaders) using 50 different learning rates and random initializations.…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors note that dropping replay does not mean replay is useless. Reusing old data could substantially improve data efficiency, which matters in domains like TORCS where interacting with the environment costs more than updating the model. Only A3C was tested on MuJoCo and Labyrinth, and only A3C was evaluated on continuous actions because value-based methods are not easily extended to them. Improvements from Double DQN and Dueling Double DQN were not included in the 1-step Q and n-step Q methods. The explanation for superlinear speedups is a belief, not a tested claim.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "6. Conclusions and Discussion",
+                "page": 7,
+                "quote": "One of our main findings is that using parallel actorlearners to update a shared model had a stabilizing effect on the learning process of the three value-based methods we considered. While this shows that stable online Q-learning is possible without experience replay, which…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "6. Conclusions and Discussion",
+                "page": 7,
+                "quote": "substantially improve the data efficiency of these methods by reusing old data. This could in turn lead to much faster training times in domains like TORCS where interacting with the environment is more expensive than updating the model for the architecture we used."
+              },
+              {
+                "paraId": "p5-1",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "two additional domains to evaluate only the A3C algorithm – Mujoco and Labyrinth. MuJoCo ( Todorov , 2015 ) is a physics simulator for evaluating agents on continuous motor control tasks with contact dynamics. Labyrinth is a new 3D environment where the agent must learn to…"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "We also examined a set of tasks where the action space is continuous. In particular, we looked at a set of rigid body physics domains with contact dynamics where the tasks include many examples of manipulation and locomotion. These tasks were simulated using the Mujoco…"
+              },
+              {
+                "paraId": "p5-6",
+                "section": "5. Experiments",
+                "page": 5,
+                "quote": "from ( Bellemare et al. , 2012 ). We trained our agents for four days using 16 CPU cores, while the other agents were trained for 8 to 10 days on Nvidia K40 GPUs. Table 1 shows the average and median human-normalized scores obtained by our agents trained by asynchronous…"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5. Experiments",
+                "page": 6,
+                "quote": "Somewhat surprisingly, asynchronous one-step Q-learning and Sarsa algorithms exhibit superlinear speedups that cannot be explained by purely computational gains. We observe that one-step methods (one-step Q and one-step Sarsa) often require less data to achieve a particular…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors list ideas themselves. They suggest adding experience replay to the asynchronous framework, and using eligibility traces (the backward view) instead of explicit n-step returns. A3C could use generalized advantage estimation, and the value-based methods could use ways of reducing overestimation bias of Q-values. A more speculative direction is combining true online temporal difference methods with nonlinear function approximation. On the architecture side, they point to the dueling architecture and the spatial softmax.",
+            "sources": [
+              {
+                "paraId": "p7-4",
+                "section": "6. Conclusions and Discussion",
+                "page": 7,
+                "quote": "One of our main findings is that using parallel actorlearners to update a shared model had a stabilizing effect on the learning process of the three value-based methods we considered. While this shows that stable online Q-learning is possible without experience replay, which…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "6. Conclusions and Discussion",
+                "page": 7,
+                "quote": "Combining other existing reinforcement learning methods or recent advances in deep reinforcement learning with our asynchronous framework presents many possibilities for immediate improvements to the methods we presented. While our n-step methods operate in the forward view (…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "6. Conclusions and Discussion",
+                "page": 7,
+                "quote": "In addition to these algorithmic improvements, a number of complementary improvements to the neural network architecture are possible. The dueling architecture of ( Wang et al. , 2015 ) has been shown to produce more accurate estimates of Q-values by including separate…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Shared parameters and target network] --> B1[Thread 1 with own environment copy]\nA --> B2[Thread 2 with own environment copy]\nA --> B3[Thread up to 16 with own environment copy]\nB1 --> C[Each thread uses its own exploration policy]\nB2 --> C\nB3 --> C\nC --> D[Act for up to t max steps or until terminal]\nD --> E[Compute n-step returns]\nE --> F[Accumulate gradients]\nF --> G[Asynchronous Hogwild style update]\nG --> A\nF --> H[A3C: policy gradient with advantage plus entropy term]\nF --> I[Q-learning and Sarsa: squared error to target]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Q-learning and value functions",
+        "explainer": "An agent learns Q(s, a), the expected total future reward for taking action a in state s. It updates Q toward the reward plus the discounted best value of the next state, and picks actions with high Q."
+      },
+      {
+        "name": "Policy gradient and baselines",
+        "explainer": "Instead of learning values only, you directly adjust a policy so good actions become more likely. Subtracting a baseline such as the state value reduces noise, and the difference is called the advantage."
+      },
+      {
+        "name": "Threads and shared-memory parallelism",
+        "explainer": "Several threads run at once on one machine and read or write the same memory. Hogwild style training lets threads update shared weights without locks, accepting occasional overwrites for speed."
+      }
+    ],
     "tags": [
-      "machine learning"
+      "reinforcement-learning",
+      "actor-critic",
+      "parallel-training",
+      "atari"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Implement a small A3C agent in PyTorch using Python threads or multiprocessing. Train it on CartPole and then a simple Atari game like Pong. Plot score against wall-clock time for 1, 2, 4 and 8 workers to reproduce the speedup trend."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
