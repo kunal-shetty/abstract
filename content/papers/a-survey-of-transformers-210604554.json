@@ -15,32 +15,839 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2106.04554",
   "pageUrl": "https://arxiv.org/abs/2106.04554",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Transformers have achieved great success in many artificial intelligence fields, such as natural language processing, computer vision, and audio processing. Therefore, it is natural to attract lots of interest from academic and industry researchers. Up to the present, a great variety of Transformer variants (a.k.a. X-formers) have been proposed, however, a systematic and comprehensive literature review on these Transformer variants is still missing. In this survey, we provide a comprehensive review of various X-formers. We first briefly introduce the vanilla Transformer and then propose a new taxonomy of X-formers. Next, we introduce the various X-formers from three perspectives: architectural modification, pre-training, and applications. Finally, we outline some potential directions for future research.",
   "content": {
-    "kind": "abstract",
-    "hook": "Every Transformer variant, organised",
-    "whyItMatters": "A map of the many Transformer designs for anyone feeling lost.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning",
-      "ai",
-      "nlp"
+    "kind": "story",
+    "hook": "Transformers choke on long inputs: how researchers fix it",
+    "whyItMatters": "A map of Transformer variants, helping you choose fixes for long inputs, small data or new tasks.",
+    "heroStat": {
+      "value": "O(T² · D)",
+      "label": "per-layer cost of self-attention, the bottleneck on long sequences"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Self-attention costs O(T² · D) for sequence length T, and a T × T attention matrix must be stored. That makes long documents and high-resolution images hard. Transformers also assume little about input structure, so they overfit small data.",
+        "visual": {
+          "kind": "stat",
+          "value": "O(T² · D)",
+          "label": "self-attention complexity per layer"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Organise every Transformer variant, called an X-former, by how it improves the vanilla Transformer: architecture modification, pre-training, or applications. The survey focuses mostly on architecture changes.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Architecture modification",
+            "Pre-training",
+            "Applications"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Architecture changes split into module-level (attention, position encoding, layer normalization, feed-forward layer) and architecture-level (lightweight, connectivity, adaptive computation, divide and conquer). Attention alone has six improvement directions.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart TD\nA[Vanilla Transformer] --> B[Architecture modification]\nA --> C[Pre-training]\nA --> D[Applications]\nB --> E[Module-level]\nB --> F[Architecture-level]\nE --> G[Attention: sparse, linearized, prototype, low-rank, prior, multi-head]\nF --> H[Lightweight, connectivity, ACT, recurrence and hierarchy]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "This is a survey, so it runs no new experiments. Its analysis shows self-attention has constant maximum path length and sequential operations, while recurrent layers need O(T) for both.",
+        "visual": {
+          "kind": "stat",
+          "value": "O(1)",
+          "label": "max path length of self-attention, versus O(T) for recurrent layers"
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors hope the survey is a hands-on reference for improving Transformers. They name open directions: theoretical analysis, better global interaction beyond attention, and a unified framework for multimodal data.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Theoretical analysis of Transformers",
+            "Global interaction beyond attention",
+            "Unified framework for multimodal data"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "The Transformer is a deep learning model now widely used in natural language processing, computer vision and audio processing, and even in chemistry and life sciences. It began as a sequence-to-sequence model for machine translation, and Transformer-based pre-trained models later reached state-of-the-art results on many tasks. Because of this success, many variants called X-formers have appeared, but a systematic review of them was missing.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Transformers have achieved great success in many artificial intelligence fields, such as natural language processing, computer vision, and audio processing. Therefore, it is natural to attract lots of interest from academic and industry researchers. Up to the present, a great…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "1 INTRODUCTION Transformer [ 137 ] is a prominent deep learning model that has been widely adopted in various fields, such as natural language processing (NLP), computer vision (CV) and speech processing. Transformer was originally proposed as a sequence-to-sequence model […"
+              }
+            ]
+          },
+          {
+            "text": "The authors group the improvements around three challenges. Model efficiency: self-attention is costly on long sequences. Model generalization: the Transformer makes few assumptions about input structure, so it is hard to train on small data. Model adaptation: fitting it to specific tasks. They then organise X-formers by how they change the vanilla Transformer: architecture modification, pre-training and applications.",
+            "sources": [
+              {
+                "paraId": "p1-5",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "long sequences mainly due to the computation and memory complexity of the self-attention module. The improvement methods include lightweight attention (e.g. sparse attention variants) and Divide-and-conquer methods (e.g., recurrent and hierarchical mechanism). (2) Model…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "sumptions on the structural bias of input data, it is hard to train on small-scale data. The improvement methods include introducing structural bias or regularization, pre-training on large-scale unlabeled data, etc. (3) Model Adaptation . This line of work aims to adapt the…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "alleviate the overfitting problem on small datasets. Therefore, it is more methodical to categorize the various existing X-formers and propose a new taxonomy mainly according to their ways to improve the vanilla Transformer: architecture modification, pre-training, and…"
+              }
+            ]
+          },
+          {
+            "text": "The vanilla Transformer has an encoder and a decoder, each a stack of L identical blocks. An encoder block has multi-head self-attention and a position-wise feed-forward network (FFN), each followed by a residual connection and Layer Normalization. Decoder blocks add cross-attention, and their self-attention is masked so a position cannot attend to later positions. Because there is no recurrence or convolution, positional encodings are needed to tell the model the order of tokens.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "2.1 Vanilla Transformer The vanilla Transformer [ 137 ] is a sequence-to-sequence model and consists of an encoder and a decoder, each of which is a stack of L identical blocks. Each encoder block is mainly composed of a multi-head self-attention module and a position-wise…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "2.1.4 Position Encodings. Since Transformer doesn’t introduce recurrence or convolution, it is ignorant of positional information (especially for the encoder). Thus additional positional representation (Detailed discussion in Sec. 5.1 ) is needed to model the ordering of tokens."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The survey reviews attention in most detail because it is the key component. It lists six directions: sparse attention, linearized attention, query prototyping and memory compression, low-rank self-attention, attention with prior, and improved multi-head mechanisms.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "Fig. 3 illustrates our taxonomy and some representative models. In this survey, we focus on reviewing the works on architecture modifications. Since the attention module is the key component of Transformer, we solely describe the attention-related variants in Sec. 4 and…"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "information is also needed to be learned from training data. Therefore, Transformer (w/o pre-training) is usually easy to overfit on small or moderate-size data. The improvements on attention mechanism can be divided into several directions: (1) Sparse Attention . This line…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "key-value memory pairs to reduce the size of the attention matrix. (4) Low-rank Self-Attention . This line of work capture the low-rank property of self-attention. (5) Attention with Prior . The line of research explores supplementing or substituting standard"
+              }
+            ]
+          },
+          {
+            "text": "Sparse attention limits which query-key pairs are computed. Position-based versions use five atomic patterns: global, band, dilated, random and block local. Real models combine them: Star-Transformer mixes band and global attention, Longformer mixes band and internal global nodes, and BigBird adds random attention. Content-based versions choose keys from the input itself. Routing Transformer uses k-means clustering and Reformer uses locality-sensitive hashing.",
+            "sources": [
+              {
+                "paraId": "p8-8",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "4.1.1.1 Atomic Sparse Attention. There are mainly five types of atomic sparse attention patterns, as shown in Fig. 4 ."
+              },
+              {
+                "paraId": "p8-9",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "dencies in sparse attention, one can add some global nodes 5 as the hub for information propagation between nodes. These global nodes can attend all nodes in the sequence and the whole sequence attend to these global nodes, as illustrated in Fig. 4(a) . (2) Band Attention…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "Abstract",
+                "page": 9,
+                "quote": "window with gaps of dilation w d ≥ 1, as depicted in Fig. 4(c) . This can be easily extended to strided attention , where the window size is not limited but the dilation w d is set to a large value. (4) Random Attention . To increase the ability of non-local interactions, a…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "Abstract",
+                "page": 9,
+                "quote": "sampled for each query, as illustrated in Fig. 4(d) . This is based on the observation that random graphs (e.g., Erdős–Rényi random graph) can have similar spectral properties with complete graphs that leads to a fast mixing time for random walking on graphs. (5) Block Local…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "Abstract",
+                "page": 9,
+                "quote": "Star-Transformer [ 43 ] uses a combination of band attention and global attention. Specifically, Star-Transformer just includes only a global node and a band attention with the width of 3, in which any pair of non-adjacent nodes are connected through a shared global node and…"
+              },
+              {
+                "paraId": "p10-1",
+                "section": "Abstract",
+                "page": 10,
+                "quote": "for Question Answering tasks. They also replace some of the band attention heads in upper layers with dilated window attention to increase the receptive field without increasing computation. As a concurrent work to Longformer [ 10 ], Extended Transformer Construction (ETC) […"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "Abstract",
+                "page": 11,
+                "quote": "A straightforward way of constructing a content-based sparse graph is to select those keys that are likely to have large similarity scores with the given query. To efficiently construct the sparse graph, we can recur to Maximum Inner Product Search (MIPS) problem, where one…"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "Abstract",
+                "page": 11,
+                "quote": "Reformer [ 66 ] uses locality-sensitive hashing (LSH) to select key-value pairs for each query. The proposed LSH attention allows each token to attend only to the tokens within the same hashing bucket. The basic idea is to use an LSH function to hash queries and keys into…"
+              }
+            ]
+          },
+          {
+            "text": "Linearized attention replaces the exponential similarity with a feature map so attention can be computed in a cheaper order. Linear Transformer uses a simple feature map, and Performer uses random feature maps. Query prototyping (Clustered Attention, Informer) reduces the number of queries, while memory compression (Memory Compressed Attention, Set Transformer, Linformer) reduces keys and values. Low-rank methods use the observation that the attention matrix is often low-rank.",
+            "sources": [
+              {
+                "paraId": "p12-3",
+                "section": "Abstract",
+                "page": 12,
+                "quote": "Linearized attention is a class of methods that approximate or replace the unnormalized attention matrix exp ( QK ⊤ ) with φ ( Q ) φ ( K ) ⊤ , where φ is a feature map that is applied in row-wise manner. Hence the computation of unnormalized attention matrix can be linearized…"
+              },
+              {
+                "paraId": "p12-10",
+                "section": "Abstract",
+                "page": 12,
+                "quote": "4.2.1 Feature Maps. Linear Transformer [ 62 ] propose to use a simple feature map φ i ( x ) = elu ( x i )+ 1. This feature map does not aim to approximate dot product attention, but is empirically proved to perform on par with the standard Transformer."
+              },
+              {
+                "paraId": "p13-1",
+                "section": "Abstract",
+                "page": 13,
+                "quote": "Performer [ 18 , 19 ] uses random feature maps that approximate the scoring function of Transformer. The random feature maps take functions f 1 , · · · , f l : R → R and h : R D → R ."
+              },
+              {
+                "paraId": "p14-1",
+                "section": "Abstract",
+                "page": 14,
+                "quote": "4.3 Query Prototyping and Memory Compression Apart from using sparse attention or kernel-based linearized attention, one could also reduce the complexity of attention by reducing the number of queries or key-value pairs, which leads to query prototyping and memory compression…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "Abstract",
+                "page": 14,
+                "quote": "Clustered Attention [ 138 ] groups queries into several clusters and then computes attention distributions for cluster centroids. All queries in a cluster share the attention distribution calculated with the corresponding centroid."
+              },
+              {
+                "paraId": "p14-4",
+                "section": "Abstract",
+                "page": 14,
+                "quote": "Informer [ 170 ] selects prototypes from queries using explicit query sparsity measurement, which is derived from an approximation of the Kullback-Leibler divergence between the query’s attention distribution and the discrete uniform distribution. Attention distributions are…"
+              },
+              {
+                "paraId": "p14-6",
+                "section": "Abstract",
+                "page": 14,
+                "quote": "Liu et al . [ 84 ] propose Memory Compressed Attention (MCA) that reduces the number of keys and values using a strided convolution. This modification is used as a complement to local attention proposed in the same work (as discussed in Sec. 4.1 ), in that it can capture…"
+              },
+              {
+                "paraId": "p14-7",
+                "section": "Abstract",
+                "page": 14,
+                "quote": "Set Transformer [ 70 ] and Luna [ 90 ] use a number of external trainable global nodes to summarize information from inputs and then the summarized representations serve as a compressed memory that the inputs attend to. This reduces the quadratic complexity of self-attention…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "Abstract",
+                "page": 15,
+                "quote": "Linformer [ 142 ] utilizes linear projections to project keys and values from length n to a smaller length n k . This also reduces the complexity of self-attention to linear. The drawback of this approach is that an input sequence length has to be assumed and hence it cannot…"
+              },
+              {
+                "paraId": "p15-3",
+                "section": "Abstract",
+                "page": 15,
+                "quote": "4.4 Low-rank Self-Attention Some empirical and theoretical analyses [ 45 , 142 ] report the self-attention matrix A ∈ R T × T is often low-rank 8 . The implications of this property are twofold: (1) The low-rank property could be explicitly modeled with parameterization; (2)…"
+              }
+            ]
+          },
+          {
+            "text": "Other module-level work covers position representations (absolute sinusoidal or learned, relative, and rotary), where Layer Normalization is placed (post-LN versus pre-LN) and its substitutes, and the FFN (new activations, mixture-of-experts layers such as Gshard and Switch Transformer, or dropping the FFN).",
+            "sources": [
+              {
+                "paraId": "p20-5",
+                "section": "Abstract",
+                "page": 20,
+                "quote": "5.1.1 Absolute Position Representations. In vanilla Transformer [ 137 ], positional information is encoded as absolute sinusoidal position encodings.For each position index t , the encoding is a vector p t = PE ( t ) ∈ R D m , of which every element is a sinusoidal ( sin /…"
+              },
+              {
+                "paraId": "p20-8",
+                "section": "Abstract",
+                "page": 20,
+                "quote": "Another way of representing absolute positions is to learn a set of positional embeddings for each position [ 28 , 37 ]. Compared to hand-crafted position representation, learned embeddings are more flexible in that position representation can adapt to tasks through…"
+              },
+              {
+                "paraId": "p21-2",
+                "section": "Abstract",
+                "page": 21,
+                "quote": "5.1.2 Relative Position Representations. Another line of works focuses on representing positional relationships between tokens instead of positions of individual tokens. The intuition is that in self-attention, pairwise positional relationships between input elements…"
+              },
+              {
+                "paraId": "p22-2",
+                "section": "Abstract",
+                "page": 22,
+                "quote": "One can also design a single set of positional representations that express both absolute and relative information. Roformer [ 124 ] uses Rotary Position Embedding (RoPE) to represent the position of a token by multiplying the affine-transformed embedding of the t -th input x…"
+              },
+              {
+                "paraId": "p23-2",
+                "section": "Abstract",
+                "page": 23,
+                "quote": "5.2.1 Placement of Layer Normalization. In vanilla Transformer, the LN layer lies between the residual blocks, called post-LN [ 141 ]. Later Transformer implementations [ 67 , 136 ] place the LN layer inside the residual connection before the attention or FFN, with an…"
+              },
+              {
+                "paraId": "p24-1",
+                "section": "Abstract",
+                "page": 24,
+                "quote": "5.2.2 Substitutes of Layer Normalization. Xu et al . [ 153 ] empirically observe that the learnable parameters in the LN module do not work in most experiments, and even increase the risk of overfitting. They further conclude from controlled experiments that the forward…"
+              },
+              {
+                "paraId": "p25-4",
+                "section": "Abstract",
+                "page": 25,
+                "quote": "GPT [ 101 ] replace ReLU with Gaussian Error Linear Unit (GELU) [ 52 ] on language pre-training. It becomes the default practice for many pre-trained language models [ 28 , 50 ]."
+              },
+              {
+                "paraId": "p25-8",
+                "section": "Abstract",
+                "page": 25,
+                "quote": "Several studies exploits the idea of Mixture-of-Experts (MoE)[ 120 ] to increase the capacity of FFNs. Gshard[ 71 ] uses sparsely-gated MoE layers to replace FFNs in Transformer. Each MoE layer consists of several FFNs (each called an expert) that are the same structure as…"
+              },
+              {
+                "paraId": "p25-9",
+                "section": "Abstract",
+                "page": 25,
+                "quote": "Instead of using k experts for each forward pass, Switch Transformer [ 36 ] proposes to route using only a single expert with the largest gate value, leading to a much smaller computational footprint. The authors also design an auxiliary loss to encourage load balance between…"
+              },
+              {
+                "paraId": "p26-4",
+                "section": "Abstract",
+                "page": 26,
+                "quote": "Sukhbaatar et al . [ 127 ] demonstrate that replacing the ReLU activation with Softmax and dropping the bias term in FFN effectively turns FFN into an attention module where position-wise inputs attend to a global key-value memory of D ffn slots. They thus propose to drop the…"
+              }
+            ]
+          },
+          {
+            "text": "Architecture-level variants include lightweight models (Lite Transformer, Funnel Transformer, DeLighT), stronger cross-block connections (Transparent Attention), Adaptive Computation Time (Universal Transformer, conditional skipping, early exit), and divide-and-conquer designs: recurrent (Transformer-XL, Compressive Transformer) and hierarchical Transformers. The survey then briefly covers pre-trained models (BERT, GPT series, BART, T5) and applications.",
+            "sources": [
+              {
+                "paraId": "p26-7",
+                "section": "Abstract",
+                "page": 26,
+                "quote": "Similar to low-rank self-attention [ 45 ] that decomposes attention into a locality-constrained attention and a low-rank global attention, Lite Transformer [ 148 ] proposes to replace each attention module in Transformer with a two-branch structure, where one branch uses…"
+              },
+              {
+                "paraId": "p26-8",
+                "section": "Abstract",
+                "page": 26,
+                "quote": "Funnel Transformer [ 23 ] utilizes a funnel-like encoder architecture where the length of the hidden sequence is gradually reduced using pooling along the sequence dimension, and then recovered using up-sampling. The architecture effectively reduces the FLOPs and memory…"
+              },
+              {
+                "paraId": "p26-9",
+                "section": "Abstract",
+                "page": 26,
+                "quote": "DeLighT [ 91 ] replaces the standard Transformer block with DeLighT block, which consists of three sub-modules: (1) a “expand-and-reduce” DeLighT transformation module to learn wider representations with low computation requirements; (2) a single-head self-attention to learn…"
+              },
+              {
+                "paraId": "p27-2",
+                "section": "Abstract",
+                "page": 27,
+                "quote": "In a deep Transformer encoder-decoder model, the cross-attention modules in the decoder only utilize the final outputs of the encoder, therefore the error signal will have to traverse along the depth of the encoder. This makes Transformer more susceptible to optimization…"
+              },
+              {
+                "paraId": "p27-6",
+                "section": "Abstract",
+                "page": 27,
+                "quote": "• Feature refinement for hard examples. For data that are hard to process, a shallow representation might not be adequate to fulfill the task at hand. It would be more ideal to apply more computations to acquire a deeper and more refined representation. • Efficiency for easy…"
+              },
+              {
+                "paraId": "p27-7",
+                "section": "Abstract",
+                "page": 27,
+                "quote": "Conditional Computation Transformer (CCT) [ 7 ] adds a gating module at each self-attention and feed-forward layer to decide whether to skip the current layer, as illustrated in Fig. 12(b) . The authors also introduce an auxiliary loss that encourages the model to adjust the…"
+              },
+              {
+                "paraId": "p28-1",
+                "section": "Abstract",
+                "page": 28,
+                "quote": "Similar to the dynamic halting mechanism used in UT, there is a line of work dedicated to adapting the number of layers to each input in order to achieve a good speed-accuracy trade-off, which is called early exit mechanism, as illustrated in Fig. 12(c) . A commonly used…"
+              },
+              {
+                "paraId": "p28-2",
+                "section": "Abstract",
+                "page": 28,
+                "quote": "6.4 Transformers with Divide-and-Conquer Strategies The quadratic complexity of self-attention on sequences length can significantly limit the performance of some downstream tasks. For example, language modeling usually needs long-range context. Apart from the techniques…"
+              },
+              {
+                "paraId": "p29-2",
+                "section": "Abstract",
+                "page": 29,
+                "quote": "Transformer-XL [ 24 ] address the limitation of a fixed length context by caching representations from the previous segment and reuse it as an extended context when the model processes the current segment. For the l -th layer and the ( τ + 1 ) -th segment, the input…"
+              },
+              {
+                "paraId": "p29-4",
+                "section": "Abstract",
+                "page": 29,
+                "quote": "Compressive Transformer [ 103 ] extends this idea further by extending the cache with two levels of memory. In Transformer-XL, the activations from the previous segment are cached as a memory that is used to augment the current segment, and activations from older segments are…"
+              },
+              {
+                "paraId": "p30-3",
+                "section": "Abstract",
+                "page": 30,
+                "quote": "6.4.2 Hierarchical Transformers. Hierarchical Transformer decomposes inputs hierarchically into elements of finer granularity. Low-level features are first fed to a Transformer encoder, producing output representations that are then aggregated (using pooling or other…"
+              },
+              {
+                "paraId": "p31-7",
+                "section": "Abstract",
+                "page": 31,
+                "quote": "• Encoder only . A line of work uses the Transformer encoder as its backbone architecture. BERT [ 28 ] is a representative PTM that is typically used for natural language understanding tasks. It utilizes Masked Language Modeling (MLM) and Next Sentence Prediction (NSP) as the…"
+              },
+              {
+                "paraId": "p32-1",
+                "section": "Abstract",
+                "page": 32,
+                "quote": "• Encoder-Decoder . There are also PTMs that adopt Transformer encoder-decoder as the overall architecture. BART [ 72 ] extends the denoising objective of BERT to encoder-decoder architecture. The benefit of using an encoder-decoder architecture is that the inducing model is…"
+              },
+              {
+                "paraId": "p32-3",
+                "section": "Abstract",
+                "page": 32,
+                "quote": "8 APPLICATIONS OF TRANSFORMER Transformer was originally designed for machine translation but has been widely adopted in various fields besides NLP, including CV and audio processing, due to its flexible architecture."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Attention (Eq. 1) is softmax(QKᵀ/√D_k)V. Each query is compared with every key by dot product, softmax turns the scores into weights, and the weights mix the values. Dividing by √D_k is done to alleviate the gradient vanishing problem of softmax. Multi-head attention (Eqs. 2-3) runs H such attentions on different learned projections, concatenates the results and projects them back to D_m dimensions.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "2.1.1 Attention Modules. Transformer adopts attention mechanism with Query-Key-Value (QKV) model. Given the packed matrix representations of queries Q ∈ R N × D k , keys K ∈ R M × D k , and values V ∈ R M × D v , the scaled dot-product attention used by Transformer is given by 1"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "applied in a row-wise manner. The dot-products of queries and keys are divided by √ D k to alleviate gradient vanishing problem of the softmax function."
+              },
+              {
+                "paraId": "p2-7",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "Instead of simply applying a single attention function, Transformer uses multi-head attention, where the D m -dimensional original queries, keys and values are projected into D k , D k and D v dimensions, respectively, with H different sets of learned projections. For each of…"
+              }
+            ]
+          },
+          {
+            "text": "The FFN (Eq. 4) applies two linear layers with a ReLU between them, separately on each position, with an intermediate size D_f usually larger than D_m. Eqs. 5-6 say each sub-module's output is added back to its input and then layer-normalized.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "FFN ( H ′ ) = ReLU ( H ′ W 1 + b 1 ) W 2 + b 2 , (4)"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "where H ′ is the outputs of previous layer, and W 1 ∈ R D m × D f , W 2 ∈ R D f × D m , b 1 ∈ R D f , b 2 ∈ R D m are trainable parameters. Typically the intermediate dimension D f of the FFN is set to be larger than D m ."
+              },
+              {
+                "paraId": "p4-2",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "2.1.3 Residual Connection and Normalization. In order to build a deep model, Transformer employs a residual connection [ 49 ] around each module, followed by Layer Normalization [ 4 ]. For instance, each Transformer encoder block may be written as"
+              }
+            ]
+          },
+          {
+            "text": "Sparse attention (Eq. 7) gives a score of −∞ to pairs that must not interact, so they get zero weight after softmax and need not be stored. Causal masking does the same for later positions.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "Abstract",
+                "page": 3,
+                "quote": "setting ˆ A ij = −∞ if i < j . This kind of self-attention is often referred to as autoregressive or causal attention 2 . • Cross-attention . The queries are projected from the outputs of the previous (decoder) layer, whereas the keys and values are projected using the…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "Abstract",
+                "page": 8,
+                "quote": "where ˆ A is un-normalized attention matrix. In implementation the −∞ item is usually not stored in memory so as to decrease memory footprint."
+              }
+            ]
+          },
+          {
+            "text": "Linearized attention writes the attention matrix as φ(Q)φ(K)ᵀ. Then φ(Q)(φ(K)ᵀV) can be computed in reversed order, giving cost O(T) instead of quadratic. For autoregressive use, running sums update in constant time, so decoders can run like RNNs.",
+            "sources": [
+              {
+                "paraId": "p11-8",
+                "section": "Abstract",
+                "page": 11,
+                "quote": "Assuming Q , K , V ∈ R T × D , the complexity of computing softmax ( QK ⊤ ) V is quadratic w.r.t. sequence length T , as illustrated in Fig. 7(a) . If softmax ( QK ⊤ ) can be disentangled into Q ′ K ′⊤ , we can compute Q ′ K ′⊤ V in reversed order (i.e., Q ′ ( K ′⊤ V ) ),…"
+              },
+              {
+                "paraId": "p12-3",
+                "section": "Abstract",
+                "page": 12,
+                "quote": "Linearized attention is a class of methods that approximate or replace the unnormalized attention matrix exp ( QK ⊤ ) with φ ( Q ) φ ( K ) ⊤ , where φ is a feature map that is applied in row-wise manner. Hence the computation of unnormalized attention matrix can be linearized…"
+              },
+              {
+                "paraId": "p12-7",
+                "section": "Abstract",
+                "page": 12,
+                "quote": "j ′ φ ( k j ′ ) ⊤ . This could be especially beneficial for autoregressive attention, as the cumulative sums S i = Í i"
+              },
+              {
+                "paraId": "p12-8",
+                "section": "Abstract",
+                "page": 12,
+                "quote": "j = 1 φ ( k j ) can be computed from S i − 1 and u i − 1 in constant time. The effectively enables Transformer decoders to run like RNNs."
+              }
+            ]
+          },
+          {
+            "text": "Attention with prior (Eq. 22) mixes the current layer's scores, weighted by w1, with a transformed copy of the previous layer's scores, weighted by w2. Realformer uses w1 = w2 = 1 with the identity, and Lazyformer alternates settings so attention maps are reused.",
+            "sources": [
+              {
+                "paraId": "p16-6",
+                "section": "Abstract",
+                "page": 16,
+                "quote": "4.5.2 Prior from Lower Modules. In Transformer architecture, it is often observed the attention distributions are similar in adjacent layers. It is thus natural to provide attention distribution from previous layer as a prior for attention computation. The final attention…"
+              },
+              {
+                "paraId": "p16-7",
+                "section": "Abstract",
+                "page": 16,
+                "quote": "ˆ A ( l ) = w 1 · A ( l ) + w 2 · g ( A ( l − 1 ) ) , (22)"
+              },
+              {
+                "paraId": "p16-8",
+                "section": "Abstract",
+                "page": 16,
+                "quote": "where A ( l ) denotes the attention scores of the l -th layer, w 1 ,w 2 ∈ R are weight applied to the scores from adjacent layers, and g : R n × n → R n × n is a function that translate previous scores to the prior to be applied."
+              },
+              {
+                "paraId": "p17-1",
+                "section": "Abstract",
+                "page": 17,
+                "quote": "Realformer [ 51 ] uses adds the previous attention scores directly to the generated attention scores, thus resembles a residual skip connection on attention maps. It’s equivalent to setting w 1 = w 2 = 1 and g (·) to be identity map in Eq. ( 22 ) . They conduct pre-training…"
+              },
+              {
+                "paraId": "p17-2",
+                "section": "Abstract",
+                "page": 17,
+                "quote": "As an extreme case, Lazyformer [ 159 ] proposes to share attention maps between a number of adjacent layers. This is equivalent to setting g (·) to identity and switch the settings of w 1 = 0 ,w 2 = 1 and w 1 = 1 ,w 2 = 0 alternatingly. The benefit of this approach is that…"
+              }
+            ]
+          },
+          {
+            "text": "Rotary Position Embedding (Eqs. 35-38) rotates queries and keys by an angle that depends on position, so the score between positions i and j depends only on their offset. ReZero (Eq. 45) replaces Layer Normalization with H′ = H + α·F(H), where α is learnable and starts at zero.",
+            "sources": [
+              {
+                "paraId": "p22-2",
+                "section": "Abstract",
+                "page": 22,
+                "quote": "One can also design a single set of positional representations that express both absolute and relative information. Roformer [ 124 ] uses Rotary Position Embedding (RoPE) to represent the position of a token by multiplying the affine-transformed embedding of the t -th input x…"
+              },
+              {
+                "paraId": "p22-6",
+                "section": "Abstract",
+                "page": 22,
+                "quote": "The key advantage of this formulation is that the induced representation is translation invariant, i.e., the attention score of ( q i , k j ) is only related to their relative position offset"
+              },
+              {
+                "paraId": "p24-8",
+                "section": "Abstract",
+                "page": 24,
+                "quote": "5.2.3 Normalization-free Transformer. Besides LN, there is another mechanism to construct deeper neural network. ReZero [ 5 ] replace LN module with a learnable residual connection. For each module F (·) , ReZero re-scales F (·) in the residual formulation:"
+              },
+              {
+                "paraId": "p24-9",
+                "section": "Abstract",
+                "page": 24,
+                "quote": "Replacing LN in Transformer with ReZero mechanism is verified to induce better dynamic isometry for input signals and leads to faster convergence."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "This is a review, so it presents no new experiments. Its own quantitative content is a complexity analysis. With hidden size D, sequence length T, FFN size 4D and key and value size D/H, self-attention costs O(T²·D) with 4D² parameters, and the FFN costs O(T·D²) with 8D² parameters.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "2.3 Model Analysis To illustrate the computation time and parameter requirements of the Transformer, we analyze the two core components of the Transformer (i.e., the self-attention module and the position-wise FFN) in Table 1 . We assume that the hidden dimension D m of the…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "When the input sequences are short, the hidden dimension D dominates the complexity of self-attention and position-wise FFN. The bottleneck of Transformer thus lies in FFN. However, as the input sequences grow longer, the sequence length T gradually dominates the complexity…"
+              }
+            ]
+          },
+          {
+            "text": "For short sequences, D dominates and the FFN is the bottleneck. For long sequences, T dominates, self-attention becomes the bottleneck, and the T × T attention matrix must be stored. Table 2 compares layer types: self-attention has O(1) sequential operations and O(1) maximum path length, recurrent layers have O(T) for both, and convolutional layers have maximum path length O(log_K(T)).",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "Abstract",
+                "page": 4,
+                "quote": "When the input sequences are short, the hidden dimension D dominates the complexity of self-attention and position-wise FFN. The bottleneck of Transformer thus lies in FFN. However, as the input sequences grow longer, the sequence length T gradually dominates the complexity…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "Abstract",
+                "page": 5,
+                "quote": "Layer Type Complexity Sequential Maximum Path Length per Layer Operations Self-Attention O( T 2 · D ) O( 1 ) O( 1 ) Fully Connected O( T 2 · D 2 ) O( 1 ) O( 1 ) Convolutional O( K · T · D 2 ) O( 1 ) O( log K ( T )) Recurrent O( T · D 2 ) O( T ) O( T )"
+              }
+            ]
+          },
+          {
+            "text": "For individual X-formers, the survey reports what the original authors found, without numbers. Realformer outperforms baseline BERT on multiple datasets. Switch Transformer speeds up pre-training by a large margin with similar FLOPS. Sandwich Transformer improves perplexity without more parameters. Adaptive-span models beat baselines with significantly fewer FLOPS.",
+            "sources": [
+              {
+                "paraId": "p17-1",
+                "section": "Abstract",
+                "page": 17,
+                "quote": "Realformer [ 51 ] uses adds the previous attention scores directly to the generated attention scores, thus resembles a residual skip connection on attention maps. It’s equivalent to setting w 1 = w 2 = 1 and g (·) to be identity map in Eq. ( 22 ) . They conduct pre-training…"
+              },
+              {
+                "paraId": "p25-9",
+                "section": "Abstract",
+                "page": 25,
+                "quote": "Instead of using k experts for each forward pass, Switch Transformer [ 36 ] proposes to route using only a single expert with the largest gate value, leading to a much smaller computational footprint. The authors also design an auxiliary loss to encourage load balance between…"
+              },
+              {
+                "paraId": "p31-2",
+                "section": "Abstract",
+                "page": 31,
+                "quote": "Sandwich Transformer [ 99 ] explores reorganizing attention modules and FFN modules such that attention modules are mainly located in lower layers and FFN modules in upper layers. The induced model improves perplexity on multiple language modeling benchmarks, without…"
+              },
+              {
+                "paraId": "p19-1",
+                "section": "Abstract",
+                "page": 19,
+                "quote": "character-level language modeling show that the adaptive-span models outperform baseline models while having significantly fewer FLOPS. It is also observed that lower layers generally have smaller learned spans and higher layers otherwise. This indicates that the model can…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The survey mainly covers general architecture variants and only briefly discusses pre-training and applications. Many X-formers address several issues at once, so the categories overlap.",
+            "sources": [
+              {
+                "paraId": "p1-7",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "tasks and applications. In this survey, we aim to provide a comprehensive review of the Transformer and its variants. Although we can organize X-formers on the basis of the perspectives mentioned above, many existing X-formers may address one or several issues. For example,…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "Abstract",
+                "page": 2,
+                "quote": "alleviate the overfitting problem on small datasets. Therefore, it is more methodical to categorize the various existing X-formers and propose a new taxonomy mainly according to their ways to improve the vanilla Transformer: architecture modification, pre-training, and…"
+              }
+            ]
+          },
+          {
+            "text": "Individual methods have drawbacks noted in the text. Linformer assumes a fixed input length, so it cannot be used in autoregressive attention. Learned absolute position embeddings cannot handle sequences longer than those seen in training. Post-LN often trains unstably, though it usually outperforms pre-LN after convergence. Iterative routing for multi-head aggregation adds parameters and computation. For Synthesizer, it is not explained why the variants work.",
+            "sources": [
+              {
+                "paraId": "p15-1",
+                "section": "Abstract",
+                "page": 15,
+                "quote": "Linformer [ 142 ] utilizes linear projections to project keys and values from length n to a smaller length n k . This also reduces the complexity of self-attention to linear. The drawback of this approach is that an input sequence length has to be assumed and hence it cannot…"
+              },
+              {
+                "paraId": "p20-8",
+                "section": "Abstract",
+                "page": 20,
+                "quote": "Another way of representing absolute positions is to learn a set of positional embeddings for each position [ 28 , 37 ]. Compared to hand-crafted position representation, learned embeddings are more flexible in that position representation can adapt to tasks through…"
+              },
+              {
+                "paraId": "p23-4",
+                "section": "Abstract",
+                "page": 23,
+                "quote": "Although Post-LN often results in unstable training and divergence, it usually outperforms pre- LN variants after convergence [ 83 ]. Similar to Xiong et al . [ 151 ] , Liu et al . [ 83 ] conduct theoretical and empirical analysis and find that post-LN encoders do not suffer…"
+              },
+              {
+                "paraId": "p19-6",
+                "section": "Abstract",
+                "page": 19,
+                "quote": "Gu and Feng [ 40 ] , Li et al . [ 74 ] propose to use routing methods, originally proposed for capsule networks [ 112 ], to further aggregate information produced by different attention heads. The outputs of attention heads are first transformed into input capsules, then…"
+              },
+              {
+                "paraId": "p17-9",
+                "section": "Abstract",
+                "page": 17,
+                "quote": "Synthesizer [ 131 ] proposes to replace generated attention scores with: (1) a learnable, randomly initialized attention scores, and (2) attention scores output by a feed-forward network that is only conditioned on the querying input itself. The experiments on machine…"
+              }
+            ]
+          },
+          {
+            "text": "Open challenges remain. The theoretical reason Transformers beat CNNs and RNNs on large data is unclear. Full attention is computed for all nodes although it is unnecessary for most. The design of intra-modal and cross-modal attention still needs improvement.",
+            "sources": [
+              {
+                "paraId": "p32-10",
+                "section": "Abstract",
+                "page": 32,
+                "quote": "(1) Theoretical Analysis . The architecture of Transformer has been demonstrated to be capable of supporting large-scale training datasets with enough parameters. Many works show that Transformer has a larger capacity than CNNs and RNNs and hence has the ability to handle a…"
+              },
+              {
+                "paraId": "p33-1",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "assumptions on the data structure and therefore is more flexible than CNNs and RNNs. However, the theoretical reason is unclear and we need some theoretical analysis of Transformer ability."
+              },
+              {
+                "paraId": "p33-2",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "(2) Better Global Interaction Mechanism beyond Attention . A main advantage of Transformer is the use of the attention mechanism to model the global dependencies among nodes within input data. However, many studies have shown that full attention is unnecessary for most nodes.…"
+              },
+              {
+                "paraId": "p33-3",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "(3) Unified Framework for Multimodal Data . In many application scenarios, integrating multimodal data is useful and necessary to boost the task performance. Moreover, the general AI also needs the ability to capture the semantic relations across different modalities. Since…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors name three directions. First, theoretical analysis of Transformer ability. Second, better global interaction mechanisms beyond attention, such as other dynamic routing mechanisms or memory-enhanced models. Third, a unified framework for multimodal data, since Transformers have done well on text, image, video and audio.",
+            "sources": [
+              {
+                "paraId": "p32-10",
+                "section": "Abstract",
+                "page": 32,
+                "quote": "(1) Theoretical Analysis . The architecture of Transformer has been demonstrated to be capable of supporting large-scale training datasets with enough parameters. Many works show that Transformer has a larger capacity than CNNs and RNNs and hence has the ability to handle a…"
+              },
+              {
+                "paraId": "p33-1",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "assumptions on the data structure and therefore is more flexible than CNNs and RNNs. However, the theoretical reason is unclear and we need some theoretical analysis of Transformer ability."
+              },
+              {
+                "paraId": "p33-2",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "(2) Better Global Interaction Mechanism beyond Attention . A main advantage of Transformer is the use of the attention mechanism to model the global dependencies among nodes within input data. However, many studies have shown that full attention is unnecessary for most nodes.…"
+              },
+              {
+                "paraId": "p33-3",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "(3) Unified Framework for Multimodal Data . In many application scenarios, integrating multimodal data is useful and necessary to boost the task performance. Moreover, the general AI also needs the ability to capture the semantic relations across different modalities. Since…"
+              }
+            ]
+          },
+          {
+            "text": "For deeper reading they point to separate surveys on pre-trained models and on visual Transformers. They wish this survey to be a hands-on reference for understanding current research and improving Transformers for various applications.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "Abstract",
+                "page": 6,
+                "quote": "Fig. 3 illustrates our taxonomy and some representative models. In this survey, we focus on reviewing the works on architecture modifications. Since the attention module is the key component of Transformer, we solely describe the attention-related variants in Sec. 4 and…"
+              },
+              {
+                "paraId": "p32-5",
+                "section": "Abstract",
+                "page": 32,
+                "quote": "(2) Computer Vision . Transformer have also been adapted for various vision tasks, e.g., image classification [ 14 , 33 , 88 ], object detection [ 13 , 88 , 168 , 172 ], image generation [ 61 , 94 ] and video processing [ 3 , 115 ]. Han et al . [ 47 ] and Khan et al . [ 64 ]…"
+              },
+              {
+                "paraId": "p33-4",
+                "section": "Abstract",
+                "page": 33,
+                "quote": "Finally, we wish this survey to be a hands-on reference for better understanding the current research progress on Transformers and help readers to further improve Transformers for various applications."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Input tokens] --> B[Token embedding plus positional encoding]\nB --> C[Multi-head self-attention]\nC --> D[Add and LayerNorm]\nD --> E[Position-wise FFN]\nE --> F[Add and LayerNorm]\nF --> G[Encoder output after L blocks]\nG --> H[Cross-attention in decoder]\nI[Shifted outputs] --> J[Masked multi-head self-attention]\nJ --> H\nH --> K[Position-wise FFN with Add and Norm]\nK --> L[Linear and Softmax]\nL --> M[Output probabilities]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Self-attention (queries, keys, values)",
+        "explainer": "Each token makes a query, a key and a value vector. A token's query is compared with all keys, and the resulting weights mix the values to give its new representation."
+      },
+      {
+        "name": "Softmax",
+        "explainer": "A function that turns a list of scores into positive weights that add up to 1, so larger scores get larger weights."
+      },
+      {
+        "name": "Big-O complexity",
+        "explainer": "A way to describe how cost grows with input size. O(T²) means doubling the sequence length makes the cost about four times larger."
+      }
+    ],
+    "tags": [
+      "transformers",
+      "survey",
+      "attention",
+      "efficiency"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write a small PyTorch benchmark that compares full self-attention, sliding-window (band) attention and linearized attention. Measure time and memory as the sequence length grows, then plot the curves to see the quadratic versus linear growth."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
