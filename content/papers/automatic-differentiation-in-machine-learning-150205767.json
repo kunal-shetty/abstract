@@ -15,30 +15,702 @@
     "stat.ML"
   ],
   "topic": "algorithms-theory",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1502.05767",
   "pageUrl": "https://arxiv.org/abs/1502.05767",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Derivatives, mostly in the form of gradients and Hessians, are ubiquitous in machine learning. Automatic differentiation (AD), also called algorithmic differentiation or simply \"autodiff\", is a family of techniques similar to but more general than backpropagation for efficiently and accurately evaluating derivatives of numeric functions expressed as computer programs. AD is a small but established field with applications in areas including computational fluid dynamics, atmospheric sciences, and engineering design optimization. Until very recently, the fields of machine learning and AD have largely been unaware of each other and, in some cases, have independently discovered each other's results. Despite its relevance, general-purpose AD has been missing from the machine learning toolbox, a situation slowly changing with its ongoing adoption under the names \"dynamic computational graphs\" and \"differentiable programming\". We survey the intersection of AD and machine learning, cover applications where AD has direct relevance, and address the main implementation techniques. By precisely defining the main differentiation techniques and their interrelationships, we aim to bring clarity to the usage of the terms \"autodiff\", \"automatic differentiation\", and \"symbolic differentiation\" as these are encountered more and more in machine learning settings.",
   "content": {
-    "kind": "abstract",
-    "hook": "The maths trick that makes PyTorch and TensorFlow possible",
-    "whyItMatters": "Automatic differentiation computes exact gradients, the engine behind all deep learning frameworks.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Autodiff is not numerical or symbolic: how gradients really work",
+    "whyItMatters": "Backpropagation is one case of automatic differentiation, and knowing the general idea explains how modern ML frameworks get gradients.",
+    "heroStat": {
+      "value": "342.33 vs 4995.96",
+      "label": "Relative gradient time at n = 50 variables: reverse mode AD vs numerical differentiation (Helmholtz benchmark)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Machine learning needs gradients with respect to millions of parameters. Hand derivation is slow and error-prone, numerical differences are inaccurate and scale poorly, and symbolic methods suffer expression swell and need closed-form expressions.",
+        "visual": {
+          "kind": "stat",
+          "value": "O(n)",
+          "label": "function evaluations needed for a numerical gradient in n dimensions"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "AD runs the program and applies the chain rule at each elementary operation, carrying derivative values instead of building derivative expressions. It is accurate at machine precision, adds only a small constant factor of overhead, and handles loops and branches.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Break the program into elementary operations",
+            "Apply the chain rule to each operation",
+            "Carry derivative values along with normal values",
+            "Read off exact derivatives at the end"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Forward mode pairs each value with a tangent and gets one Jacobian column per pass. Reverse mode runs forward, records the graph, then propagates adjoints backward, giving a whole gradient in one pass.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Program] --> B[Evaluation trace]\n B --> C{Mode}\n C --> D[Forward tangents]\n C --> E[Reverse adjoints]\n D --> F[One Jacobian column per pass]\n E --> G[Full gradient in one pass]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On the Helmholtz free energy benchmark with n = 50 variables, times are relative to evaluating f at n = 1. The gradient costs far less with reverse AD than with forward AD or numerical differentiation.",
+        "visual": {
+          "kind": "bars",
+          "unit": "relative time at n = 50, lower is better",
+          "data": [
+            {
+              "label": "f, original",
+              "value": 174.44,
+              "highlight": false
+            },
+            {
+              "label": "Gradient, numerical diff.",
+              "value": 4995.96,
+              "highlight": false
+            },
+            {
+              "label": "Gradient, forward AD",
+              "value": 1342.07,
+              "highlight": false
+            },
+            {
+              "label": "Gradient, reverse AD",
+              "value": 342.33,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors expect general-purpose AD to become an indispensable tool in the machine learning toolbox, with frameworks moving from module-level backpropagation to fine-grained AD. They also flag nested AD for hyperparameter optimization as future work.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Models written as regular programs",
+            "Differentiation built into the language infrastructure",
+            "Nested AD for exact hypergradients",
+            "AD-community techniques reused in ML"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Machine learning leans on derivatives, mostly gradients (vectors of partial derivatives) and Hessians (matrices of second derivatives). The paper lists four ways to get them in code: working them out by hand, numerical differentiation, symbolic differentiation, and automatic differentiation (AD). Doing it by hand is time consuming and prone to error.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Derivatives, mostly in the form of gradients and Hessians, are ubiquitous in machine learning. Automatic differentiation (AD), also called algorithmic differentiation or simply “autodiff”, is a family of techniques similar to but more general than backpropagation for…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Methods for the computation of derivatives in computer programs can be classified into four categories: (1) manually working out derivatives and coding them; (2) numerical differentiation using finite difference approximations; (3) symbolic differentiation using expression"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Conventionally, many methods in machine learning have required the evaluation of derivatives and most of the traditional learning algorithms have relied on the computation of gradients and Hessians of an objective function (Sra et al., 2011). When introducing new models,…"
+              }
+            ]
+          },
+          {
+            "text": "Numerical differentiation can be highly inaccurate because of round-off and truncation errors, and it scales poorly for gradients over millions of parameters. Symbolic differentiation gives exact results but often suffers from expression swell, and it needs closed-form expressions, which limits loops and branches.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Conventionally, many methods in machine learning have required the evaluation of derivatives and most of the traditional learning algorithms have relied on the computation of gradients and Hessians of an objective function (Sra et al., 2011). When introducing new models,…"
+              }
+            ]
+          },
+          {
+            "text": "AD instead accumulates values while the code runs, so it returns numerical derivative values rather than derivative expressions. It is accurate at machine precision with a small constant factor of overhead, and it works on regular code with branching, loops and recursion. It has been used in areas such as computational fluid dynamics, atmospheric sciences and engineering design optimization. Backpropagation is a specialized counterpart; reverse mode AD generalizes it.",
+            "sources": [
+              {
+                "paraId": "p2-5",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "The term “automatic” in AD can be a source of confusion, causing machine learning practitioners to put the label “automatic differentiation”, or just “autodiff”, on any method or tool that does not involve manual differentiation, without giving due attention to the underlying…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1. Introduction",
+                "page": 3,
+                "quote": "a small constant factor of overhead and ideal asymptotic efficiency. In contrast with the effort involved in arranging code as closed-form expressions under the syntactic and semantic constraints of symbolic differentiation, AD can be applied to regular code with minimal…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "1. Introduction",
+                "page": 3,
+                "quote": "In machine learning, a specialized counterpart of AD known as the backpropagation algorithm has been the mainstay for training neural networks, with a colorful history of having been reinvented at various times by independent researchers (Griewank, 2012; Schmidhuber, 2015).…"
+              }
+            ]
+          },
+          {
+            "text": "The authors say the machine learning and AD communities were largely unaware of each other, and backpropagation was reinvented several times before Rumelhart et al. (1986) made it famous.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Derivatives, mostly in the form of gradients and Hessians, are ubiquitous in machine learning. Automatic differentiation (AD), also called algorithmic differentiation or simply “autodiff”, is a family of techniques similar to but more general than backpropagation for…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "3. AD and Its Main Modes",
+                "page": 14,
+                "quote": "community, the method has been reinvented several times, such as by Parker (1985), until it was eventually brought to fame by Rumelhart et al. (1986) and the Parallel Distributed Processing (PDP) group. The PDP group became aware of Parker’s work only after their own…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "AD treats a program as a sequence of elementary operations with known derivatives and combines them with the chain rule. The running example is y = ln(x1) + x1·x2 − sin(x2), written as an evaluation trace (a Wengert list) and drawn as a computational graph. Since AD only sees numeric values, it is blind to control flow that does not change them.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "3. AD and Its Main Modes",
+                "page": 8,
+                "quote": "AD can be thought of as performing a non-standard interpretation of a computer program where this interpretation involves augmenting the standard computation with the calculation of various derivatives. All numerical computations are ultimately compositions of a finite set of…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "3. AD and Its Main Modes",
+                "page": 8,
+                "quote": "On the left hand side of Table 2 we see the representation of the computation y = f ( x 1 , x 2 ) = ln( x 1 ) + x 1 x 2 − sin( x 2 ) as an evaluation trace of elementary operations— also called a Wengert list (Wengert, 1964). We adopt the three-part notation used by Griewank…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "3. AD and Its Main Modes",
+                "page": 8,
+                "quote": "• variables v i − n = x i , i = 1 , . . . , n are the input variables, • variables v i i = 1 , . . . , l are the working (intermediate) variables, and • variables y m − i = v l − i , i = m − 1 , . . . , 0 are the output variables. Figure 4 shows the given trace of elementary…"
+              },
+              {
+                "paraId": "p9-2",
+                "section": "3. AD and Its Main Modes",
+                "page": 9,
+                "quote": "algorithms making use of control flow such as branching, loops, recursion, and procedure calls, giving it an important advantage over symbolic differentiation which severely limits such expressivity. This is thanks to the fact that any numeric code will eventually result in a…"
+              }
+            ]
+          },
+          {
+            "text": "Forward mode gives each intermediate variable a tangent, its derivative with respect to one chosen input. Running the primal and tangent traces together at (x1, x2) = (2, 5) with the tangent of x1 set to 1 gives y = 11.652 and ∂y/∂x1 = 5.5. One pass gives one Jacobian column (the matrix of all output-input partial derivatives), so the gradient of f: R^n → R needs n passes. Forward mode can be viewed as computing with dual numbers.",
+            "sources": [
+              {
+                "paraId": "p9-3",
+                "section": "3. AD and Its Main Modes",
+                "page": 9,
+                "quote": "AD in forward accumulation mode 9 is the conceptually most simple type. Consider the evaluation trace of the function f ( x 1 , x 2 ) = ln( x 1 ) + x 1 x 2 − sin( x 2 ) given on the left-hand side in Table 2 and in graph form in Figure 4. For computing the derivative of f…"
+              },
+              {
+                "paraId": "p9-4",
+                "section": "3. AD and Its Main Modes",
+                "page": 9,
+                "quote": "Applying the chain rule to each elementary operation in the forward primal trace, we generate the corresponding tangent (derivative) trace, given on the right-hand side in Table 2. Evaluating the primals v i in lockstep with their corresponding tangents ̇ v i gives us the…"
+              },
+              {
+                "paraId": "p9-5",
+                "section": "3. AD and Its Main Modes",
+                "page": 9,
+                "quote": "∂x 1 . This generalizes naturally to computing the Jacobian of a function f : R n → R m with n independent (input) variables x i and m dependent (output) variables y j . In this case, each forward pass of AD is initialized by setting only one of the variables ̇ x i = 1 and…"
+              },
+              {
+                "paraId": "p10-5",
+                "section": "3. AD and Its Main Modes",
+                "page": 10,
+                "quote": "̇ v 1 = ̇ v − 1 /v − 1 = 1 / 2 ̇ v 2 = ̇ v − 1 × v 0 + ̇ v 0 × v − 1 = 1 × 5 + 0 × 2 ̇ v 3 = ̇ v 0 × cos v 0 = 0 × cos 5 ̇ v 4 = ̇ v 1 + ̇ v 2 = 0.5 + 5 ̇ v 5 = ̇ v 4 − ̇ v 3 = 5.5 − 0"
+              },
+              {
+                "paraId": "p10-8",
+                "section": "3. AD and Its Main Modes",
+                "page": 10,
+                "quote": "dx can be computed with just one forward pass. Conversely, in the other extreme of f : R n → R , forward mode AD requires n evaluations to compute the gradient"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "3. AD and Its Main Modes",
+                "page": 11,
+                "quote": "Mathematically, forward mode AD (represented by the leftand right-hand sides in Table 2) can be viewed as evaluating a function using dual numbers, 10 which can be defined as truncated Taylor series of the form"
+              }
+            ]
+          },
+          {
+            "text": "Reverse mode runs in two phases. First the function runs forward, recording dependencies in the graph. Then adjoints, which measure the sensitivity of the output to each variable, are propagated backward. In the example, one reverse pass gives ∂y/∂x1 = 5.5 and ∂y/∂x2 = 1.716. For f: R^n → R one pass gives the whole gradient, so reverse mode, in the form of backpropagation, is the mainstay for machine learning.",
+            "sources": [
+              {
+                "paraId": "p12-3",
+                "section": "3. AD and Its Main Modes",
+                "page": 12,
+                "quote": "In reverse mode AD, derivatives are computed in the second phase of a two-phase process. In the first phase, the original function code is run forward , populating intermediate variables v i and recording the dependencies in the computational graph through a bookkeeping…"
+              },
+              {
+                "paraId": "p12-4",
+                "section": "3. AD and Its Main Modes",
+                "page": 12,
+                "quote": "Returning to the example y = f ( x 1 , x 2 ) = ln( x 1 ) + x 1 x 2 − sin( x 2 ), in Table 3 we see the adjoint statements on the right-hand side, corresponding to each original elementary operation on the left-hand side. In simple terms, we are interested in computing the…"
+              },
+              {
+                "paraId": "p12-8",
+                "section": "3. AD and Its Main Modes",
+                "page": 12,
+                "quote": "An important advantage of the reverse mode is that it is significantly less costly to evaluate (in terms of operation count) than the forward mode for functions with a large number of inputs. In the extreme case of f : R n → R , only one application of the reverse mode is…"
+              },
+              {
+                "paraId": "p12-9",
+                "section": "3. AD and Its Main Modes",
+                "page": 12,
+                "quote": ", compared with the n passes of the forward mode needed for populating the same. Because machine learning practice principally involves the gradient of a scalar-valued objective with respect to a large number of parameters, this establishes the reverse mode, as opposed to the…"
+              },
+              {
+                "paraId": "p13-3",
+                "section": "3. AD and Its Main Modes",
+                "page": 13,
+                "quote": "∂v 0 = ̄ v 0 + ̄ v 2 × v − 1 = 1.716 ̄ v − 1 = ̄ v 2"
+              }
+            ]
+          },
+          {
+            "text": "A Hessian–vector product Hv can be computed with O(n) complexity using reverse-on-forward: forward mode gives the directional derivative ∇f·v, then reverse mode applied to that gives Hv.",
+            "sources": [
+              {
+                "paraId": "p17-2",
+                "section": "4. AD and Machine Learning",
+                "page": 17,
+                "quote": "In many cases one does not need the full Hessian but only a Hessian–vector product Hv , which can be computed efficiently using a reverse-on-forward configuration of AD by applying the reverse mode to take the gradient of code produced by the forward mode. 16"
+              },
+              {
+                "paraId": "p17-3",
+                "section": "4. AD and Machine Learning",
+                "page": 17,
+                "quote": "Given the function f : R n → R , the evaluation point x , and the vector v , one can accomplish this by first computing the directional derivative ∇ f · v through the forward mode via setting ̇ x = v and then applying the reverse mode on this result to get ∇ 2 f · v = H f v…"
+              }
+            ]
+          },
+          {
+            "text": "In optimization, AD supplies the gradient for gradient descent and the Hessian for Newton's method. The probabilistic language Stan uses reverse mode AD for its sampler gradients.",
+            "sources": [
+              {
+                "paraId": "p14-7",
+                "section": "4. AD and Machine Learning",
+                "page": 14,
+                "quote": "Gradient-based optimization is one of the pillars of machine learning (Bottou et al., 2016). Given an objective function f : R n → R , classical gradient descent has the goal of finding (local) minima w ∗ = arg min w f ( w ) via updates of the form ∆ w = − η ∇ f , where η > 0"
+              },
+              {
+                "paraId": "p15-8",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "Second-order methods based on Newton’s method make use of both the gradient ∇ f and the Hessian H f , working via updates of the form ∆ w = − η H − 1"
+              },
+              {
+                "paraId": "p15-9",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "f ∇ f and providing significantly faster convergence (Press et al., 2007). AD provides a way of automatically computing the exact Hessian, enabling succinct and convenient general-purpose implementations. 14 Newton’s method converges in fewer iterations, but this comes at the…"
+              },
+              {
+                "paraId": "p21-1",
+                "section": "4. AD and Machine Learning",
+                "page": 21,
+                "quote": "ration of random sampling, by simulating Hamiltonian dynamics through auxiliary “momentum variables” (Duane et al., 1987). The advantages of HMC come at the cost of requiring gradient evaluations of complicated probability models. AD is highly suitable here for complementing…"
+              }
+            ]
+          },
+          {
+            "text": "Implementations come as elemental libraries, source code transformation (such as Tapenade and Tangent), and operator overloading (such as ADOL-C, autograd and PyTorch). Theano-like frameworks build a graph first (define-and-run), while PyTorch-like ones run ordinary programs (define-by-run).",
+            "sources": [
+              {
+                "paraId": "p23-5",
+                "section": "5. Implementations",
+                "page": 23,
+                "quote": "In Table 5 we present a review of notable general-purpose AD implementations. 29 A thorough taxonomy of implementation techniques was introduced by Juedes (1991), which was later revisited by Bischof et al. (2008) and simplified into elemental , operator overloading ,…"
+              },
+              {
+                "paraId": "p25-2",
+                "section": "5. Implementations",
+                "page": 25,
+                "quote": "Classical instances of source code transformation include the Fortran preprocessors GRESS (Horwedel et al., 1988) and PADRE2 (Kubo and Iri, 1990), which transform AD- enabled variants of Fortran into standard Fortran 77 before compiling. Similarly, the ADIFOR tool (Bischof et…"
+              },
+              {
+                "paraId": "p25-6",
+                "section": "5. Implementations",
+                "page": 25,
+                "quote": "Motivated by machine learning applications, the Tangent library (van Merri ̈enboer et al., 2017) implements AD using source code transformation, and accepts numeric functions written in a syntactic subset of Python and Numpy."
+              },
+              {
+                "paraId": "p26-2",
+                "section": "5. Implementations",
+                "page": 26,
+                "quote": "A popular tool implemented with operator overloading in C++ is ADOL-C (Walther and Griewank, 2012). ADOL-C requires the use of AD-enabled types for variables, and records arithmetic operations on variables in tape data structures, which can subsequently be “played back”…"
+              },
+              {
+                "paraId": "p18-3",
+                "section": "4. AD and Machine Learning",
+                "page": 18,
+                "quote": "a domain-specific mini language, which then gets interpreted by the framework during execution. This approach has the advantage of enabling optimizations of the computational graph structure (e.g., as in Theano), but the disadvantages of having limited and unintuitive control…"
+              },
+              {
+                "paraId": "p18-4",
+                "section": "4. AD and Machine Learning",
+                "page": 18,
+                "quote": "Simultaneously with the ongoing adoption of general-purpose AD in machine learning, we are witnessing a modeling-centric terminology emerge within the deep learning community. The terms define-and-run and static computational graph refer to Theano-like systems where a model…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Eq. 1, forward difference: nudge input i by a small step h, see how f changes, and divide by h. A gradient needs O(n) evaluations, and choosing h is delicate: truncation error falls as h shrinks, but round-off error grows (Figure 3).",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2. What AD Is Not",
+                "page": 4,
+                "quote": "Numerical differentiation is the finite difference approximation of derivatives using values of the original function evaluated at some sample points (Burden and Faires, 2001) (Figure 2, lower right). In its simplest form, it is based on the limit definition of a derivative.…"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2. What AD Is Not",
+                "page": 4,
+                "quote": "where e i is the i -th unit vector and h > 0 is a small step size. This has the advantage of being uncomplicated to implement, but the disadvantages of performing O ( n ) evaluations of f for a gradient in n dimensions and requiring careful consideration in selecting the step…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "2. What AD Is Not",
+                "page": 6,
+                "quote": "round-off 7 errors inflicted by the limited precision of computations and the chosen value of the step size h . Truncation error tends to zero as h → 0. However, as h is decreased, round-offerror increases and becomes dominant (Figure 3)."
+              }
+            ]
+          },
+          {
+            "text": "Eq. 2, center difference: step both ways and divide by 2h. This moves truncation error from first to second order in h, but a Jacobian then needs 2mn evaluations.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "2. What AD Is Not",
+                "page": 6,
+                "quote": "where the first-order errors cancel and one effectively moves the truncation error from firstorder to second-order in h . 8 For the one-dimensional case, it is just as costly to compute the forward difference (Eq. 1) and the center difference (Eq. 2), requiring only two…"
+              }
+            ]
+          },
+          {
+            "text": "Eq. 3, sum and product rules: the derivative of a sum is the sum of derivatives. The product rule uses f and g alongside their derivatives, so careless symbolic differentiation duplicates work, causing expression swell.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "2. What AD Is Not",
+                "page": 7,
+                "quote": "Symbolic differentiation is the automatic manipulation of expressions for obtaining derivative expressions (Grabmeier and Kaltofen, 2003) (Figure 2, center right), carried out by applying transformations representing rules of differentiation such as"
+              },
+              {
+                "paraId": "p7-9",
+                "section": "2. What AD Is Not",
+                "page": 7,
+                "quote": "dx f ( x ) appear separately. If we just proceeded to symbolically differentiate f ( x ) and plugged its derivative into the appropriate place, we would have nested duplications of any computation that appears in common between f ( x ) and d"
+              },
+              {
+                "paraId": "p7-10",
+                "section": "2. What AD Is Not",
+                "page": 7,
+                "quote": "dx f ( x ). Hence, careless symbolic differentiation can easily produce exponentially large symbolic expressions which take correspondingly long to evaluate. This problem is known as expression swell (Table 1)."
+              }
+            ]
+          },
+          {
+            "text": "Eq. 4: a Jacobian times a vector r comes from one forward pass started with the input tangents set to r. Eq. 5: f(v + v-dot·ε) = f(v) + f′(v)·v-dot·ε with ε² = 0. Carrying a value and tangent pair gives the value and derivative together, and the chain rule works automatically for compositions.",
+            "sources": [
+              {
+                "paraId": "p10-6",
+                "section": "3. AD and Its Main Modes",
+                "page": 10,
+                "quote": "simply by initializing with ̇ x = r . Thus, we can compute the Jacobian–vector product in just one forward pass. As a special case, when f : R n → R , we can obtain the directional derivative along a given vector r as a linear combination of the partial derivatives"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "3. AD and Its Main Modes",
+                "page": 11,
+                "quote": "where v, ̇ v ∈ R and ǫ is a nilpotent number such that ǫ 2 = 0 and ǫ ̸ = 0. Observe, for example, that"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "3. AD and Its Main Modes",
+                "page": 11,
+                "quote": "f ( v + ̇ vǫ ) = f ( v ) + f ′ ( v ) ̇ vǫ (5)"
+              },
+              {
+                "paraId": "p11-9",
+                "section": "3. AD and Its Main Modes",
+                "page": 11,
+                "quote": "= f ( g ( v )) + f ′ ( g ( v )) g ′ ( v ) ̇ vǫ ."
+              }
+            ]
+          },
+          {
+            "text": "Adjoint rule: the adjoint of v0 is the adjoint of v2 times ∂v2/∂v0, plus the adjoint of v3 times ∂v3/∂v0. A variable's effect on the output is the sum over each path through which it acts. Cost: forward mode takes n·c·ops(f) for the Jacobian and reverse mode m·c·ops(f), with c < 6 and typically between 2 and 3.",
+            "sources": [
+              {
+                "paraId": "p12-5",
+                "section": "3. AD and Its Main Modes",
+                "page": 12,
+                "quote": "∂v i of the change in each variable v i to the change in the output y . Taking the variable v 0 as an example, we see in Figure 4 that the only way it can affect y is through affecting v 2 and v 3 , so its contribution to the change in y is given by"
+              },
+              {
+                "paraId": "p13-6",
+                "section": "3. AD and Its Main Modes",
+                "page": 13,
+                "quote": "In general, for a function f : R n → R m , if we denote the operation count to evaluate the original function by ops( f ), the time it takes to calculate the m × n Jacobian by the forward mode is n c ops( f ), whereas the same computation can be done via reverse mode in m c…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The main benchmark is the Helmholtz free energy function of a mixed fluid, based on the Peng-Robinson equation of state. It compares central-difference numerical differentiation, forward AD and reverse AD for n from 1 to 50 variables, with times relative to evaluating f at n = 1. Measurements average a thousand runs on an Intel Core i7-4785T 2.20 GHz CPU with 16 GB RAM, using DiffSharp 0.5.7. The original function at n = 1 takes 0.0023 ms.",
+            "sources": [
+              {
+                "paraId": "p15-1",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "Times are given relative to that of the original function with both (1) n = 1 and (2) n corresponding to each column. (For instance, reverse mode AD with n = 43"
+              },
+              {
+                "paraId": "p15-2",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "takes approximately twice the time to evaluate relative to the original function with n = 43.) Times are measured by averaging a thousand runs on a machine with Intel Core i7-4785T 2.20 GHz CPU and 16 GB RAM, using DiffSharp 0.5.7. The evaluation time for the original…"
+              },
+              {
+                "paraId": "p15-7",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "As we have seen, for large n , reverse mode AD provides a highly efficient method for computing gradients. 13 Figure 5 and Table 4 demonstrate how gradient computation scales differently for forward and reverse mode AD and numerical differentiation, looking at the Helmholtz…"
+              },
+              {
+                "paraId": "p16-1",
+                "section": "4. AD and Machine Learning",
+                "page": 16,
+                "quote": "2) b T x , where R is the universal gas constant, T is the absolute temperature, b ∈ R n is a vector of constants, A ∈ R n × n is a symmetric matrix of constants, and x ∈ R n is the vector of independent variables describing the system. The plots show the evaluation time of f…"
+              }
+            ]
+          },
+          {
+            "text": "At n = 50 the gradient costs 4995.96 with numerical differentiation, 1342.07 with forward AD and 342.33 with reverse AD, against 174.44 for f itself. Reverse AD stays close to twice the cost of f, at 1.96 relative to f at n = 50.",
+            "sources": [
+              {
+                "paraId": "p15-3",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "Relative n = 1 1.08 35.55 176.79 499.43 1045.29 1986.70 3269.36 4995.96 Relative n in column 1.08 6.93 12.17 17.15 19.87 23.64 25.67 28.63 ∇ f , forward AD"
+              },
+              {
+                "paraId": "p15-4",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "Relative n = 1 1.34 13.69 51.54 132.33 251.32 469.84 815.55 1342.07 Relative n in column 1.34 2.66 3.55 4.54 4.77 5.59 6.40 7.69 ∇ f , reverse AD"
+              },
+              {
+                "paraId": "p15-5",
+                "section": "4. AD and Machine Learning",
+                "page": 15,
+                "quote": "Relative n = 1 1.52 11.12 31.37 67.27 113.99 174.62 254.15 342.33 Relative n in column 1.52 2.16 2.16 2.31 2.16 2.07 1.99 1.96"
+              }
+            ]
+          },
+          {
+            "text": "Among reported applications, Grabner et al. report a six-fold speed increase using reverse mode AD for GPU-accelerated medical 2D/3D registration. Gruslys et al. report a checkpointing variant of backpropagation through time saving up to 95% memory at a 33% increase in computation time in one instance.",
+            "sources": [
+              {
+                "paraId": "p19-6",
+                "section": "4. AD and Machine Learning",
+                "page": 19,
+                "quote": "Pock et al. (2007) make use of AD in addressing the problems of denoising, segmentation, and recovery of information from stereoscopic image pairs, and note the usefulness of AD in identifying sparsity patterns in large Jacobian and Hessian matrices. In another study, Grabner…"
+              },
+              {
+                "paraId": "p23-4",
+                "section": "5. Implementations",
+                "page": 23,
+                "quote": "time (BPTT) algorithm for recurrent neural networks and demonstrate it saving up to 95% memory usage at the cost of a 33% increase in computation time in one instance."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "Reverse mode needs storage that grows, in the worst case, in proportion to the number of operations. Naively allocating dual numbers costs memory access for every operation, and operator overloading can slow code by an order of magnitude. Perturbation confusion bugs can arise when nested differentiations mix up their epsilons.",
+            "sources": [
+              {
+                "paraId": "p13-8",
+                "section": "3. AD and Its Main Modes",
+                "page": 13,
+                "quote": "The advantages of reverse mode AD, however, come with the cost of increased storage requirements growing (in the worst case) in proportion to the number of operations in the evaluated function. It is an active area of research to improve storage requirements in…"
+              },
+              {
+                "paraId": "p22-1",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "holding dual numbers will involve memory access and allocation for every arithmetic operation, which are usually more expensive than arithmetic operations on modern computers. 26"
+              },
+              {
+                "paraId": "p22-2",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "Likewise, using operator overloading may introduce method dispatches with attendant costs, which, compared to raw numerical computation of the original function, can easily amount to a slowdown of an order of magnitude. 27"
+              },
+              {
+                "paraId": "p22-3",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "Another major issue is the risk of hitting a class of bugs called “perturbation confusion” (Siskind and Pearlmutter, 2005; Manzyuk et al., 2012). This essentially means that if two"
+              },
+              {
+                "paraId": "p22-4",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "ongoing differentiations affect the same piece of code, the two formal epsilons they introduce (Section 3.1.1) need to be kept distinct. It is very easy to have bugs—particularly in performance-oriented AD implementations—that confuse these in various ways. Such situations…"
+              }
+            ]
+          },
+          {
+            "text": "AD is not immune to floating point problems, and it differentiates the program actually written, not the ideal function it approximates. Frameworks with static graphs have limited, unintuitive control flow and are hard to debug. Machine learning workloads also differ from traditional AD ones, so the best implementation style may differ.",
+            "sources": [
+              {
+                "paraId": "p22-9",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "i ∇ w E i → t 0, and na ̈ıvely adding a set of large numbers whose sum is near zero is numerically fraught. This is to say that AD is not immune to the perils of floating point arithmetic, and can sometimes introduce numeric issues which were not present in the primal…"
+              },
+              {
+                "paraId": "p22-10",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "· near zero, and a spate of related issues. One should also be cautious about approximated functions and AD (Sirkes and Tziperman, 1997). In this case, if one has a procedure approximating an ideal function, AD always gives the derivative of the procedure that was actually…"
+              },
+              {
+                "paraId": "p22-11",
+                "section": "5. Implementations",
+                "page": 22,
+                "quote": "dx = e x and the original approximation itself was already a better approximation for the derivative of e x . 28 Users of AD implementations must be therefore cautious to approximate the derivative, not differentiate the approximation . This would"
+              },
+              {
+                "paraId": "p18-3",
+                "section": "4. AD and Machine Learning",
+                "page": 18,
+                "quote": "a domain-specific mini language, which then gets interpreted by the framework during execution. This approach has the advantage of enabling optimizations of the computational graph structure (e.g., as in Theano), but the disadvantages of having limited and unintuitive control…"
+              },
+              {
+                "paraId": "p23-2",
+                "section": "5. Implementations",
+                "page": 23,
+                "quote": "We note that there are similarities as well as differences between machine learning workloads and those studied in the traditional AD literature (Baydin et al., 2016b). Deep learning systems are generally compute-bound and spend a considerable amount of computation time in…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors point to AD-community techniques such as checkpointing, tape reduction, fixed-point iterations and sparsity via matrix coloring. They highlight nested AD for exact hypergradients in hyperparameter optimization, Bayesian model selection and tuning of Hamiltonian Monte Carlo. They also mention new modes from machine learning, such as direct propagation of the inverse Jacobian, that the AD community has yet to formalize.",
+            "sources": [
+              {
+                "paraId": "p26-5",
+                "section": "6. Conclusions",
+                "page": 26,
+                "quote": "It is an exciting time for working at the intersection of AD and machine learning, and there are many opportunities for bringing advanced techniques and expertise from AD literature to bear on machine learning problems. Techniques that have been developed by the AD community…"
+              },
+              {
+                "paraId": "p27-1",
+                "section": "6. Conclusions",
+                "page": 27,
+                "quote": "direct propagation of the inverse Jacobian (Srinivasan and Todorov, 2015) have emerged from the machine learning community, but have yet to be examined and formalized by the AD community."
+              },
+              {
+                "paraId": "p27-2",
+                "section": "6. Conclusions",
+                "page": 27,
+                "quote": "An important direction for future work is to make use of nested AD techniques in machine learning, allowing differentiation to be nested arbitrarily deep with referential transparency (Siskind and Pearlmutter, 2008b; Pearlmutter and Siskind, 2008). Nested AD is highly…"
+              }
+            ]
+          },
+          {
+            "text": "Fast stochastic Hessian–vector products may support stochastic Newton methods with the potential for quadratic convergence.",
+            "sources": [
+              {
+                "paraId": "p17-4",
+                "section": "4. AD and Machine Learning",
+                "page": 17,
+                "quote": "matrix. Availability of robust AD tools may make more sophisticated optimization methods applicable to large-scale machine-learning problems. For instance, when fast stochastic Hessian–vector products are available, these can be used as the basis of stochastic Newton’s…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n A[Program as code] --> B[Evaluation trace of elementary ops]\n B --> C[Computational graph]\n C --> D{Choose mode}\n D --> E[Forward mode]\n E --> F[Primal and tangent traces in lockstep]\n F --> G[One Jacobian column per pass]\n D --> H[Reverse mode]\n H --> I[Forward pass records graph]\n I --> J[Backward pass propagates adjoints]\n J --> K[Full gradient in one pass]\n G --> L[Use in gradient descent or Newton]\n K --> L",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Chain rule",
+        "explainer": "If y depends on u and u depends on x, then dy/dx is dy/du times du/dx. AD applies this rule to every small step of a program and multiplies the pieces."
+      },
+      {
+        "name": "Gradient, Jacobian and Hessian",
+        "explainer": "The gradient lists the partial derivatives of a scalar function. The Jacobian does this for a vector-valued function. The Hessian holds second derivatives. Optimizers use these to decide how to change parameters."
+      },
+      {
+        "name": "Computational graph",
+        "explainer": "A diagram where each node is an operation or variable and arrows show which values feed into which. Walking it forward computes outputs, and walking it backward passes derivatives."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "automatic-differentiation",
+      "backpropagation",
+      "gradients",
+      "survey",
+      "differentiable-programming"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Write a tiny reverse-mode AD library in Python using operator overloading. Support +, *, -, log and sin, and record a tape. Check that it gives 5.5 and 1.716 for ln(x1) + x1*x2 - sin(x2) at (2, 5). Then compare against finite differences as the step size h changes."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
