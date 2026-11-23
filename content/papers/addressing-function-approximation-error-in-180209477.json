@@ -14,31 +14,682 @@
     "stat.ML"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1802.09477",
   "pageUrl": "https://arxiv.org/abs/1802.09477",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "In value-based reinforcement learning methods such as deep Q-learning, function approximation errors are known to lead to overestimated value estimates and suboptimal policies. We show that this problem persists in an actor-critic setting and propose novel mechanisms to minimize its effects on both the actor and the critic. Our algorithm builds on Double Q-learning, by taking the minimum value between a pair of critics to limit overestimation. We draw the connection between target networks and overestimation bias, and suggest delaying policy updates to reduce per-update error and further improve performance. We evaluate our method on the suite of OpenAI gym tasks, outperforming the state of the art in every environment tested.",
   "content": {
-    "kind": "abstract",
-    "hook": "Fixing overestimation in actor-critic methods",
-    "whyItMatters": "TD3 is a strong, simple baseline for continuous control.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "TD3: Two Critics, Take the Minimum, Beat DDPG at Continuous Control",
+    "whyItMatters": "Overly optimistic value estimates quietly wreck learning agents; three small fixes make actor-critic training far more stable and effective.",
+    "heroStat": {
+      "value": "9636.95",
+      "label": "TD3 max average return on HalfCheetah, versus 3305.60 for DDPG"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Value estimates from a neural network are noisy. Taking a maximum over noisy estimates pushes values up, and errors pile up through temporal difference updates. The paper shows this overestimation also hits DDPG, a continuous control actor-critic method.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Noisy value estimate from function approximation",
+            "Policy chases the inflated values",
+            "Errors accumulate through bootstrapping",
+            "Suboptimal or divergent policy"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Use two critics and let the target take the smaller estimate. Underestimates are not pushed through the policy update, but overestimates are. Also update the actor less often and smooth the target action with noise.",
+        "visual": {
+          "kind": "stat",
+          "value": "3 fixes",
+          "label": "Clipped Double Q-learning, delayed policy updates, target policy smoothing"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each step trains two critics toward the minimum of two target critics, using a noisy target action. Every d steps, with d = 2, the actor follows critic 1 and the target networks move slowly by tau = 0.005.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Sample mini-batch from replay buffer] --> B[Target actor action plus clipped noise]\nB --> C[Two target critics take the minimum]\nC --> D[Update both critics]\nD --> E{Every d steps}\nE -->|yes| F[Update actor using critic 1]\nF --> G[Slowly update target networks]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On seven MuJoCo tasks over 1 million steps and 10 trials, TD3 matches or outperforms the other algorithms the paper tested. HalfCheetah max average return is shown for four methods.",
+        "visual": {
+          "kind": "bars",
+          "unit": "max average return, higher is better",
+          "data": [
+            {
+              "label": "TD3",
+              "value": 9636.95,
+              "highlight": true
+            },
+            {
+              "label": "Our DDPG",
+              "value": 8577.29,
+              "highlight": false
+            },
+            {
+              "label": "DDPG",
+              "value": 3305.6,
+              "highlight": false
+            },
+            {
+              "label": "SAC",
+              "value": 2347.19,
+              "highlight": false
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors say the changes are simple to implement and can be added to any other actor-critic algorithm. They also open sourced their code and learning curves so others can reproduce the results.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Simple modifications to DDPG",
+            "Can be added to other actor-critic methods",
+            "Code and learning curves released",
+            "Ablations study each component"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "In reinforcement learning, an agent interacts with an environment. At each time step it sees a state, picks an action using its policy, and receives a reward and a new state. The return is the discounted sum of future rewards, where a discount factor gamma decides how much short-term rewards matter. The goal is to find a policy that maximizes expected return. In actor-critic methods, the actor is the policy and the critic is the value function Q, which estimates the expected return of taking action a in state s and then following the policy.",
+            "sources": [
+              {
+                "paraId": "p2-8",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "Reinforcement learning considers the paradigm of an agent interacting with its environment with the aim of learning reward-maximizing behavior. At each discrete time step t , with a given state s ∈S , the agent selects actions a ∈A with respect to its policy π : S →A ,…"
+              },
+              {
+                "paraId": "p2-9",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "i = t γ i − t r ( s i , a i ) , where γ is a discount factor determining the priority of short-term rewards."
+              },
+              {
+                "paraId": "p2-10",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "In reinforcement learning, the objective is to find the optimal policy π φ , with parameters φ , which maximizes the expected return J ( φ ) = E s i ∼ p π ,a i ∼ π [ R 0 ] . For continuous control, parametrized policies π φ can be updated by taking the gradient of the…"
+              },
+              {
+                "paraId": "p2-12",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "Q π ( s, a ) = E s i ∼ p π ,a i ∼ π [ R t | s, a ] , the expected return when performing action a in state s and following π after, is known as the critic or the value function."
+              }
+            ]
+          },
+          {
+            "text": "The critic is learned with temporal difference learning, which uses the Bellman equation: the value of a state-action pair equals the reward plus gamma times the value of the next state-action pair. In deep Q-learning a separate, slowly changing target network supplies the next-step value so the learning target stays fixed. The target network can be copied exactly now and then, or moved by a small proportion tau at each step. Training samples random mini-batches from an experience replay buffer.",
+            "sources": [
+              {
+                "paraId": "p2-13",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "In Q-learning, the value function can be learned using temporal difference learning ( Sutton , 1988 ; Watkins , 1989 ), an update rule based on the Bellman equation ( Bellman , 1957 ). The Bellman equation is a fundamental relationship between the value of a state-action pair…"
+              },
+              {
+                "paraId": "p2-15",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "For a large state space, the value can be estimated with a differentiable function approximator Q θ ( s, a ) , with parameters θ . In deep Q-learning ( Mnih et al. , 2015 ), the network is updated by using temporal difference learning with a secondary frozen target network Q…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "3. Background",
+                "page": 3,
+                "quote": "y = r + γQ θ ′ ( s ′ , a ′ ) , a ′ ∼ π φ ′ ( s ′ ) , (3)"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "3. Background",
+                "page": 3,
+                "quote": "where the actions are selected from a target actor network π φ ′ . The weights of a target network are either updated periodically to exactly match the weights of the current network, or by some proportion τ at each time step θ ′ ← τθ + (1 − τ ) θ ′ . This update can be…"
+              }
+            ]
+          },
+          {
+            "text": "Overestimation bias is a known problem in Q-learning. Taking a maximum over noisy estimates gives a value that is, on average, at least as big as the true maximum. Since function approximation always adds some error, even zero-mean noise can create a consistent upward bias. Temporal difference learning then builds each estimate from the next one, so errors accumulate. This can make bad states look good and cause poor or divergent policies.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Overestimation bias is a property of Q-learning in which the maximization of a noisy value estimate induces a consistent overestimation ( Thrun & Schwartz , 1993 ). In a function approximation setting, this noise is unavoidable given the imprecision of the estimator. This…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "means using an imprecise estimate within each update will lead to an accumulation of error. Due to overestimation bias, this accumulated error can cause arbitrarily bad states to be estimated as high value, resulting in suboptimal policy updates and divergent behavior."
+              },
+              {
+                "paraId": "p3-3",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "In Q-learning with discrete actions, the value estimate is updated with a greedy target y = r + γ max a ′ Q ( s ′ , a ′ ) , however, if the target is susceptible to error ε , then the maximum over the value along with its error will generally be greater than the true maximum,…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The paper first argues that overestimation also happens in actor-critic methods with deterministic policy gradients. Under basic assumptions, including normalized gradients and a critic that is at least as large as the true value at the ideal update, the critic's value for the actual policy update is an overestimate. The authors then plot DDPG's value estimates on Hopper-v1 and Walker2d-v1 and see clear overestimation in practice.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "While in the discrete action setting overestimation bias is an obvious artifact from the analytical maximization, the presence and effects of overestimation bias is less clear in an actor-critic setting where the policy is updated via gradient descent. We begin by proving…"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "In actor-critic methods the policy is updated with respect to the value estimates of an approximate critic. In this section we assume the policy is updated using the deterministic policy gradient, and show that the update induces overestimation in the value estimate. Given…"
+              },
+              {
+                "paraId": "p3-14",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "If in expectation the value estimate is at least as large as the true value with respect to φ true , E [ Q θ ( s, π true ( s ))] ≥ E [ Q π ( s, π true ( s ))] , then Equations ( 5 ) and ( 6 ) imply that if α < min( ε 1 , ε 2 ) , then the value estimate will be overestimated:"
+              },
+              {
+                "paraId": "p3-17",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "Does this theoretical overestimation occur in practice for state-of-the-art methods? We answer this question by plotting the value estimate of DDPG ( Lillicrap et al. , 2015 ) over time while it learns on the OpenAI gym environments Hopper-v1 and Walker2d-v1 ( Brockman et al.…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "true value is estimated using the average discounted return over 1000 episodes following the current policy, starting from states sampled from the replay buffer. A very clear overestimation bias occurs from the learning procedure, which contrasts with the novel method that we…"
+              }
+            ]
+          },
+          {
+            "text": "The first fix is Clipped Double Q-learning. Double DQN, the usual cure in discrete action settings, did not help because the actor changes slowly and so the current and target networks are too similar. Classic Double Q-learning with two independent critics helps but is not enough, since the critics share a replay buffer and use each other in their targets. So the target uses the minimum of the two critics. This cannot add overestimation beyond the standard target. It may cause some underestimation, but underestimated actions are not explicitly pushed up by the policy update. In practice one actor trained against the first critic is used, and both critics share the same target.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "While several approaches to reducing overestimation bias have been proposed, we find them ineffective in an actorcritic setting. This section introduces a novel clipped variant of Double Q-learning ( Van Hasselt , 2010 ), which can replace the critic in any actor-critic method."
+              },
+              {
+                "paraId": "p4-4",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "In Double Q-learning, the greedy update is disentangled from the value function by maintaining two separate value estimates, each of which is used to update the other. If the value estimates are independent, they can be used to make unbiased estimates of the actions selected…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "In practice however, we found that with the slow-changing policy in actor-critic, the current and target networks were too similar to make an independent estimation, and offered little improvement. Instead, the original Double Q-learning formulation can be used, with a pair…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "As π φ 1 optimizes with respect to Q θ 1 , using an independent estimate in the target update of Q θ 1 would avoid the bias introduced by the policy update. However the critics are not entirely independent, due to the use of the opposite critic in the learning targets, as…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "With Clipped Double Q-learning, the value target cannot introduce any additional overestimation over using the standard Q-learning target. While this update rule may induce an underestimation bias, this is far preferable to overestimation bias, as unlike overestimated…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "In implementation, computational costs can be reduced by using a single actor optimized with respect to Q θ 1 . We then use the same target y 2 = y 1 for Q θ 2 . If Q θ 2 > Q θ 1 then the update is identical to the standard update and induces no additional bias. If Q θ 2 < Q…"
+              }
+            ]
+          },
+          {
+            "text": "The second fix targets variance. The authors argue that without target networks each update leaves residual error that accumulates, and that updating the policy with a high-error critic leads to divergence. So the actor and target networks are updated only after every d critic updates. This is the delayed policy update, and it gives a two-timescale algorithm.",
+            "sources": [
+              {
+                "paraId": "p5-2",
+                "section": "5. Addressing Variance",
+                "page": 5,
+                "quote": "Due to the temporal difference update, where an estimate of the value function is built from an estimate of a subsequent state, there is a build up of error. While it is reasonable to expect small error for an individual update, these estimation errors can accumulate,…"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "5. Addressing Variance",
+                "page": 5,
+                "quote": "procedure, and allow a greater coverage of the training data. Without a fixed target, each update may leave residual error which will begin to accumulate. While the accumulation of error can be detrimental in itself, when paired with a policy maximizing over the value…"
+              },
+              {
+                "paraId": "p5-15",
+                "section": "5. Addressing Variance",
+                "page": 5,
+                "quote": "If target networks can be used to reduce the error over multiple updates, and policy updates on high-error states cause divergent behavior, then the policy network should be updated at a lower frequency than the value network, to first minimize error before introducing a…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "5. Addressing Variance",
+                "page": 6,
+                "quote": "By sufficiently delaying the policy updates we limit the likelihood of repeating updates with respect to an unchanged critic. The less frequent policy updates that do occur will use a value estimate with lower variance, and in principle, should result in higher quality policy…"
+              }
+            ]
+          },
+          {
+            "text": "The third fix is target policy smoothing. Deterministic policies can overfit narrow peaks in the value estimate. So clipped random noise is added to the target action when computing the learning target, which makes similar actions have similar values. This is similar in spirit to Expected SARSA. Together these changes applied to DDPG form TD3, which keeps two critics and one actor.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "5. Addressing Variance",
+                "page": 6,
+                "quote": "A concern with deterministic policies is they can overfit to narrow peaks in the value estimate. When updating the critic, a learning target using a deterministic policy is highly susceptible to inaccuracies induced by function approximation error, increasing the variance of…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "5. Addressing Variance",
+                "page": 6,
+                "quote": "would have the benefit of smoothing the value estimate by bootstrapping off of similar state-action value estimates. In practice, we can approximate this expectation over actions by adding a small amount of random noise to the target policy and averaging over mini-batches.…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "5. Addressing Variance",
+                "page": 6,
+                "quote": "where the added noise is clipped to keep the target close to the original action. The outcome is an algorithm reminiscent of Expected SARSA ( Van Seijen et al. , 2009 ), where the value estimate is instead learned off-policy and the noise added to the target policy is chosen…"
+              },
+              {
+                "paraId": "p6-14",
+                "section": "6. Experiments",
+                "page": 6,
+                "quote": "We present the Twin Delayed Deep Deterministic policy gradient algorithm (TD3), which builds on the Deep Deterministic Policy Gradient algorithm (DDPG) ( Lillicrap et al. , 2015 ) by applying the modifications described in Sections 4.2 , 5.2 and 5.3 to increase the stability…"
+              },
+              {
+                "paraId": "p6-15",
+                "section": "6. Experiments",
+                "page": 6,
+                "quote": "Every d iterations, the policy is updated with respect to Q θ 1 following the deterministic policy gradient algorithm ( Silver et al. , 2014 ). TD3 is summarized in Algorithm 1 ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The Bellman equation says that the value of taking an action now is the reward received plus the discounted value of what comes next. The deterministic policy gradient says to move the actor's parameters in the direction that raises the critic's value for the action the actor picks. In the overestimation argument, the update using the learned critic and the update using the true value are compared. The learned critic rates its own preferred update highly, while the true value rates it lower. So the estimate ends up too high.",
+            "sources": [
+              {
+                "paraId": "p2-11",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "∇ a Q π ( s, a ) | a = π ( s ) ∇ φ π φ ( s )"
+              },
+              {
+                "paraId": "p2-14",
+                "section": "3. Background",
+                "page": 2,
+                "quote": "Q π ( s, a ) = r + γ E s ′ ,a ′ [ Q π ( s ′ , a ′ )] , a ′ ∼ π ( s ′ ) . (2)"
+              },
+              {
+                "paraId": "p3-5",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "In actor-critic methods the policy is updated with respect to the value estimates of an approximate critic. In this section we assume the policy is updated using the deterministic policy gradient, and show that the update induces overestimation in the value estimate. Given…"
+              },
+              {
+                "paraId": "p3-14",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "If in expectation the value estimate is at least as large as the true value with respect to φ true , E [ Q θ ( s, π true ( s ))] ≥ E [ Q π ( s, π true ( s ))] , then Equations ( 5 ) and ( 6 ) imply that if α < min( ε 1 , ε 2 ) , then the value estimate will be overestimated:"
+              }
+            ]
+          },
+          {
+            "text": "The Clipped Double Q-learning target is the reward plus gamma times the smaller of the two target critics' values for the next state and the target actor's action. In words: when the two critics disagree, trust the pessimistic one. A side effect is that the minimum is lower when the estimate's error variance is higher, so the method prefers states with low-variance value estimates.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "As π φ 1 optimizes with respect to Q θ 1 , using an independent estimate in the target update of Q θ 1 would avoid the bias introduced by the policy update. However the critics are not entirely independent, due to the use of the opposite critic in the learning targets, as…"
+              },
+              {
+                "paraId": "p4-10",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "A secondary benefit is that by treating the function approximation error as a random variable we can see that the minimum operator should provide higher value to states with lower variance estimation error, as the expected minimum of a set of random variables decreases as the…"
+              },
+              {
+                "paraId": "p6-14",
+                "section": "6. Experiments",
+                "page": 6,
+                "quote": "We present the Twin Delayed Deep Deterministic policy gradient algorithm (TD3), which builds on the Deep Deterministic Policy Gradient algorithm (DDPG) ( Lillicrap et al. , 2015 ) by applying the modifications described in Sections 4.2 , 5.2 and 5.3 to increase the stability…"
+              }
+            ]
+          },
+          {
+            "text": "The value-error equation says a learned value equals the expected return minus the expected discounted sum of future TD errors. So each update's leftover error is carried forward into earlier estimates, and with a large gamma the variance can grow quickly. This is the reason for keeping the error small at every update. The final TD3 target adds noise, drawn from a normal distribution and clipped to a limited range, to the target actor's action before the minimum is taken.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "5. Addressing Variance",
+                "page": 5,
+                "quote": "Q θ ( s, a ) = r + γ E [ Q θ ( s ′ , a ′ )] − δ ( s, a ) . (11)"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "5. Addressing Variance",
+                "page": 5,
+                "quote": "It can then be shown that rather than learning an estimate of the expected return, the value estimate approximates the expected return minus the expected discounted sum of future TD-errors:"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "5. Addressing Variance",
+                "page": 5,
+                "quote": "If the value estimate is a function of future reward and estimation error, it follows that the variance of the estimate will be proportional to the variance of future reward and estimation error. Given a large discount factor γ , the variance can grow rapidly with each update…"
+              },
+              {
+                "paraId": "p6-11",
+                "section": "5. Addressing Variance",
+                "page": 6,
+                "quote": "Sample mini-batch of N transitions ( s, a, r, s ′ ) from B ̃ a ← π φ ′ ( s ′ ) + ε, ε ∼ clip( N (0 , ̃ σ ) , − c, c ) y ← r + γ min i =1 , 2 Q θ ′"
+              },
+              {
+                "paraId": "p6-15",
+                "section": "6. Experiments",
+                "page": 6,
+                "quote": "Every d iterations, the policy is updated with respect to Q θ 1 following the deterministic policy gradient algorithm ( Silver et al. , 2014 ). TD3 is summarized in Algorithm 1 ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors test on seven MuJoCo tasks through OpenAI Gym: HalfCheetah, Hopper, Walker2d, Ant, Reacher, InvertedPendulum and InvertedDoublePendulum, with no changes to environments or rewards. Each task runs for 1 million time steps with an evaluation every 5000 steps. Each evaluation averages reward over 10 episodes without exploration noise. Results use 10 random seeds. Both actor and critic are networks with hidden layers of 400 and 300 units, trained with Adam at a learning rate of 10 to the power minus 3 on mini-batches of 100. Target smoothing noise is N(0, 0.2) clipped to (-0.5, 0.5), d is 2, tau is 0.005, and exploration noise is N(0, 0.1).",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "To evaluate our algorithm, we measure its performance on the suite of MuJoCo continuous control tasks ( Todorov et al. , 2012 ), interfaced through OpenAI Gym ( Brockman et al. , 2016 ) (Figure 4 ). To allow for reproducible comparison, we use the original set of tasks from…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "For our implementation of DDPG ( Lillicrap et al. , 2015 ), we use a two layer feedforward neural network of 400 and 300 hidden nodes respectively, with rectified linear units (ReLU) between each layer for both the actor and critic, and a final tanh unit following the output…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "N (0 , 0.2) to the actions chosen by the target actor network, clipped to ( − 0.5 , 0.5) , delayed policy updates consists of only updating the actor and target critic network every d iterations, with d = 2 . While a larger d would result in a larger benefit with respect to…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "To remove the dependency on the initial parameters of the policy we use a purely exploratory policy for the first 10000 time steps of stable length environments (HalfCheetah-v1 and Ant-v1) and the first 1000 time steps for the remaining environments. Afterwards, we use an…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "Each task is run for 1 million time steps with evaluations every 5000 time steps, where each evaluation reports the"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "average reward over 10 episodes with no exploration noise. Our results are reported over 10 random seeds of the Gym simulator and the network initialization."
+              }
+            ]
+          },
+          {
+            "text": "TD3 is compared with DDPG, the authors' re-tuned DDPG, PPO, TRPO, ACKTR and SAC. The paper reports that TD3 matches or outperforms all of them in final performance and learning speed on all tasks. For example, the max average return on HalfCheetah is 9636.95 for TD3, 3305.60 for DDPG and 8577.29 for the re-tuned DDPG. On Ant it is 4372.44 for TD3 and 1005.30 for DDPG. On Walker2d it is 4682.82 for TD3 and 1843.85 for DDPG.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "HalfCheetah 9636.95 ± 859.065 3305.60 8577.29 1795.43 -15.57 1450.46 2347.19 Hopper 3564.07 ± 114.74 2020.46 1860.02 2164.70 2471.30 2428.39 2996.66 Walker2d 4682.82 ± 539.64 1843.85 3098.11 3317.69 2321.47 1216.70 1283.67 Ant 4372.44 ± 1000.33 1005.30 888.77 1083.20 -75.85…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "We compare our algorithm against DDPG ( Lillicrap et al. , 2015 ) as well as the state of art policy gradient algorithms: PPO ( Schulman et al. , 2017 ), ACKTR ( Wu et al. , 2017 ) and TRPO ( Schulman et al. , 2015 ), as implemented by OpenAI’s baselines repository ( Dhariwal…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "Our results are presented in Table 1 and learning curves in Figure 5 . TD3 matches or outperforms all other algorithms in both final performance and learning speed across all tasks."
+              }
+            ]
+          },
+          {
+            "text": "Ablation studies remove one component at a time. A single component alone often gives an insignificant gain, while combinations do far better. The full algorithm beats the other combinations in most tasks. On Ant, the average return over the last 10 evaluations is 4185.06 for full TD3, but only 849.75 without Clipped Double Q-learning. Removing delayed updates gives 3754.26, and removing smoothing gives 4155.24. Delayed updates also reduce training time, because the actor trains half as often.",
+            "sources": [
+              {
+                "paraId": "p8-4",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "We perform ablation studies to understand the contribution of each individual component: Clipped Double Q-learning (Section 4.2 ), delayed policy updates (Section 5.2 ) and target policy smoothing (Section 5.3 ). We present our results in Table 2 in which we compare the…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "The significance of each component varies task to task. While the addition of only a single component causes insignificant improvement in most cases, the addition of combinations performs at a much higher level. The full algorithm outperforms every other combination in most…"
+              },
+              {
+                "paraId": "p8-8",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "AHE + DP 7588.64 1465.11 2459.53 896.13 AHE + TPS 9023.40 907.56 2961.36 872.17 AHE + CDQ 6470.20 1134.14 3979.21 3818.71"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "TD3 - DP 9590.65 2407.42 4695.50 3754.26 TD3 - TPS 8987.69 2392.59 4033.67 4155.24 TD3 - CDQ 9792.80 1837.32 2579.39 849.75"
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Addressing Function Approximation Error in Actor-Critic Methods | 6.2. Ablation Studies | 1 See the supplementary material for hyper-parameters and a discussion on the discrepancy in the reported results of SAC. | Table 2. Average return over the last 10 evaluations over 10…"
+              }
+            ]
+          },
+          {
+            "text": "The authors also test actor-critic versions of Double Q-learning (DQ-AC) and Double DQN (DDQN-AC). On Ant, DQ-AC reaches 2445.97 and DDQN-AC reaches 1092.18, against 4185.06 for TD3. The paper concludes that further reducing overestimation from the unbiased estimator is an effective measure.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "We additionally compare the effectiveness of the actor-critic variants of Double Q-learning ( Van Hasselt , 2010 ) and Double DQN ( Van Hasselt et al. , 2016 ), denoted DQ-AC and DDQN-AC respectively, in Table 2 . For fairness in comparison, these methods also benefited from…"
+              },
+              {
+                "paraId": "p8-10",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "outperforms both prior methods, this suggests that subduing the overestimations from the unbiased estimator is an effective measure to improve performance."
+              },
+              {
+                "paraId": "t8",
+                "section": "Tables, captions and short text (page 8)",
+                "page": 8,
+                "quote": "Addressing Function Approximation Error in Actor-Critic Methods | 6.2. Ablation Studies | 1 See the supplementary material for hyper-parameters and a discussion on the discrepancy in the reported results of SAC. | Table 2. Average return over the last 10 evaluations over 10…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The theory about overestimation rests on assumptions. These include normalized gradients and a critic that is at least as large as the true value at the ideal update. The authors say the case without normalization needs slightly stricter conditions and is covered in the supplementary material. Clipping may also cause underestimation, which the authors accept as preferable to overestimation.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "(4) where we assume Z 1 and Z 2 are chosen to normalize the gradient, i.e., such that Z − 1 || E [ · ] || = 1 . Without normalized gradients, overestimation bias is still guaranteed to"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "occur with slightly stricter conditions. We examine this case further in the supplementary material. We denote π approx and π true as the policy with parameters φ approx and φ true respectively."
+              },
+              {
+                "paraId": "p3-14",
+                "section": "4. Overestimation Bias",
+                "page": 3,
+                "quote": "If in expectation the value estimate is at least as large as the true value with respect to φ true , E [ Q θ ( s, π true ( s ))] ≥ E [ Q π ( s, π true ( s ))] , then Equations ( 5 ) and ( 6 ) imply that if α < min( ε 1 , ε 2 ) , then the value estimate will be overestimated:"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. Overestimation Bias",
+                "page": 4,
+                "quote": "With Clipped Double Q-learning, the value target cannot introduce any additional overestimation over using the standard Q-learning target. While this update rule may induce an underestimation bias, this is far preferable to overestimation bias, as unlike overestimated…"
+              }
+            ]
+          },
+          {
+            "text": "The experiments cover only MuJoCo tasks from OpenAI Gym. Not every cell favors the full method: on InvertedDoublePendulum, DDPG scores 9355.52 against TD3's 9337.47, and in the ablation table some variants beat full TD3 on HalfCheetah. The paper itself says each component matters differently from task to task. The value of d was kept at 2 for fair comparison. The authors note a larger d could help more with accumulated errors, but training the actor too rarely would cripple learning.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "HalfCheetah 9636.95 ± 859.065 3305.60 8577.29 1795.43 -15.57 1450.46 2347.19 Hopper 3564.07 ± 114.74 2020.46 1860.02 2164.70 2471.30 2428.39 2996.66 Walker2d 4682.82 ± 539.64 1843.85 3098.11 3317.69 2321.47 1216.70 1283.67 Ant 4372.44 ± 1000.33 1005.30 888.77 1083.20 -75.85…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "6. Experiments",
+                "page": 7,
+                "quote": "N (0 , 0.2) to the actions chosen by the target actor network, clipped to ( − 0.5 , 0.5) , delayed policy updates consists of only updating the actor and target critic network every d iterations, with d = 2 . While a larger d would result in a larger benefit with respect to…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "The significance of each component varies task to task. While the addition of only a single component causes insignificant improvement in most cases, the addition of combinations performs at a much higher level. The full algorithm outperforms every other combination in most…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "6. Experiments",
+                "page": 8,
+                "quote": "TD3 - DP 9590.65 2407.42 4695.50 3754.26 TD3 - TPS 8987.69 2392.59 4033.67 4155.24 TD3 - CDQ 9792.80 1837.32 2579.39 849.75"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper does not list formal future work. It does say that its modifications are simple and can be easily added to any other actor-critic algorithm. It also points to improvements to DDPG that are orthogonal to its own, such as distributed methods, multi-step returns, prioritized experience replay and distributional methods. The authors also describe a concurrent idea from Nachum and colleagues, which smooths the value function itself rather than the target value. They released code and learning curves for others to build on.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Given the recent concerns in reproducibility ( Henderson et al. , 2017 ), we run our experiments across a large number of seeds with fair evaluation metrics, perform ablation studies across each contribution, and open source both our code and learning curves (…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "2. Related Work",
+                "page": 2,
+                "quote": "The concern of variance due to the accumulation of error in temporal difference learning has been largely dealt with by either minimizing the size of errors at each time step or mixing off-policy and Monte-Carlo returns. Our work shows the importance of a standard technique,…"
+              },
+              {
+                "paraId": "p2-7",
+                "section": "2. Related Work",
+                "page": 2,
+                "quote": "Our method builds on the Deterministic Policy Gradient algorithm (DPG) ( Silver et al. , 2014 ), an actor-critic method which uses a learned value estimate to train a deterministic policy. An extension of DPG to deep reinforcement learning, DDPG ( Lillicrap et al. , 2015 ),…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5. Addressing Variance",
+                "page": 6,
+                "quote": "Intuitively, it is known that policies derived from SARSA value estimates tend to be safer, as they provide higher value to actions resistant to perturbations. Thus, this style of update can additionally lead to improvement in stochastic domains with failure cases. A similar…"
+              },
+              {
+                "paraId": "p8-13",
+                "section": "7. Conclusion",
+                "page": 8,
+                "quote": "Taken together, these improvements define our proposed approach, the Twin Delayed Deep Deterministic policy gradient algorithm (TD3), which greatly improves both the learning speed and performance of DDPG in a number of challenging tasks in the continuous control setting. Our…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Environment] --> B[Actor plus exploration noise]\nB --> C[Replay buffer]\nC --> D[Mini-batch sample]\nD --> E[Target actor plus clipped noise]\nE --> F[Target critic 1 and target critic 2]\nF --> G[Take minimum to form target y]\nG --> H[Update critic 1 and critic 2]\nH --> I{Every d critic updates}\nI -->|yes| J[Update actor with critic 1 gradient]\nJ --> K[Slowly update target networks]\nB --> A",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "ai",
-      "machine learning"
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Q-learning and the Bellman equation",
+        "explainer": "A Q-value is the expected total future reward of taking an action in a state. The Bellman equation says it equals the immediate reward plus the discounted Q-value of the next step. Learning repeatedly nudges estimates toward that target."
+      },
+      {
+        "name": "Actor-critic methods",
+        "explainer": "Two networks work together. The actor picks actions, and the critic scores them with a Q-value. The actor is updated to choose actions the critic rates higher, while the critic learns from the rewards actually received."
+      },
+      {
+        "name": "Target networks and replay buffers",
+        "explainer": "A target network is a slow-moving copy of the critic that gives stable learning targets. A replay buffer stores past transitions so training can sample random mini-batches instead of only the latest data."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "reinforcement-learning",
+      "actor-critic",
+      "td3",
+      "continuous-control",
+      "deep-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Implement TD3 in PyTorch with two critics, delayed actor updates and target policy smoothing. Train it on a Gymnasium MuJoCo task such as Hopper, and compare it to a plain DDPG baseline. Then switch each component off in turn to reproduce a mini ablation."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
