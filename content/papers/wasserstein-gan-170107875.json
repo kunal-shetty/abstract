@@ -13,30 +13,666 @@
     "cs.LG"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1701.07875",
   "pageUrl": "https://arxiv.org/abs/1701.07875",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We introduce a new algorithm named WGAN, an alternative to traditional GAN training. In this new model, we show that we can improve the stability of learning, get rid of problems like mode collapse, and provide meaningful learning curves useful for debugging and hyperparameter searches. Furthermore, we show that the corresponding optimization problem is sound, and provide extensive theoretical work highlighting the deep connections to other distances between distributions.",
   "content": {
-    "kind": "abstract",
-    "hook": "A new distance fixed GAN training collapse",
-    "whyItMatters": "WGAN gave GANs a meaningful loss curve and much more stable training.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Fixing unstable GANs by measuring distance with Earth Mover",
+    "whyItMatters": "WGAN gives GANs a loss curve that tracks sample quality, making training steadier and easier to debug.",
+    "heroStat": {
+      "value": "0.1",
+      "label": "per-pixel noise std that likelihood-based image models needed, for pixels in [0, 1]"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Likelihood training needs a density, which may not exist for data on low dimensional manifolds, so KL can be infinite. Adding noise blurs images, and standard GAN training is delicate and unstable.",
+        "visual": {
+          "kind": "stat",
+          "value": "0.1",
+          "label": "noise std per pixel that likelihood models needed, pixels in [0, 1]"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Measure closeness with the Earth Mover (EM) distance. In the parallel lines example it equals |θ| and shrinks smoothly, while JS stays at log 2 for any θ not 0. A smooth loss gives usable gradients.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "EM distance: W = |θ|",
+            "JS divergence: log 2 if θ is not 0",
+            "KL divergence: infinite if θ is not 0",
+            "Total variation: 1 if θ is not 0"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "A critic network estimates the EM distance through the Kantorovich-Rubinstein duality. Its weights are clipped to [-0.01, 0.01] to keep it Lipschitz. Train the critic 5 times per generator update, using RMSProp.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Sample z] --> B[Generator g theta]\nB --> C[Fake samples]\nD[Real batch] --> E[Critic f w]\nC --> E\nE --> F[Loss estimates EM distance]\nE --> G[Clip weights to minus c to c]\nF --> H[Update generator]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On LSUN-Bedrooms, WGAN loss tracks sample quality; the GAN JS estimate does not. Without batch normalization, the standard GAN failed to learn while WGAN still made samples. No WGAN mode collapse was seen.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "WGAN loss correlates with sample quality",
+            "GAN JS estimate correlates poorly",
+            "Standard GAN failed without batch norm",
+            "No mode collapse seen for WGAN"
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper says the loss curves help with debugging and hyperparameter searches, but it does not claim a new way to evaluate models. It invites research on better Lipschitz constraints than weight clipping.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Learning curves for debugging",
+            "Learning curves for hyperparameter searches",
+            "Not yet a new evaluation method",
+            "Better Lipschitz enforcement left open"
+          ]
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "This paper asks a basic question in unsupervised learning: what does it mean to learn a probability distribution? The classical answer is to pick a family of densities with parameters θ and choose the one that maximizes the likelihood of the real data. If the real distribution has a density, this amounts, asymptotically, to minimizing the Kullback-Leibler (KL) divergence between the real distribution and the model.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The problem this paper is concerned with is that of unsupervised learning. Mainly, what does it mean to learn a probability distribution? The classical answer to this is to learn a probability density. This is often done by defining a parametric family of densities ( P θ ) θ…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "If the real data distribution P r admits a density and P θ is the distribution of the parametrized density P θ , then, asymptotically, this amounts to minimizing the Kullback-Leibler divergence KL ( P r ∥ P θ )."
+              }
+            ]
+          },
+          {
+            "text": "There is a catch. Data such as images often sits on a low dimensional manifold, which is like a thin surface inside a much larger space. Then the model's support and the true support are unlikely to overlap in any meaningful amount, and the KL divergence is undefined or infinite. The usual patch is to add noise to the model, but in image models this noise makes samples blurry. The paper cites work where the best noise standard deviation was around 0.1 per pixel, with pixels scaled to [0, 1]. That is a lot of noise, and papers usually leave it out when they show samples.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "For this to make sense, we need the model density P θ to exist. This is not the case in the rather common situation where we are dealing with distributions supported by low dimensional manifolds. It is then unlikely that the model manifold and the true distribution’s support…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "The typical remedy is to add a noise term to the model distribution. This is why virtually all generative models described in the classical machine learning literature include a noise component. In the simplest case, one assumes a Gaussian noise with relatively high bandwidth…"
+              }
+            ]
+          },
+          {
+            "text": "An alternative is to draw a random variable Z from a fixed distribution and pass it through a neural network gθ that generates samples directly. This can represent distributions on low dimensional manifolds. Variational Auto-Encoders (VAEs) and Generative Adversarial Networks (GANs) follow this idea. VAEs focus on approximate likelihood, so they still need noise terms. GANs allow flexible objectives, but training them is described as delicate and unstable.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Rather than estimating the density of P r which may not exist, we can define a random variable Z with a fixed distribution p ( z ) and pass it through a parametric function g θ : Z →X (typically a neural network of some kind) that directly generates samples following a…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Variational Auto-Encoders (VAEs) [9] and Generative Adversarial Networks (GANs) [4] are well known examples of this approach. Because VAEs focus on the approximate likelihood of the examples, they share the limitation of the standard models and need to fiddle with additional…"
+              }
+            ]
+          },
+          {
+            "text": "The paper therefore studies how to measure the distance ρ between the model distribution and the real one. A weaker distance makes it easier for a sequence of distributions to converge, which makes it easier for the loss θ ↦ ρ(Pθ, Pr) to be continuous. A continuous loss is what gradient descent needs.",
+            "sources": [
+              {
+                "paraId": "p2-3",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In this paper, we direct our attention on the various ways to measure how close the model distribution and the real distribution are, or equivalently, on the various ways to define a distance or divergence ρ ( P θ , P r ). The most fundamental difference between such…"
+              },
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "In order to optimize the parameter θ , it is of course desirable to define our model distribution P θ in a manner that makes the mapping θ 7→ P θ continuous. Continuity means that when a sequence of parameters θ t converges to θ , the distributions P θ t also converge to P θ…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The distance the authors choose is the Earth Mover (EM) distance, also called Wasserstein-1. Imagine the two distributions as piles of soil. Among all plans for moving soil so one pile matches the other, EM is the cost of the cheapest plan. Formally, it is the infimum, over all joint distributions γ whose marginals are the two distributions, of the expected distance between x and y.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2 Different Distances",
+                "page": 4,
+                "quote": "W ( P r , P g ) = inf γ ∈ Π( P r , P g ) E ( x,y ) ∼ γ"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 Different Distances",
+                "page": 4,
+                "quote": "where Π( P r , P g ) denotes the set of all joint distributions γ ( x, y ) whose marginals are respectively P r and P g . Intuitively, γ ( x, y ) indicates how much “mass” must be transported from x to y in order to transform the distributions P r into the distribution P g .…"
+              }
+            ]
+          },
+          {
+            "text": "A simple example shows why this helps. Let P0 be uniform on a vertical line through the origin, and let Pθ be the same line shifted sideways to x = θ. Then EM equals |θ|, which shrinks smoothly as θ goes to 0. JS equals log 2 for every θ other than 0, KL is infinite, and total variation is 1. So only EM converges, and only EM gives a loss you can follow downhill.",
+            "sources": [
+              {
+                "paraId": "p4-6",
+                "section": "2 Different Distances",
+                "page": 4,
+                "quote": "Example 1 (Learning parallel lines) . Let Z ∼ U [0 , 1] the uniform distribution on the unit interval. Let P 0 be the distribution of (0 , Z ) ∈ R 2 (a 0 on the x-axis and the random variable Z on the y-axis), uniform on a straight vertical line passing through the origin.…"
+              },
+              {
+                "paraId": "p4-7",
+                "section": "2 Different Distances",
+                "page": 4,
+                "quote": "When θ t → 0, the sequence ( P θ t ) t ∈ N converges to P 0 under the EM distance, but does not converge at all under either the JS, KL, reverse KL, or TV divergences. Figure 1 illustrates this for the case of the EM and JS distances."
+              },
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "• The Jensen-Shannon (JS) divergence | • The Earth-Mover (EM) distance or Wasserstein-1 |  | ∥ x − y ∥ |  | , (1) | • W ( P 0 , P θ ) = | θ | , | • JS ( P 0 , P θ ) = | ( | log 2 if θ ̸ = 0 , 0 if θ = 0 , | • KL ( P θ ∥ P 0 ) = KL ( P 0 ∥ P θ ) = | ( | + ∞ if θ ̸ = 0 , 0 if θ…"
+              }
+            ]
+          },
+          {
+            "text": "Theorem 1 says that if g is continuous in θ, then W(Pr, Pθ) is continuous. If g is also locally Lipschitz and satisfies a regularity assumption, W is continuous everywhere and differentiable almost everywhere. These statements are false for JS and all the KLs. A corollary covers feedforward networks with smooth Lipschitz nonlinearities. Theorem 2 compares topologies: KL is the strongest, then JS and TV, and EM is the weakest.",
+            "sources": [
+              {
+                "paraId": "p5-3",
+                "section": "2 Different Distances",
+                "page": 5,
+                "quote": "Theorem 1. Let P r be a fixed distribution over X . Let Z be a random variable (e.g Gaussian) over another space Z . Let g : Z × R d →X be a function, that will be denoted g θ ( z ) with z the first coordinate and θ the second. Let P θ denote the distribution of g θ ( Z ) . Then,"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "2 Different Distances",
+                "page": 5,
+                "quote": "2. If g is locally Lipschitz and satisfies regularity assumption 1, then W ( P r , P θ ) is continuous everywhere, and differentiable almost everywhere."
+              },
+              {
+                "paraId": "p5-5",
+                "section": "2 Different Distances",
+                "page": 5,
+                "quote": "3. Statements 1-2 are false for the Jensen-Shannon divergence JS ( P r , P θ ) and all the KLs."
+              },
+              {
+                "paraId": "p5-7",
+                "section": "2 Different Distances",
+                "page": 5,
+                "quote": "Corollary 1. Let g θ be any feedforward neural network 4 parameterized by θ , and p ( z ) a prior over z such that E z ∼ p ( z ) [ ∥ z ∥ ] < ∞ (e.g. Gaussian, uniform, etc.)."
+              },
+              {
+                "paraId": "p5-9",
+                "section": "2 Different Distances",
+                "page": 5,
+                "quote": "4 By a feedforward neural network we mean a function composed by affine transformations and pointwise nonlinearities which are smooth Lipschitz functions (such as the sigmoid, tanh, elu, softplus, etc). Note : the statement is also true for rectifier nonlinearities but the…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "2 Different Distances",
+                "page": 6,
+                "quote": "Then assumption 1 is satisfied and therefore W ( P r , P θ ) is continuous everywhere and differentiable almost everywhere."
+              },
+              {
+                "paraId": "p6-2",
+                "section": "2 Different Distances",
+                "page": 6,
+                "quote": "All this shows that EM is a much more sensible cost function for our problem than at least the Jensen-Shannon divergence. The following theorem describes the relative strength of the topologies induced by these distances and divergences, with KL the strongest, followed by JS…"
+              }
+            ]
+          },
+          {
+            "text": "The infimum in the EM definition is intractable, so the paper uses the Kantorovich-Rubinstein duality. A critic network fw, with weights w in a compact space, is trained to maximize the gap between its average score on real samples and on generated samples. To keep fw Lipschitz, the weights are clamped to a box such as [-0.01, 0.01] after each update. Algorithm 1 uses α = 0.00005, c = 0.01, m = 64 and n_critic = 5 critic iterations per generator iteration, with RMSProp.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "3 Wasserstein GAN",
+                "page": 6,
+                "quote": "Again, Theorem 2 points to the fact that W ( P r , P θ ) might have nicer properties when optimized than JS ( P r , P θ ). However, the infimum in (1) is highly intractable. On the other hand, the Kantorovich-Rubinstein duality [22] tells us that"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "max w ∈W E x ∼ P r [ f w ( x )] − E z ∼ p ( z ) [ f w ( g θ ( z )] (3)"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "Now comes the question of finding the function f that solves the maximization problem in equation (2). To roughly approximate this, something that we can do is train a neural network parameterized with weights w lying in a compact space W and then backprop through E z ∼ p ( z…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "3 Wasserstein GAN",
+                "page": 8,
+                "quote": "Algorithm 1 WGAN, our proposed algorithm. All experiments in the paper used the default values α = 0.00005, c = 0.01, m = 64, n critic = 5."
+              },
+              {
+                "paraId": "p8-4",
+                "section": "3 Wasserstein GAN",
+                "page": 8,
+                "quote": "6: w ← w + α · RMSProp( w, g w ) 7: w ← clip( w, − c, c )"
+              }
+            ]
+          },
+          {
+            "text": "Because EM is differentiable almost everywhere, the authors argue the critic should be trained to optimality: a better critic gives more reliable gradients. For JS, a better discriminator saturates and gradients vanish. They also argue that training the critic to optimality makes mode collapse impossible, since mode collapse comes from the optimal generator for a fixed discriminator being a sum of deltas on the points the discriminator rates highest.",
+            "sources": [
+              {
+                "paraId": "p8-6",
+                "section": "3 Wasserstein GAN",
+                "page": 8,
+                "quote": "The fact that the EM distance is continuous and differentiable a.e. means that we can (and should) train the critic till optimality. The argument is simple, the more we train the critic, the more reliable gradient of the Wasserstein we get, which is actually useful by the…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "3 Wasserstein GAN",
+                "page": 8,
+                "quote": "Perhaps more importantly, the fact that we can train the critic till optimality makes it impossible to collapse modes when we do. This is due to the fact that mode collapse comes from the fact that the optimal generator for a fixed discriminator is a sum of deltas on the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation (1), W(Pr, Pg) = inf over γ of E‖x − y‖, says: among all ways of pairing up mass from the real and generated distributions, find the one with the smallest average travel distance. That smallest cost is the distance.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2 Different Distances",
+                "page": 4,
+                "quote": "W ( P r , P g ) = inf γ ∈ Π( P r , P g ) E ( x,y ) ∼ γ"
+              },
+              {
+                "paraId": "p4-4",
+                "section": "2 Different Distances",
+                "page": 4,
+                "quote": "where Π( P r , P g ) denotes the set of all joint distributions γ ( x, y ) whose marginals are respectively P r and P g . Intuitively, γ ( x, y ) indicates how much “mass” must be transported from x to y in order to transform the distributions P r into the distribution P g .…"
+              }
+            ]
+          },
+          {
+            "text": "Equation (2), the duality, says W(Pr, Pθ) equals the supremum, over 1-Lipschitz functions f, of E over real data of f(x) minus E over generated data of f(x). A 1-Lipschitz function cannot change faster than its inputs move apart. So you search for a function that scores real data high and fake data low, and the best gap equals EM. If the limit is K-Lipschitz instead, you get K times W.",
+            "sources": [
+              {
+                "paraId": "p6-7",
+                "section": "3 Wasserstein GAN",
+                "page": 6,
+                "quote": "E x ∼ P r [ f ( x )] − E x ∼ P θ [ f ( x )] (2)"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "3 Wasserstein GAN",
+                "page": 6,
+                "quote": "where the supremum is over all the 1-Lipschitz functions f : X → R . Note that if we replace ∥ f ∥ L ≤ 1 for ∥ f ∥ L ≤ K (consider K -Lipschitz for some constant K ), then we end up with K · W ( P r , P g ). Therefore, if we have a parameterized family of"
+              }
+            ]
+          },
+          {
+            "text": "Equation (3) swaps in the critic fw and the generator gθ(z). The critic's loss is its average score on real samples minus its average score on generated samples. This is EM up to a constant and the critic's limited capacity. Theorem 3 gives the generator's gradient: ∇θ W = −E over z of ∇θ f(gθ(z)). In words, the generator should move its samples in the direction where the critic's score rises.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "max w ∈W E x ∼ P r [ f w ( x )] − E z ∼ p ( z ) [ f w ( g θ ( z )] (3)"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "and if the supremum in (2) is attained for some w ∈W (a pretty strong assumption akin to what’s assumed when proving consistency of an estimator), this process would yield a calculation of W ( P r , P θ ) up to a multiplicative constant. Furthermore, we could consider…"
+              },
+              {
+                "paraId": "p7-6",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "∇ θ W ( P r , P θ ) = − E z ∼ p ( z ) [ ∇ θ f ( g θ ( z ))]"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "Now comes the question of finding the function f that solves the maximization problem in equation (2). To roughly approximate this, something that we can do is train a neural network parameterized with weights w lying in a compact space W and then backprop through E z ∼ p ( z…"
+              }
+            ]
+          },
+          {
+            "text": "For a standard GAN, the discriminator maximizes L(D, gθ) = E[log D(x)] on real data plus E[log(1 − D(x))] on generated data. This is a lower bound of 2 JS − 2 log 2. The paper plots ½ L + log 2, a lower bound of JS. The highest value JS can take is log 2, about 0.69.",
+            "sources": [
+              {
+                "paraId": "p11-3",
+                "section": "4.2 Meaningful loss metric",
+                "page": 11,
+                "quote": "In contrast, Figure 4 plots the evolution of the GAN estimate of the JS distance during GAN training. More precisely, during GAN training, the discriminator is trained to maximize"
+              },
+              {
+                "paraId": "p11-4",
+                "section": "4.2 Meaningful loss metric",
+                "page": 11,
+                "quote": "L ( D, g θ ) = E x ∼ P r [log D ( x )] + E x ∼ P θ [log(1 − D ( x ))]"
+              },
+              {
+                "paraId": "p11-5",
+                "section": "4.2 Meaningful loss metric",
+                "page": 11,
+                "quote": "which is is a lower bound of 2 JS ( P r , P θ ) − 2 log 2. In the figure, we plot the quantity"
+              },
+              {
+                "paraId": "p11-6",
+                "section": "4.2 Meaningful loss metric",
+                "page": 11,
+                "quote": "1 2 L ( D, g θ ) + log 2, which is a lower bound of the JS distance. This quantity clearly correlates poorly the sample quality. Note also that the"
+              },
+              {
+                "paraId": "p12-1",
+                "section": "4.2 Meaningful loss metric",
+                "page": 12,
+                "quote": "JS estimate usually stays constant or goes up instead of going down. In fact it often remains very close to log 2 ≈ 0.69 which is the highest value taken by the JS distance. In other words, the JS distance saturates, the discriminator has zero loss, and the generated samples…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The task is image generation on LSUN-Bedrooms, with 64x64 3-channel images. The baseline is DCGAN trained with the standard GAN procedure and the −log D trick. All experiments use the hyperparameters of Algorithm 1.",
+            "sources": [
+              {
+                "paraId": "p9-2",
+                "section": "4.1 Experimental Procedure",
+                "page": 9,
+                "quote": "We run experiments on image generation. The target distribution to learn is the LSUN-Bedrooms dataset [24] – a collection of natural images of indoor bedrooms. Our baseline comparison is DCGAN [18], a GAN with a convolutional architecture trained with the standard GAN…"
+              },
+              {
+                "paraId": "p8-1",
+                "section": "3 Wasserstein GAN",
+                "page": 8,
+                "quote": "Algorithm 1 WGAN, our proposed algorithm. All experiments in the paper used the default values α = 0.00005, c = 0.01, m = 64, n critic = 5."
+              }
+            ]
+          },
+          {
+            "text": "For a meaningful loss, the authors train the critic well before each generator update, so the loss estimates EM up to constant factors. They ran a DCGAN generator and also replaced the generator, or both generator and critic, with a 4-layer ReLU-MLP with 512 hidden units. Figure 3 shows that the loss curves correlate well with visual sample quality. When both networks were MLPs with high learning rates and training failed, the loss and the samples both stayed constant.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "4.2 Meaningful loss metric",
+                "page": 10,
+                "quote": "Because the WGAN algorithm attempts to train the critic f (lines 2–8 in Algorithm 1) relatively well before each generator update (line 10 in Algorithm 1), the loss function at this point is an estimate of the EM distance, up to constant factors related to the way we…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "4.2 Meaningful loss metric",
+                "page": 10,
+                "quote": "Our first experiment illustrates how this estimate correlates well with the quality of the generated samples. Besides the convolutional DCGAN architecture, we also ran experiments where we replace the generator or both the generator and the critic by 4-layer ReLU-MLP with 512…"
+              },
+              {
+                "paraId": "p10-3",
+                "section": "4.2 Meaningful loss metric",
+                "page": 10,
+                "quote": "Figure 3 plots the evolution of the WGAN estimate (3) of the EM distance during WGAN training for all three architectures. The plots clearly show that these curves correlate well with the visual quality of the generated samples."
+              },
+              {
+                "paraId": "t10",
+                "section": "Tables, captions and short text (page 10)",
+                "page": 10,
+                "quote": "Figure 3: Training curves and samples at different stages of training. We can see a clear correlation between lower error and better sample quality. Upper left: the generator is an MLP with 4 hidden layers and 512 units at each layer. The loss decreases constistently as…"
+              }
+            ]
+          },
+          {
+            "text": "In contrast, the GAN's JS estimate correlates poorly with sample quality. It usually stays constant or goes up, and it often remains very close to log 2. In Figure 4, the DCGAN samples improve while the JS estimate increases or stays constant. The authors say this is the first time in GAN literature that the loss shows properties of convergence.",
+            "sources": [
+              {
+                "paraId": "p11-6",
+                "section": "4.2 Meaningful loss metric",
+                "page": 11,
+                "quote": "1 2 L ( D, g θ ) + log 2, which is a lower bound of the JS distance. This quantity clearly correlates poorly the sample quality. Note also that the"
+              },
+              {
+                "paraId": "p12-1",
+                "section": "4.2 Meaningful loss metric",
+                "page": 12,
+                "quote": "JS estimate usually stays constant or goes up instead of going down. In fact it often remains very close to log 2 ≈ 0.69 which is the highest value taken by the JS distance. In other words, the JS distance saturates, the discriminator has zero loss, and the generated samples…"
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "Figure 4: JS estimates for an MLP generator (upper left) and a DCGAN generator (upper right) trained with the standard GAN procedure. Both had a DCGAN discriminator. Both curves have increasing error . Samples get better for the DCGAN but the JS estimate increases or stays…"
+              },
+              {
+                "paraId": "p10-4",
+                "section": "4.2 Meaningful loss metric",
+                "page": 10,
+                "quote": "To our knowledge, this is the first time in GAN literature that such a property is shown, where the loss of the GAN shows properties of convergence. This property is extremely useful when doing research in adversarial networks as one does not need"
+              }
+            ]
+          },
+          {
+            "text": "For stability, they tried three generators: a DCGAN generator, a DCGAN generator without batch normalization and with a constant number of filters, and a 4-layer ReLU-MLP with 512 hidden units. Samples were not cherry-picked. With the DCGAN generator, both algorithms gave high quality samples. Without batch normalization, the standard GAN failed to learn while WGAN still produced samples. With the MLP generator, WGAN gave lower quality than DCGAN but higher quality than the GAN MLP, which showed significant mode collapse. In no experiment did they see evidence of mode collapse for WGAN.",
+            "sources": [
+              {
+                "paraId": "p12-4",
+                "section": "4.3 Improved stability",
+                "page": 12,
+                "quote": "One of the benefits of WGAN is that it allows us to train the critic till optimality. When the critic is trained to completion, it simply provides a loss to the generator that we can train as any other neural network. This tells us that we no longer need to balance generator…"
+              },
+              {
+                "paraId": "p12-5",
+                "section": "4.3 Improved stability",
+                "page": 12,
+                "quote": "We observe that WGANs are much more robust than GANs when one varies the architectural choices for the generator. We illustrate this by running experiments on three generator architectures: (1) a convolutional DCGAN generator, (2) a convolutional DCGAN generator without batch…"
+              },
+              {
+                "paraId": "p12-6",
+                "section": "4.3 Improved stability",
+                "page": 12,
+                "quote": "Figures 5, 6, and 7 show samples generated for these three architectures using both the WGAN and GAN algorithms. We refer the reader to Appendix F for full sheets of generated samples. Samples were not cherry-picked."
+              },
+              {
+                "paraId": "t12",
+                "section": "Tables, captions and short text (page 12)",
+                "page": 12,
+                "quote": "In no experiment did we see evidence of mode collapse for the WGAN algorithm."
+              },
+              {
+                "paraId": "t13",
+                "section": "Tables, captions and short text (page 13)",
+                "page": 13,
+                "quote": "Figure 5: Algorithms trained with a DCGAN generator. Left: WGAN algorithm. Right: standard GAN formulation. Both algorithms produce high quality samples. | Figure 6: Algorithms trained with a generator without batch normalization and constant number of filters at every layer…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors call weight clipping a clearly terrible way to enforce a Lipschitz constraint. A large clipping value makes it slow to train the critic to optimality. A small one can cause vanishing gradients when there are many layers or no batch normalization. They tried variants such as projecting weights onto a sphere with little difference, and kept clipping for its simplicity.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "Weight clipping is a clearly terrible way to enforce a Lipschitz constraint. If the clipping parameter is large, then it can take a long time for any weights to reach their limit, thereby making it harder to train the critic till optimality. If the clipping is small, this can…"
+              }
+            ]
+          },
+          {
+            "text": "They do not claim the critic loss is a new method to evaluate generative models. The scaling factor depends on the critic's architecture, so comparing models with different critics is hard. A critic with finite capacity also makes it unclear how close the estimate is to the true EM distance. The argument that the process is principled assumes the supremum is attained, which they call a pretty strong assumption.",
+            "sources": [
+              {
+                "paraId": "p11-2",
+                "section": "4.2 Meaningful loss metric",
+                "page": 11,
+                "quote": "However, we do not claim that this is a new method to quantitatively evaluate generative models yet. The constant scaling factor that depends on the critic’s architecture means it’s hard to compare models with different critics. Even more, in practice the fact that the critic…"
+              },
+              {
+                "paraId": "p7-3",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "and if the supremum in (2) is attained for some w ∈W (a pretty strong assumption akin to what’s assumed when proving consistency of an estimator), this process would yield a calculation of W ( P r , P θ ) up to a multiplicative constant. Furthermore, we could consider…"
+              }
+            ]
+          },
+          {
+            "text": "As a negative result, WGAN training sometimes became unstable with momentum-based optimizers such as Adam (with β1 > 0) on the critic, or with high learning rates. They switched to RMSProp.",
+            "sources": [
+              {
+                "paraId": "p12-3",
+                "section": "4.2 Meaningful loss metric",
+                "page": 12,
+                "quote": "Finally, as a negative result, we report that WGAN training becomes unstable at times when one uses a momentum based optimizer such as Adam [8] (with β 1 > 0) on the critic, or when one uses high learning rates. Since the loss for the critic is nonstationary, momentum based…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper names its own open item: enforcing Lipschitz constraints in neural networks, which it leaves for further investigation and encourages others to improve. In related work, it places WGAN among Integral Probability Metrics, where the choice of function class changes the metric a lot. With 1-Lipschitz functions you get EM, and with functions bounded between -1 and 1 you get total variation.",
+            "sources": [
+              {
+                "paraId": "p7-8",
+                "section": "3 Wasserstein GAN",
+                "page": 7,
+                "quote": "Weight clipping is a clearly terrible way to enforce a Lipschitz constraint. If the clipping parameter is large, then it can take a long time for any weights to reach their limit, thereby making it harder to train the critic till optimality. If the clipping is small, this can…"
+              },
+              {
+                "paraId": "p13-1",
+                "section": "5 Related Work",
+                "page": 13,
+                "quote": "There’s been a number of works on the so called Integral Probability Metrics (IPMs) [15]. Given F a set of functions from X to R , we can define"
+              },
+              {
+                "paraId": "p14-1",
+                "section": "5 Related Work",
+                "page": 14,
+                "quote": "when F is the set of 1-Lipschitz functions. Furthermore, if F is the set of K - Lipschitz functions, we get K · W ( P r , P θ ) = d F ( P r , P θ )."
+              },
+              {
+                "paraId": "p14-2",
+                "section": "5 Related Work",
+                "page": 14,
+                "quote": "• When F is the set of all measurable functions bounded between -1 and 1 (or all continuous functions between -1 and 1), we retrieve d F ( P r , P θ ) = δ ( P r , P θ ) the total variation distance [15]. This already tells us that going from 1-Lipschitz to 1-Bounded functions…"
+              }
+            ]
+          },
+          {
+            "text": "It links Energy-based GANs to total variation, so they may share the problem of not being able to train the discriminator to optimality. It discusses MMD and Generative Moment Matching Networks, which avoid a separate network but have cost growing quadratically with the number of samples. It also notes work on Wasserstein distances for Restricted Boltzmann Machines and new algorithms for computing Wasserstein distances, which it thinks could lead to new ways of evaluating generative models.",
+            "sources": [
+              {
+                "paraId": "p14-3",
+                "section": "5 Related Work",
+                "page": 14,
+                "quote": "• Energy-based GANs (EBGANs) [25] can be thought of as the generative approach to the total variation distance. This connection is stated and proven in depth in Appendix D. At the core of the connection is that the discriminator will play the role of f maximizing equation (4)…"
+              },
+              {
+                "paraId": "p14-4",
+                "section": "5 Related Work",
+                "page": 14,
+                "quote": "Since the total variation distance displays the same regularity as the JS, it can be seen that EBGANs will suffer from the same problems of classical GANs regarding not being able to train the discriminator till optimality and thus limiting itself to very imperfect gradients."
+              },
+              {
+                "paraId": "p14-6",
+                "section": "5 Related Work",
+                "page": 14,
+                "quote": "The great aspect of MMD is that via the kernel trick there is no need to train a separate network to maximize equation (4) for the ball of a RKHS. However, this has the disadvantage that evaluating the MMD distance has computational cost that grows quadratically with the…"
+              },
+              {
+                "paraId": "p15-1",
+                "section": "5 Related Work",
+                "page": 15,
+                "quote": "• Generative Moment Matching Networks (GMMNs) [10, 2] are the generative counterpart of MMD. By backproping through the kernelized formula for equation (4), they directly optimize d MMD ( P r , P θ ) (the IPM when F is as in the previous item). As mentioned, this has the…"
+              },
+              {
+                "paraId": "p15-3",
+                "section": "5 Related Work",
+                "page": 15,
+                "quote": "On another great line of research, the recent work of [14] has explored the use of Wasserstein distances in the context of learning for Restricted Boltzmann Machines for discrete spaces. The motivations at a first glance might seem quite different, since the manifold setting…"
+              },
+              {
+                "paraId": "p15-4",
+                "section": "5 Related Work",
+                "page": 15,
+                "quote": "Finally, the work of [3] shows new algorithms for calculating Wasserstein distances between different distributions. We believe this direction is quite important, and perhaps could lead to new ways of evaluating generative models."
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Prior sample z] --> B[Generator g theta]\nB --> C[Generated samples]\nR[Real data batch] --> D[Critic f w]\nC --> D\nD --> E[Critic objective: mean real score minus mean fake score]\nE --> F[Update w with RMSProp]\nF --> G[Clip w to range minus c to c]\nG --> H{Done n critic steps?}\nH -->|No| R\nH -->|Yes| I[Sample new z batch]\nI --> J[Generator loss from critic score]\nJ --> K[Update theta with RMSProp]\nK --> A",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning"
+    "readTimeMin": 7,
+    "prerequisites": [
+      {
+        "name": "Generative Adversarial Networks",
+        "explainer": "A GAN has a generator that makes fake samples from random noise and a discriminator that tries to tell fake from real. They train against each other, and the generator improves as it fools the discriminator."
+      },
+      {
+        "name": "Probability distances (KL and JS divergence)",
+        "explainer": "These numbers measure how different two distributions are. KL is asymmetric and can be infinite when one distribution puts mass where the other has none. JS is a symmetric, bounded version built from KL."
+      },
+      {
+        "name": "Lipschitz functions",
+        "explainer": "A function is K-Lipschitz if its output changes by at most K times the change in its input. It cannot be arbitrarily steep, which keeps gradients well behaved."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "gan",
+      "wasserstein",
+      "generative-models",
+      "deep-learning",
+      "optimization"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Train a small GAN and a WGAN with weight clipping on MNIST, using PyTorch. Plot the critic loss and the GAN discriminator loss next to generated samples over training. See which curve tracks sample quality better, then try different clipping values and n_critic settings."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
