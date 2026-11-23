@@ -24,31 +24,418 @@
     "cs.CL"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2308.08155",
   "pageUrl": "https://arxiv.org/abs/2308.08155",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "AutoGen is an open-source framework that allows developers to build LLM applications via multiple agents that can converse with each other to accomplish tasks. AutoGen agents are customizable, conversable, and can operate in various modes that employ combinations of LLMs, human inputs, and tools. Using AutoGen, developers can also flexibly define agent interaction behaviors. Both natural language and computer code can be used to program flexible conversation patterns for different applications. AutoGen serves as a generic infrastructure to build diverse applications of various complexities and LLM capacities. Empirical studies demonstrate the effectiveness of the framework in many example applications, with domains ranging from mathematics, coding, question answering, operations research, online decision-making, entertainment, etc.",
   "content": {
-    "kind": "abstract",
-    "hook": "Make AI agents talk to each other to finish a task",
-    "whyItMatters": "AutoGen is a popular framework for building multi-agent applications.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "What if AI agents just chatted to build your app? Meet AutoGen",
+    "whyItMatters": "It shows how to build complex LLM apps by letting specialised agents talk, with less code and human control.",
+    "heroStat": {
+      "value": "430 → 100 lines",
+      "label": "Core OptiGuide workflow code shrank from over 430 lines to 100 lines with AutoGen"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "LLM tasks keep getting more complex. One agent is often not enough, but building several agents backed by LLMs, humans and tools, and coordinating them, takes a lot of custom effort for each new application.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Tasks grow more complex",
+            "Agents need LLMs, humans, tools",
+            "Every app needs its own conversation pattern",
+            "Developers redo the plumbing each time"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Treat every workflow as a conversation between agents. Make each agent conversable, meaning it can receive, react and respond to messages. Then program the conversation itself, using natural language, code, or both.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Conversable, customizable agents",
+            "Conversation programming",
+            "Mix natural language and Python"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Agents share send, receive and generate_reply. When an agent gets a message, it auto-replies unless a termination condition is met. A GroupChatManager can pick the next speaker dynamically and broadcast replies.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Agent A sends message] --> B[Agent B receives]\nB --> C[generate_reply]\nC --> D{Terminate?}\nD -- No --> E[Reply sent back]\nE --> A\nD -- Yes --> F[Stop]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "In the OptiGuide coding ablation on 100 tasks, the multi-agent design raised the F-1 score for spotting unsafe code by 8% with GPT-4 and 35% with GPT-3.5-turbo, compared with a single agent.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% F-1 gain for identifying unsafe code, multi-agent vs single-agent (higher is better)",
+          "data": [
+            {
+              "label": "GPT-4",
+              "value": 8,
+              "highlight": false
+            },
+            {
+              "label": "GPT-3.5-turbo",
+              "value": 35,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors present AutoGen as an open-source, general framework for reusing, customizing and extending agents. They call the work early and experimental, and plan to study agent topologies, human-automation balance and safety.",
+        "visual": {
+          "kind": "stat",
+          "value": "6",
+          "label": "example applications built with AutoGen in the paper"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Large language models (LLMs) are now a key building block for agents, which are programs that use an LLM to reason, use tools and react to new observations. As tasks get bigger, an intuitive way to scale up is to have several agents cooperate. The paper notes that earlier work suggests multiple agents can encourage divergent thinking, improve factuality and reasoning, and provide validation.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Large language models (LLMs) are becoming a crucial building block in developing powerful agents that utilize LLMs for reasoning, tool usage, and adapting to new observations (Yao et al., 2022; Xi et al., 2023; Wang et al., 2023b) in many real-world tasks. Given the expanding…"
+              }
+            ]
+          },
+          {
+            "text": "The authors ask how to make it easier to build LLM applications across many domains and complexities using this multi-agent approach. Their answer is multi-agent conversation. They give three reasons it should work. First, chat-optimized LLMs such as GPT-4 can take feedback, so agents can cooperate by giving and asking for reasoning, critiques and validation. Second, one LLM can show many capabilities depending on how it is prompted, so differently configured agents can complement each other. Third, LLMs solve complex tasks better when the tasks are broken into simpler subtasks, and conversations can split and merge work naturally.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Our insight is to use multi-agent conversations to achieve it. There are at least three reasons confirming its general feasibility and utility thanks to recent advances in LLMs: First, because chatoptimized LLMs (e.g., GPT-4) show the ability to incorporate feedback, LLM…"
+              }
+            ]
+          },
+          {
+            "text": "Two design questions follow. How do you build agents that are capable, reusable and customizable? And how do you offer one simple interface for many conversation patterns, such as single-turn or multi-turn dialogs, different levels of human involvement, and static or dynamic flows? If these are not answered well, the framework would be limited in scope.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "Our insight is to use multi-agent conversations to achieve it. There are at least three reasons confirming its general feasibility and utility thanks to recent advances in LLMs: First, because chatoptimized LLMs (e.g., GPT-4) show the ability to incorporate feedback, LLM…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "AutoGen is an open-source framework built on two ideas. The first is customizable, conversable agents. A conversable agent is an entity with a role that can pass messages to other agents, receive messages, and keep an internal context based on what it has sent and received. Its abilities can come from LLMs, humans, tools, or a mix.",
+            "sources": [
+              {
+                "paraId": "p2-4",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "1 Customizable and conversable agents. AutoGen uses a generic design of agents that can leverage LLMs, human inputs, tools, or a combination of them. The result is that developers can easily and quickly create agents with different roles (e.g., agents to write code, execute…"
+              },
+              {
+                "paraId": "p3-3",
+                "section": "2 The AutoGen Framework",
+                "page": 3,
+                "quote": "In AutoGen , a conversable agent is an entity with a specific role that can pass messages to send and receive information to and from other conversable agents, e.g., to start or continue a conversation. It maintains its internal context based on sent and received messages and…"
+              }
+            ]
+          },
+          {
+            "text": "LLM-backed agents can role-play, infer state from the conversation history, give and adapt to feedback, and write code. AutoGen also adds an enhanced LLM inference layer with result caching, error handling and message templating. Human-backed agents ask a person for input at certain rounds, and the configuration controls how often, with an option for the human to skip. Tool-backed agents can run code or call functions that an LLM suggests.",
+            "sources": [
+              {
+                "paraId": "p3-4",
+                "section": "2 The AutoGen Framework",
+                "page": 3,
+                "quote": "Agent capabilities powered by LLMs, humans, and tools. Since an agent’s capabilities directly influence how it processes and responds to messages, AutoGen allows flexibility to endow its agents with various capabilities. AutoGen supports many common composable capabilities…"
+              }
+            ]
+          },
+          {
+            "text": "ConversableAgent is the highest-level built-in class. Two pre-configured subclasses cover common cases: AssistantAgent, backed by LLMs, and UserProxyAgent, which acts as a human proxy and can solicit human input or execute code and function calls. In the paper's example, the assistant writes a solution, the user proxy runs the code or asks the human, and the result goes back to the assistant as feedback.",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "2 The AutoGen Framework",
+                "page": 3,
+                "quote": "Agent customization and cooperation. Based on application-specific needs, each agent can be configured to have a mix of basic back-end types to display complex behavior in multi-agent conversations. AutoGen allows easy creation of agents with specialized capabilities and…"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "2 The AutoGen Framework",
+                "page": 3,
+                "quote": "In the example on the right-hand side of Figure 1, an LLM-backed assistant agent and a tooland human-backed user proxy agent are deployed together to tackle a task. Here, the assistant agent generates a solution with the help of LLMs and passes the solution to the user proxy…"
+              }
+            ]
+          },
+          {
+            "text": "The second idea is conversation programming, which has two parts: computation (what actions an agent takes to produce a reply) and control flow (the order or conditions under which those happen). Both are conversation-centric. Agents have unified interfaces: send, receive and generate_reply. With the default auto-reply mechanism, an agent that receives a message automatically calls generate_reply and sends the answer back, unless a termination condition is met. So the conversation proceeds without a separate control plane, which is a special module that directs the flow.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "2 The AutoGen Framework",
+                "page": 4,
+                "quote": "As a solution to the above problem, AutoGen utilizes conversation programming , a paradigm that considers two concepts: the first is computation – the actions agents take to compute their response in a multi-agent conversation. And the second is control flow – the sequence…"
+              },
+              {
+                "paraId": "p5-1",
+                "section": "2 The AutoGen Framework",
+                "page": 5,
+                "quote": "1. Unified interfaces and auto-reply mechanisms for automated agent chat. Agents in AutoGen have unified conversation interfaces for performing the corresponding conversationcentric computation, including a send/receive function for sending/receiving messages and a generate…"
+              }
+            ]
+          },
+          {
+            "text": "Control can use natural language, for example the AssistantAgent's system message tells it to fix errors and to reply TERMINATE when tasks are done. It can also use Python, for example to set termination conditions, the human input mode, the maximum number of auto replies, or custom registered reply functions. The two can transition into each other through LLM calls inside reply functions or LLM-proposed function calls. Dynamic flows come from custom reply functions, function calls, or the built-in GroupChatManager, which selects the next speaker and broadcasts the reply.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "2 The AutoGen Framework",
+                "page": 5,
+                "quote": "1. Unified interfaces and auto-reply mechanisms for automated agent chat. Agents in AutoGen have unified conversation interfaces for performing the corresponding conversationcentric computation, including a send/receive function for sending/receiving messages and a generate…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "2 The AutoGen Framework",
+                "page": 5,
+                "quote": "In the conversation programming paradigm, one can realize multi-agent conversations of diverse patterns. In addition to static conversation with predefined flow, AutoGen also supports dynamic conversation flows with multiple agents. AutoGen provides two general ways to…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "This paper has no mathematical equations or loss functions. Its core rules are better described in words. Rule one is the auto-reply rule: when an agent receives a message, it generates a reply and sends it back to the sender, and this repeats until a termination condition is satisfied. That one rule produces a whole conversation once the reply functions are registered and the first message is sent.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "2 The AutoGen Framework",
+                "page": 5,
+                "quote": "1. Unified interfaces and auto-reply mechanisms for automated agent chat. Agents in AutoGen have unified conversation interfaces for performing the corresponding conversationcentric computation, including a send/receive function for sending/receiving messages and a generate…"
+              }
+            ]
+          },
+          {
+            "text": "Rule two is the group chat loop. The GroupChatManager repeats three steps: dynamically select a speaker, collect that speaker's response, and broadcast the message to the other agents. Speaker selection uses a role-play style prompt.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "3 Applications of AutoGen",
+                "page": 9,
+                "quote": "AutoGen provides native support for a dynamic group chat communication pattern, in which participating agents share the same context and converse with the others in a dynamic manner instead of following a pre-defined order. Dynamic group chat relies on ongoing conversations…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "The authors build six applications. In math problem solving (A1), a system made by reusing two built-in agents was evaluated on the MATH dataset, over 120 randomly selected level-5 problems and over the entire test set. They compared it with Multi-Agent Debate, LangChain ReAct, vanilla GPT-4, ChatGPT + Code Interpreter and ChatGPT + Plugin (Wolfram Alpha). They report that the built-in agents performed better out of the box, even compared with commercial products. Setting human input mode to ALWAYS adds a human in the loop, and a third scenario lets multiple humans join. ChatGPT was not run on the whole dataset because of manual effort and hourly message limits.",
+            "sources": [
+              {
+                "paraId": "p6-2",
+                "section": "3 Applications of AutoGen",
+                "page": 6,
+                "quote": "( Scenario 1 ) We are able to build a system for autonomous math problem solving by directly reusing two built-in agents from AutoGen . We evaluate our system and several alternative approaches, including open-source methods such as Multi-Agent Debate (Liang et al., 2023),…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "3 Applications of AutoGen",
+                "page": 6,
+                "quote": "5 We did not evaluate ChatGPT on the whole dataset since it requires substantial manual effort and is restricted by its hourly message-number limitation. Multi-agent debate and LangChain ReAct were also not evaluated since they underperformed vanilla GPT-4 on the smaller test…"
+              }
+            ]
+          },
+          {
+            "text": "In Retrieval-augmented Chat (A2), a retrieval-augmented user proxy with a vector database and a retrieval-augmented assistant answer questions. On Natural Questions they compared against DPR (Dense Passage Retrieval). A novel interactive retrieval feature lets the assistant reply UPDATE CONTEXT when the retrieved text lacks the answer, which triggers more retrieval. An ablation where the assistant says I don't know instead showed the feature plays a non-trivial role.",
+            "sources": [
+              {
+                "paraId": "p6-3",
+                "section": "3 Applications of AutoGen",
+                "page": 6,
+                "quote": "Retrieval augmentation has emerged as a practical and effective approach for mitigating the intrinsic limitations of LLMs by incorporating external documents. In this section, we employ AutoGen to build a Retrieval-Augmented Generation (RAG) system (Lewis et al., 2020; Parvez…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "3 Applications of AutoGen",
+                "page": 7,
+                "quote": "We evaluate Retrieval-augmented Chat in both question-answering and code-generation scenarios. ( Scenario 1 ) We first perform an evaluation regarding natural question answering on the Natural Questions dataset (Kwiatkowski et al., 2019) and report results in Figure 4b. In…"
+              }
+            ]
+          },
+          {
+            "text": "In ALFWorld (A3), a household decision-making benchmark, a two-agent system with an assistant and an executor integrates ReAct prompting. Adding a grounding agent that supplies commonsense hints when errors start repeating gave a 15% performance gain on average on 134 unseen tasks. The ReAct baseline used text-davinci-003 as its backend.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "3 Applications of AutoGen",
+                "page": 8,
+                "quote": "In this subsection, we demonstrate how AutoGen can be used to develop effective applications that involve interactive or online decision making. We perform the study using the ALFWorld (Shridhar et al., 2021) benchmark, which includes a diverse collection of synthetic…"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "3 Applications of AutoGen",
+                "page": 8,
+                "quote": "With AutoGen , we implemented a two-agent system to solve tasks from ALFWorld. It consists of an LLM-backed assistant agent responsible for suggesting plans to conduct a task and an executor agent responsible for executing actions in the ALFWorld environments. This system…"
+              }
+            ]
+          },
+          {
+            "text": "In multi-agent coding (A4), based on OptiGuide, a Commander coordinates a Writer and a Safeguard. AutoGen cut the core workflow code from over 430 lines to 100 lines. Compared with ChatGPT + Code Interpreter, the AutoGen version saved around 3x of user time and reduced user interactions by 3 to 5 times on average. On 100 coding tasks, half safe and half unsafe, the multi-agent design improved the F-1 score for identifying unsafe code by 8% with GPT-4 and 35% with GPT-3.5-turbo over a single agent.",
+            "sources": [
+              {
+                "paraId": "p8-3",
+                "section": "3 Applications of AutoGen",
+                "page": 8,
+                "quote": "In this subsection, we use AutoGen to build a multi-agent coding system based on OptiGuide (Li et al., 2023a), a system that excels at writing code to interpret optimization solutions and answer user questions, such as exploring the implications of changing a supply-chain…"
+              },
+              {
+                "paraId": "p8-4",
+                "section": "3 Applications of AutoGen",
+                "page": 8,
+                "quote": "With AutoGen the core workflow code for OptiGuide was reduced from over 430 lines to 100 lines, leading to significant productivity improvement. We provide a detailed comparison of user experience with ChatGPT+Code Interpreter and AutoGen -based OptiGuide in Appendix D, where…"
+              }
+            ]
+          },
+          {
+            "text": "For dynamic group chat (A5), a pilot study on 12 manually crafted complex tasks found that a role-play prompt for speaker selection often worked better than a purely task-based prompt, with a higher success rate and fewer LLM calls. In Conversational Chess (A6), a board agent checks every move for legality. When it was removed and only a prompt asked players to play legally, illegal moves disrupted the games.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "3 Applications of AutoGen",
+                "page": 9,
+                "quote": "AutoGen provides native support for a dynamic group chat communication pattern, in which participating agents share the same context and converse with the others in a dynamic manner instead of following a pre-defined order. Dynamic group chat relies on ongoing conversations…"
+              },
+              {
+                "paraId": "p9-3",
+                "section": "3 Applications of AutoGen",
+                "page": 9,
+                "quote": "With AutoGen , we enabled two essential features: (1) Natural, flexible, and engaging game dynamics, enabled by the customizable agent design in AutoGen . Conversational Chess supports a range of game-play patterns, including AI-AI, AI-human, and human-human, with seamless…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors say the work is still in its early experimental stages. Some evidence is small or partial: the group chat finding comes from a pilot study on 12 tasks, and some baselines were not run on every dataset, with the reasons given in the paper. Adding more agents and more degrees of freedom may bring new safety challenges that need more study.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "4 Discussion",
+                "page": 10,
+                "quote": "Although this work is still in its early experimental stages, it paves the way for numerous future directions and research opportunities. For instance, we can explore effective integration of existing agent implementations into our multi-agent framework and investigate the…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "3 Applications of AutoGen",
+                "page": 9,
+                "quote": "AutoGen provides native support for a dynamic group chat communication pattern, in which participating agents share the same context and converse with the others in a dynamic manner instead of following a pre-defined order. Dynamic group chat relies on ongoing conversations…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "3 Applications of AutoGen",
+                "page": 6,
+                "quote": "5 We did not evaluate ChatGPT on the whole dataset since it requires substantial manual effort and is restricted by its hourly message-number limitation. Multi-agent debate and LangChain ReAct were also not evaluated since they underperformed vanilla GPT-4 on the smaller test…"
+              }
+            ]
+          },
+          {
+            "text": "The paper also lists broader concerns. Human participation means user data and conversations must be protected. LLM biases can show up in agent conversations. Multi-agent systems need clear accountability and traceable decisions. Users need to understand what the system can and cannot do. Letting LLM agents change external environments through code execution or function calls, such as installing packages, could be risky and needs safeguards.",
+            "sources": [
+              {
+                "paraId": "p10-3",
+                "section": "4 Discussion",
+                "page": 10,
+                "quote": "• Privacy and Data Protection: The framework allows for human participation in conversations between agents. It is important to ensure that user data and conversations are protected, and that developers use appropriate measures to safeguard privacy. • Bias and Fairness: LLMs…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The authors name several directions: integrating existing agent implementations into the framework, finding the best balance between automation and human control, and studying which strategies, such as agent topology and conversation patterns, give the most effective and efficient multi-agent conversations. They also point to Appendix B for usage guidelines and further future work, and they welcome contributions from the community.",
+            "sources": [
+              {
+                "paraId": "p10-1",
+                "section": "4 Discussion",
+                "page": 10,
+                "quote": "Although this work is still in its early experimental stages, it paves the way for numerous future directions and research opportunities. For instance, we can explore effective integration of existing agent implementations into our multi-agent framework and investigate the…"
+              },
+              {
+                "paraId": "p10-2",
+                "section": "4 Discussion",
+                "page": 10,
+                "quote": "We provide more discussion in Appendix B, including guidelines for using AutoGen and direction of future work. We hope AutoGen will help improve many LLM applications in terms of speed of development, ease of experimentation, and overall effectiveness and safety. We actively…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nD[Developer] --> DEF[Define conversable agents]\nDEF --> AA[AssistantAgent LLM backed]\nDEF --> UP[UserProxyAgent human and tool backed]\nDEF --> GM[GroupChatManager]\nD --> REG[Register custom reply functions]\nD --> INIT[initiate_chat]\nINIT --> SEND[send message]\nSEND --> RECV[receive message]\nRECV --> GEN[generate_reply]\nGEN --> TERM{Termination condition met?}\nTERM -- No --> SEND\nTERM -- Yes --> END[Conversation ends]\nGM --> GEN",
     "figures": [],
     "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "ai",
-      "nlp"
+    "readTimeMin": 5,
+    "prerequisites": [
+      {
+        "name": "Large language models and prompting",
+        "explainer": "An LLM like GPT-4 predicts text from instructions called prompts. Changing the prompt, such as giving it a role, changes how it behaves. AutoGen uses this to make different agents from the same model."
+      },
+      {
+        "name": "LLM agents and tool use",
+        "explainer": "An agent wraps an LLM so it can act: write code, call functions or search documents, then read the results and decide the next step. Tools give the model abilities that text alone cannot."
+      },
+      {
+        "name": "Basic Python and message passing",
+        "explainer": "The paper's examples use Python classes and functions. Message passing means components communicate by sending and receiving messages, like two people in a chat, instead of calling one big shared routine."
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "tags": [
+      "multi-agent",
+      "llm-agents",
+      "autogen",
+      "conversation-programming",
+      "frameworks"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a two-agent code helper: an LLM assistant that writes Python to answer data questions about a CSV file, and a user proxy that runs the code and sends errors back. Then add a third Safeguard agent that reviews code before it runs."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
