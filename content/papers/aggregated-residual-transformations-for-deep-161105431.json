@@ -14,30 +14,638 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1611.05431",
   "pageUrl": "https://arxiv.org/abs/1611.05431",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "We present a simple, highly modularized network architecture for image classification. Our network is constructed by repeating a building block that aggregates a set of transformations with the same topology. Our simple design results in a homogeneous, multi-branch architecture that has only a few hyper-parameters to set. This strategy exposes a new dimension, which we call \"cardinality\" (the size of the set of transformations), as an essential factor in addition to the dimensions of depth and width. On the ImageNet-1K dataset, we empirically show that even under the restricted condition of maintaining complexity, increasing cardinality is able to improve classification accuracy. Moreover, increasing cardinality is more effective than going deeper or wider when we increase the capacity. Our models, named ResNeXt, are the foundations of our entry to the ILSVRC 2016 classification task in which we secured 2nd place. We further investigate ResNeXt on an ImageNet-5K set and the COCO detection set, also showing better results than its ResNet counterpart. The code and models are publicly available online.",
   "content": {
-    "kind": "abstract",
-    "hook": "ResNet plus many parallel paths equals ResNeXt",
-    "whyItMatters": "It added a new dimension, cardinality, for improving accuracy without more cost.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "32 small paths beat one big block: how ResNeXt out-scored ResNet-200",
+    "whyItMatters": "Shows a simple, repeatable block design can raise accuracy at equal compute, by adding \"cardinality\" beyond depth and width.",
+    "heroStat": {
+      "value": "~50%",
+      "label": "complexity of ResNeXt-101 (32×4d), yet it beats ResNet-200 on ImageNet-1K top-1 error (21.2% vs 21.7%)"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Designing image networks means choosing many settings: width, filter sizes, strides. VGG and ResNet keep it simple by stacking identical blocks. Inception is accurate but needs custom filters per module, so it is hard to adapt to new tasks.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "VGG and ResNet stack identical blocks",
+            "Inception tailors every module by hand",
+            "Many hyper-parameters are hard to adapt",
+            "Goal: simple design with strong accuracy"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Repeat one block design as many parallel paths, all with the same shape, and add their outputs. The number of paths is called cardinality, a new dimension besides depth and width. Raising it beat going deeper or wider.",
+        "visual": {
+          "kind": "stat",
+          "value": "32",
+          "label": "parallel paths (cardinality) in the main ResNeXt block, each 256 to 4 to 4 to 256 channels"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Each block splits its 256-d input into 32 paths. Every path shrinks to 4 channels, applies a 3×3 filter, and expands back to 256. Path outputs are summed and added to the shortcut. Grouped convolution implements it compactly.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[256-d input] --> B[Split into 32 paths]\n B --> C[Each path 1x1 to 4 then 3x3 then 1x1 to 256]\n C --> D[Sum all path outputs]\n A --> E[Shortcut]\n D --> F[Add shortcut]\n E --> F\n F --> G[256-d output]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With similar FLOPs, ResNeXt-50 gets 22.2% top-1 error versus 23.9% for ResNet-50. At twice ResNet-101's FLOPs, doubling cardinality gives 20.4%, better than ResNet-200 or a wider ResNet-101.",
+        "visual": {
+          "kind": "bars",
+          "unit": "top-1 error % on ImageNet-1K at about 2× ResNet-101 FLOPs, lower is better",
+          "data": [
+            {
+              "label": "ResNet-101",
+              "value": 22,
+              "highlight": false
+            },
+            {
+              "label": "ResNet-200 (deeper)",
+              "value": 21.7,
+              "highlight": false
+            },
+            {
+              "label": "ResNet-101 wider 1×100d",
+              "value": 21.3,
+              "highlight": false
+            },
+            {
+              "label": "ResNeXt-101 2×64d",
+              "value": 20.7,
+              "highlight": false
+            },
+            {
+              "label": "ResNeXt-101 64×4d",
+              "value": 20.4,
+              "highlight": true
+            }
+          ],
+          "lowerIsBetter": true
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "ResNeXt was the base of the authors' 2nd-place ILSVRC 2016 classification entry. It also beat ResNet counterparts on ImageNet-5K and COCO detection. The authors note it was adopted in Mask R-CNN and expect it to generalize to other tasks.",
+        "visual": {
+          "kind": "stat",
+          "value": "2nd",
+          "label": "place in the ILSVRC 2016 classification task"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Visual recognition has been moving from hand-designed features such as SIFT and HOG to features learned by neural networks. Human effort has therefore shifted to designing network architectures. This gets harder as hyper-parameters pile up: width (the number of channels in a layer), filter sizes, strides and more.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Research on visual recognition is undergoing a transition from “feature engineering” to “network engineering” [25, 24, 44, 34, 36, 38, 14]. In contrast to traditional handdesigned features ( e.g ., SIFT [29] and HOG [5]), features learned by neural networks from large-scale…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Designing architectures becomes increasingly difficult with the growing number of hyper-parameters (width 2 , filter sizes, strides, etc .), especially when there are many layers. The VGG-nets [36] exhibit a simple yet effective strategy of constructing very deep networks:…"
+              }
+            ]
+          },
+          {
+            "text": "VGG-nets and ResNets use a simple rule: stack building blocks of the same shape or topology. This cuts the free choices, makes depth an essential dimension, and may reduce the risk of over-adapting hyper-parameters to one dataset. Inception models take another route called split-transform-merge. The input is split into lower-dimensional embeddings with 1×1 convolutions, transformed by specialised filters such as 3×3 and 5×5, and merged by concatenation. The aim is to approach the power of large dense layers at much lower computational cost.",
+            "sources": [
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Designing architectures becomes increasingly difficult with the growing number of hyper-parameters (width 2 , filter sizes, strides, etc .), especially when there are many layers. The VGG-nets [36] exhibit a simple yet effective strategy of constructing very deep networks:…"
+              },
+              {
+                "paraId": "p1-4",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "ing blocks of the same shape. This strategy is inherited by ResNets [14] which stack modules of the same topology. This simple rule reduces the free choices of hyperparameters, and depth is exposed as an essential dimension in neural networks. Moreover, we argue that the…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Unlike VGG-nets, the family of Inception models [38, 17, 39, 37] have demonstrated that carefully designed topologies are able to achieve compelling accuracy with low theoretical complexity. The Inception models have evolved over time [38, 39], but an important common…"
+              }
+            ]
+          },
+          {
+            "text": "The catch is that Inception filter numbers and sizes are tailored for each transformation, and modules are customised stage by stage. It is unclear how to adapt them to new datasets or tasks. This paper tries to combine VGG/ResNet-style repetition with split-transform-merge in an easy, extensible way.",
+            "sources": [
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "tors — the filter numbers and sizes are tailored for each individual transformation, and the modules are customized stage-by-stage. Although careful combinations of these components yield excellent neural network recipes, it is in general unclear how to adapt the Inception…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "In this paper, we present a simple architecture which adopts VGG/ResNets’ strategy of repeating layers, while exploiting the split-transform-merge strategy in an easy, extensible way. A module in our network performs a set of transformations, each on a low-dimensional…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "ResNeXt is a stack of residual blocks with the same topology, following two rules. Blocks that produce spatial maps of the same size share hyper-parameters. Each time the spatial map is downsampled by a factor of 2, the block width is multiplied by 2. The second rule keeps FLOPs (floating-point operations, counted as multiply-adds) roughly equal across blocks. So only one template module has to be designed.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "3.1. Template",
+                "page": 3,
+                "quote": "ual blocks. These blocks have the same topology, and are subject to two simple rules inspired by VGG/ResNets: (i) if producing spatial maps of the same size, the blocks share the same hyper-parameters (width and filter sizes), and (ii) each time when the spatial map is…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "3.1. Template",
+                "page": 3,
+                "quote": "With these two rules, we only need to design a template module, and all modules in a network can be determined accordingly. So these two rules greatly narrow down the design space and allow us to focus on a few key factors. The networks constructed by these rules are in Table 1."
+              }
+            ]
+          },
+          {
+            "text": "Inside a block, the work is split across C paths. Each path is a bottleneck transformation: a 1×1 layer makes a low-dimensional embedding, then a 3×3 layer, then a 1×1 layer back to 256 channels. In the main setting C = 32 and each path has width 4. The path outputs are aggregated by summation. C is called cardinality, the size of the set of transformations.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "In this paper, we present a simple architecture which adopts VGG/ResNets’ strategy of repeating layers, while exploiting the split-transform-merge strategy in an easy, extensible way. A module in our network performs a set of transformations, each on a low-dimensional…"
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3.3. Aggregated Transformations",
+                "page": 3,
+                "quote": "In Eqn.(2), C is the size of the set of transformations to be aggregated. We refer to C as cardinality [2]. In Eqn.(2) C is in a position similar to D in Eqn.(1), but C need not equal D and can be an arbitrary number. While the dimension of width is related to the number of…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "3.3. Aggregated Transformations",
+                "page": 3,
+                "quote": "In this paper, we consider a simple way of designing the transformation functions: all T i ’s have the same topology. This extends the VGG-style strategy of repeating layers of the same shape, which is helpful for isolating a few factors and extending to any large number of…"
+              }
+            ]
+          },
+          {
+            "text": "The same block can be written in two equivalent forms. As early concatenation (Fig. 3b) it resembles an Inception-ResNet block, except that all paths share one topology. As grouped convolution (Fig. 3c), the 32 first 1×1 layers merge into one wider 1×1 layer of 128 channels, followed by a 3×3 convolution with 32 groups, each group having 4 input and 4 output channels. The authors implement the grouped form because it is more succinct and faster, and they trained all three forms with the same results. These reformulations are non-trivial only when a block has depth of at least 3.",
+            "sources": [
+              {
+                "paraId": "p4-1",
+                "section": "3.3. Aggregated Transformations",
+                "page": 4,
+                "quote": "Relation to Inception-ResNet . Some tensor manipulations show that the module in Fig. 1(right) (also shown in Fig. 3(a)) is equivalent to Fig. 3(b). 3 Fig. 3(b) appears similar to the Inception-ResNet [37] block in that it involves branching and concatenating in the residual…"
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3.3. Aggregated Transformations",
+                "page": 4,
+                "quote": "Relation to Grouped Convolutions . The above module becomes more succinct using the notation of grouped convolutions [24]. 4 This reformulation is illustrated in Fig. 3(c). All the low-dimensional embeddings (the first 1 × 1 layers) can be replaced by a single, wider layer (…"
+              },
+              {
+                "paraId": "p4-5",
+                "section": "3.3. Aggregated Transformations",
+                "page": 4,
+                "quote": "We note that the reformulations produce nontrivial topologies only when the block has depth ≥ 3. If the block has depth = 2 ( e.g ., the basic block in [14]), the reformulations lead to trivially a wide, dense module. See the illustration in Fig. 4."
+              },
+              {
+                "paraId": "p5-11",
+                "section": "4. Implementation details",
+                "page": 5,
+                "quote": "We note that the three forms in Fig. 3 are strictly equivalent, when BN and ReLU are appropriately addressed as mentioned above. We have trained all three forms and obtained the same results. We choose to implement by Fig. 3(c) because it is more succinct and faster than the…"
+              }
+            ]
+          },
+          {
+            "text": "Training follows fb.resnet.torch: 224×224 random crops, SGD with mini-batch 256 on 8 GPUs, weight decay 0.0001, momentum 0.9, and a learning rate that starts at 0.1 and is divided by 10 three times. Batch normalization (BN) comes right after the convolutions and ReLU right after each BN, except at the block output, where ReLU follows the addition with the shortcut.",
+            "sources": [
+              {
+                "paraId": "p5-7",
+                "section": "4. Implementation details",
+                "page": 5,
+                "quote": "Our implementation follows [14] and the publicly available code of fb.resnet.torch [11]. On the ImageNet dataset, the input image is 224 × 224 randomly cropped from a resized image using the scale and aspect ratio augmentation of [38] implemented by [11]. The shortcuts are…"
+              },
+              {
+                "paraId": "p5-8",
+                "section": "4. Implementation details",
+                "page": 5,
+                "quote": "Our models are realized by the form of Fig. 3(c). We perform batch normalization (BN) [17] right after the con-"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4. Implementation details",
+                "page": 5,
+                "quote": "volutions in Fig. 3(c). 6 ReLU is performed right after each BN, expect for the output of the block where ReLU is performed after the adding to the shortcut, following [14]."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Equation 1 is the ordinary neuron: the sum over D input channels of w_i times x_i. It can be read as split (take each channel x_i), transform (scale it by w_i), and aggregate (add everything up).",
+            "sources": [
+              {
+                "paraId": "p3-5",
+                "section": "3.2. Revisiting Simple Neurons",
+                "page": 3,
+                "quote": "The simplest neurons in artificial neural networks perform inner product (weighted sum), which is the elementary transformation done by fully-connected and convolutional layers. Inner product can be thought of as a form of aggregating transformation:"
+              },
+              {
+                "paraId": "p3-6",
+                "section": "3.2. Revisiting Simple Neurons",
+                "page": 3,
+                "quote": "where x = [ x 1 , x 2 , ..., x D ] is a D -channel input vector to the neuron and w i is a filter’s weight for the i -th chan-"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3.2. Revisiting Simple Neurons",
+                "page": 3,
+                "quote": "The above operation can be recast as a combination of splitting, transforming, and aggregating . (i) Splitting : the vector x is sliced as a low-dimensional embedding, and in the above, it is a single-dimension subspace x i . (ii) Transforming : the low-dimensional…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 2 replaces the simple scaling w_i x_i with any function T_i(x). So F(x) is the sum of C transformations of the same input. Each T_i first projects x to a low-dimensional embedding and then transforms it. C, the cardinality, plays the role that D plays in Equation 1, but it can be any number. Width counts simple transformations, while cardinality counts more complex ones.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "3.3. Aggregated Transformations",
+                "page": 3,
+                "quote": "Given the above analysis of a simple neuron, we consider replacing the elementary transformation ( w i x i ) with a more generic function, which in itself can also be a network. In contrast to “Network-in-Network” [26] that turns out to increase the dimension of depth, we…"
+              },
+              {
+                "paraId": "p3-9",
+                "section": "3.3. Aggregated Transformations",
+                "page": 3,
+                "quote": "where T i ( x ) can be an arbitrary function. Analogous to a simple neuron, T i should project x into an (optionally lowdimensional) embedding and then transform it."
+              },
+              {
+                "paraId": "p3-10",
+                "section": "3.3. Aggregated Transformations",
+                "page": 3,
+                "quote": "In Eqn.(2), C is the size of the set of transformations to be aggregated. We refer to C as cardinality [2]. In Eqn.(2) C is in a position similar to D in Eqn.(1), but C need not equal D and can be an arbitrary number. While the dimension of width is related to the number of…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 3 puts this sum inside a residual block: the output y equals the input x plus the sum of all T_i(x). The shortcut carries the original input forward. A footnote shows why summing paths equals concatenating them: A1B1 + A2B2 equals [A1, A2] times [B1; B2], so adding the outputs of path layers is the same as concatenating them and using one wider last layer.",
+            "sources": [
+              {
+                "paraId": "t4",
+                "section": "Tables, captions and short text (page 4)",
+                "page": 4,
+                "quote": "equivalent | 256, 1x1, 4 | 4, 3x3, 4 | 4, 1x1, 256 | + | 256, 1x1, 4 | 4, 3x3, 4 | 4, 1x1, 256 | 256, 1x1, 4 | 4, 3x3, 4 | 4, 1x1, 256 | (a) | .... | total 32 | paths | 256-d in | + | 256, 1x1, 4 | 4, 3x3, 4 | 256, 1x1, 4 | 4, 3x3, 4 | 256, 1x1, 4 | 4, 3x3, 4 | + |…"
+              },
+              {
+                "paraId": "p3-11",
+                "section": "3.3. Aggregated Transformations",
+                "page": 3,
+                "quote": "In this paper, we consider a simple way of designing the transformation functions: all T i ’s have the same topology. This extends the VGG-style strategy of repeating layers of the same shape, which is helpful for isolating a few factors and extending to any large number of…"
+              },
+              {
+                "paraId": "p4-3",
+                "section": "3.3. Aggregated Transformations",
+                "page": 4,
+                "quote": "3 An informal but descriptive proof is as follows. Note the equality: A 1 B 1 + A 2 B 2 = [ A 1 , A 2 ][ B 1 ; B 2 ] where [ , ] is horizontal concatenation and [ ; ] is vertical concatenation. Let A i be the weight of the last layer and B i be the output response of the…"
+              }
+            ]
+          },
+          {
+            "text": "Equation 4 counts the parameters (and proportional FLOPs) of one ResNeXt block: C times (256·d + 3·3·d·d + d·256), which are the three layers of one path with bottleneck width d. The ResNet bottleneck has 256·64 + 3·3·64·64 + 64·256, about 70k parameters. With C = 32 and d = 4 the ResNeXt count is also about 70k, so complexity is preserved. Table 2 pairs C = 1, 2, 4, 8, 32 with d = 64, 40, 24, 14, 4.",
+            "sources": [
+              {
+                "paraId": "t5",
+                "section": "Tables, captions and short text (page 5)",
+                "page": 5,
+                "quote": "C · (256 · d + 3 · 3 · d · d + d · 256) (4)"
+              },
+              {
+                "paraId": "p5-4",
+                "section": "3.4. Model Capacity",
+                "page": 5,
+                "quote": "In Fig. 1(left), the original ResNet bottleneck block [14] has 256 · 64 + 3 · 3 · 64 · 64 + 64 · 256 ≈ 70k parameters and proportional FLOPs (on the same feature map size). With bottleneck width d , our template in Fig. 1(right) has:"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "3.4. Model Capacity",
+                "page": 5,
+                "quote": "parameters and proportional FLOPs. When C = 32 and d = 4 , Eqn.(4) ≈ 70k. Table 2 shows the relationship between cardinality C and bottleneck width d ."
+              },
+              {
+                "paraId": "p5-1",
+                "section": "3.4. Model Capacity",
+                "page": 5,
+                "quote": "cardinality C 1 2 4 8 32 width of bottleneck d 64 40 24 14 4 width of group conv. 64 80 96 112 128"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "On ImageNet-1K with complexity preserved, ResNeXt-50 32×4d has a validation top-1 error of 22.2%, which is 1.7% lower than ResNet-50's 23.9%. As C goes from 1 to 32 the error keeps falling (23.0, 22.6, 22.3, 22.2 for C = 2, 4, 8, 32). Training error is also much lower, which the authors read as stronger representations rather than regularization. For 101 layers, ResNeXt-101 32×4d scores 21.2% against ResNet-101's 22.0%.",
+            "sources": [
+              {
+                "paraId": "p5-14",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 5,
+                "quote": "Cardinality vs . Width . We first evaluate the trade-off between cardinality C and bottleneck width, under preserved complexity as listed in Table 2. Table 3 shows the results and Fig. 5 shows the curves of error vs . epochs. Comparing with ResNet-50 (Table 3 top and Fig. 5…"
+              },
+              {
+                "paraId": "p5-15",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 5,
+                "quote": "Similar trends are observed in the case of ResNet-101 (Fig. 5 right, Table 3 bottom), where the 32 × 4d ResNeXt- 101 outperforms the ResNet-101 counterpart by 0.8%. Although this improvement of validation error is smaller than that of the 50-layer case, the improvement of…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "setting top-1 error (%) ResNet-50 1 × 64d 23.9 ResNeXt-50 2 × 40d 23.0 ResNeXt-50 4 × 24d 22.6 ResNeXt-50 8 × 14d 22.3 ResNeXt-50 32 × 4d 22.2 ResNet-101 1 × 64d 22.0 ResNeXt-101 2 × 40d 21.7 ResNeXt-101 4 × 24d 21.4 ResNeXt-101 8 × 14d 21.3 ResNeXt-101 32 × 4d 21.2"
+              }
+            ]
+          },
+          {
+            "text": "The authors then double FLOPs relative to ResNet-101 (about 15 billion). Against ResNet-101's 22.0%, going deeper to ResNet-200 gives 21.7%, going wider gives 21.3%, ResNeXt-101 2×64d gives 20.7%, and 64×4d gives 20.4%. Even 32×4d ResNeXt-101 at 21.2% beats ResNet-200 and the wider model with only about 50% of the complexity.",
+            "sources": [
+              {
+                "paraId": "p6-6",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "Increasing Cardinality vs . Deeper/Wider . Next we investigate increasing complexity by increasing cardinality C or increasing depth or width. The following comparison can also be viewed as with reference to 2 × FLOPs of the ResNet-101 baseline. We compare the following…"
+              },
+              {
+                "paraId": "p6-7",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "Table 4 shows that increasing complexity by 2 × consistently reduces error vs . the ResNet-101 baseline (22.0%). But the improvement is small when going deeper (ResNet- 200, by 0.3%) or wider (wider ResNet-101, by 0.7%). On the contrary, increasing cardinality C shows much"
+              },
+              {
+                "paraId": "p6-8",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "setting top-1 err (%) top-5 err (%) 1 × complexity references: ResNet-101 1 × 64d 22.0 6.0 ResNeXt-101 32 × 4d 21.2 5.6 2 × complexity models follow: ResNet- 200 [15] 1 × 64d 21.7 5.8 ResNet-101, wider 1 × 100 d 21.3 5.7 ResNeXt-101 2 × 64d 20.7 5.5 ResNeXt-101 64 × 4d 20.4 5.3"
+              },
+              {
+                "paraId": "p6-10",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "better results than going deeper or wider . The 2 × 64d ResNeXt-101 ( i.e ., doubling C on 1 × 64d ResNet-101 baseline and keeping the width) reduces the top-1 error by 1.3% to 20.7%. The 64 × 4d ResNeXt-101 ( i.e ., doubling C on 32 × 4d ResNeXt-101 and keeping the width)…"
+              },
+              {
+                "paraId": "p6-11",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "We also note that 32 × 4d ResNet-101 (21.2%) performs better than the deeper ResNet-200 and the wider ResNet- 101, even though it has only ∼ 50% complexity. This again shows that cardinality is a more effective dimension than the dimensions of depth and width."
+              }
+            ]
+          },
+          {
+            "text": "Removing shortcuts raises ResNeXt-50 error from 22.2% to 26.1%, and ResNet-50 error from 23.9% to 31.2%. The authors conclude that residual connections help optimization, while aggregated transformations give stronger representations.",
+            "sources": [
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "0 10 20 30 40 50 60 70 80 90 epochs | top-1 error (%) | 0 10 20 30 40 50 60 70 80 90 epochs | top-1 error (%) | Figure 5. Training curves on ImageNet-1K. ( Left ): ResNet/ResNeXt-50 with preserved complexity ( ∼ 4.1 billion FLOPs, ∼ 25 million parameters); ( Right ):…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "ResNet-50 counterpart is much worse (31.2%). These comparisons suggest that the residual connections are helpful for optimization , whereas aggregated transformations are stronger representations , as shown by the fact that they perform consistently better than their…"
+              }
+            ]
+          },
+          {
+            "text": "In the state-of-the-art table, ResNeXt-101 64×4d reaches 20.4% top-1 and 5.3% top-5 error at 224×224, and 19.1% and 4.4% at 320×320. Inception-ResNet-v2 gets 19.9% and 4.9% at 299×299. For ILSVRC 2016, a single model had 17.7%/3.7% top-1/top-5 error with multi-scale dense testing, and an ensemble had 3.03% top-5 test error, against the winner's 2.99%.",
+            "sources": [
+              {
+                "paraId": "p7-3",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "Comparisons with state-of-the-art results. Table 5 shows more results of single-crop testing on the ImageNet validation set. In addition to testing a 224 × 224 crop, we also evaluate a 320 × 320 crop following [15]. Our results compare favorably with ResNet, Inception-v3/v4,…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "ResNeXt is the foundation of our entries to the ILSVRC 2016 classification task, in which we achieved 2 nd place. We note that many models (including ours) start to get saturated on this dataset after using multi-scale and/or multicrop testing. We had a single-model…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "top-1 err top-5 err top-1 err top-5 err ResNet-101 [14] 22.0 6.0 - - ResNet-200 [15] 21.7 5.8 20.1 4.8 Inception-v3 [39] - - 21.2 5.6 Inception-v4 [37] - - 20.0 5.0 Inception-ResNet-v2 [37] - - 19.9 4.9 ResNeXt-101 ( 64 × 4d ) 20.4 5.3 19.1 4.4"
+              }
+            ]
+          },
+          {
+            "text": "The ImageNet-5K subset has 6.8 million images, about 5× the 1K set. ResNeXt-50 lowers 5K-way top-1 error by 3.2% versus ResNet-50 (42.3 vs 45.5), and ResNeXt-101 by 2.3% versus ResNet-101 (40.1 vs 42.4). Evaluated 1K-way, the 5K-trained ResNeXt-101 gets 22.2%/5.7%, competitive with 21.2%/5.6% from 1K training.",
+            "sources": [
+              {
+                "paraId": "p7-10",
+                "section": "5.2. Experiments on ImageNet-5K",
+                "page": 7,
+                "quote": "Our 5K dataset is a subset of the full ImageNet-22K set [33]. The 5000 categories consist of the original ImageNet- 1K categories and additional 4000 categories that have the largest number of images in the full ImageNet set. The 5K set has 6.8 million images, about 5 × of…"
+              },
+              {
+                "paraId": "p7-7",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "5K-way classification 1K-way classification setting top-1 top-5 top-1 top-5 ResNet-50 1 × 64d 45.5 19.4 27.1 8.2 ResNeXt-50 32 × 4d 42.3 16.8 24.4 6.6 ResNet-101 1 × 64d 42.4 16.9 24.2 6.8 ResNeXt-101 32 × 4d 40.1 15.1 22.2 5.7"
+              },
+              {
+                "paraId": "p8-2",
+                "section": "5.2. Experiments on ImageNet-5K",
+                "page": 8,
+                "quote": "are trained for the same number of mini-batches as the 1K- training models (so 1/5 × epochs). Table 6 and Fig. 6 show the comparisons under preserved complexity. ResNeXt-50 reduces the 5K-way top-1 error by 3.2% comparing with ResNet-50, and ResNetXt-101 reduces the 5K-way…"
+              },
+              {
+                "paraId": "p8-3",
+                "section": "5.2. Experiments on ImageNet-5K",
+                "page": 8,
+                "quote": "Moreover, we find that the models trained on the 5K set (with 1K-way error 22.2%/5.7% in Table 6) perform competitively comparing with those trained on the 1K set (21.2%/5.6% in Table 3), evaluated on the same 1K-way classification task on the validation set. This result is…"
+              }
+            ]
+          },
+          {
+            "text": "On CIFAR, ResNeXt-29 8×64d (34.4M parameters) gets 3.65% on CIFAR-10 and 17.77% on CIFAR-100, versus Wide ResNet (36.5M) at 4.17% and 20.50%. The 16×64d model (68.1M) reaches 3.58% and 17.31%. On COCO with Faster R-CNN, ResNeXt-50 improves AP@0.5 by 2.1% and AP by 1.0%.",
+            "sources": [
+              {
+                "paraId": "p8-1",
+                "section": "5.2. Experiments on ImageNet-5K",
+                "page": 8,
+                "quote": "# params CIFAR-10 CIFAR-100 Wide ResNet [43] 36.5M 4.17 20.50 ResNeXt-29, 8 × 64d 34.4M 3.65 17.77 ResNeXt-29, 16 × 64d 68.1M 3.58 17.31"
+              },
+              {
+                "paraId": "p8-6",
+                "section": "5.3. Experiments on CIFAR",
+                "page": 8,
+                "quote": "We compare two cases of increasing complexity based on the above baseline: (i) increase cardinality and fix all widths, or (ii) increase width of the bottleneck and fix cardinality = 1 . We train and evaluate a series of networks under these changes. Fig. 7 shows the…"
+              },
+              {
+                "paraId": "p8-9",
+                "section": "5.4. Experiments on COCO object detection",
+                "page": 8,
+                "quote": "Table 8 shows the comparisons. On the 50-layer baseline, ResNeXt improves AP@0.5 by 2.1% and AP by 1.0%, without increasing complexity. ResNeXt shows smaller improvements on the 101-layer baseline. We conjecture that more training data will lead to a larger gap, as observed…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "With complexity fixed, raising cardinality while shrinking width starts to saturate when the bottleneck width is small, so the authors use widths no smaller than 4d. Complexity is preserved only approximately, though they say the difference is minor.",
+            "sources": [
+              {
+                "paraId": "p5-16",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 5,
+                "quote": "Table 3 also suggests that with complexity preserved , increasing cardinality at the price of reducing width starts to show saturating accuracy when the bottleneck width is"
+              },
+              {
+                "paraId": "p6-5",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 6,
+                "quote": "small. We argue that it is not worthwhile to keep reducing width in such a trade-off. So we adopt a bottleneck width no smaller than 4d in the following."
+              },
+              {
+                "paraId": "p5-6",
+                "section": "3.4. Model Capacity",
+                "page": 5,
+                "quote": "Because we adopt the two rules in Sec. 3.1, the above approximate equality is valid between a ResNet bottleneck block and our ResNeXt on all stages (except for the subsampling layers where the feature maps size changes). Table 1 compares the original ResNet-50 and our…"
+              }
+            ]
+          },
+          {
+            "text": "Speed is a cost. With Torch's brute-force grouped convolution, training ResNeXt-101 32×4d takes 0.95s per mini-batch against 0.70s for ResNet-101. The 2× complexity model takes 1.7s per mini-batch and 10 days on 8 GPUs. The authors expect better low-level code to reduce this overhead.",
+            "sources": [
+              {
+                "paraId": "p7-2",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "Performance. For simplicity we use Torch’s built-in grouped convolution implementation, without special optimization. We note that this implementation was brute-force and not parallelization-friendly. On 8 GPUs of NVIDIA M40, training 32 × 4d ResNeXt-101 in Table 3 takes…"
+              }
+            ]
+          },
+          {
+            "text": "Gains are smaller in some settings: ResNeXt-101 improves less than ResNeXt-50 on COCO, and many models saturate on ImageNet-1K with multi-scale or multi-crop testing. The concatenation and grouped forms may not apply when the transformations are heterogeneous.",
+            "sources": [
+              {
+                "paraId": "p8-9",
+                "section": "5.4. Experiments on COCO object detection",
+                "page": 8,
+                "quote": "Table 8 shows the comparisons. On the 50-layer baseline, ResNeXt improves AP@0.5 by 2.1% and AP by 1.0%, without increasing complexity. ResNeXt shows smaller improvements on the 101-layer baseline. We conjecture that more training data will lead to a larger gap, as observed…"
+              },
+              {
+                "paraId": "p7-4",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "ResNeXt is the foundation of our entries to the ILSVRC 2016 classification task, in which we achieved 2 nd place. We note that many models (including ours) start to get saturated on this dataset after using multi-scale and/or multicrop testing. We had a single-model…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3.3. Aggregated Transformations",
+                "page": 4,
+                "quote": "Discussion . We note that although we present reformulations that exhibit concatenation (Fig. 3(b)) or grouped convolutions (Fig. 3(c)), such reformulations are not always applicable for the general form of Eqn.(3), e.g ., if the transformation T i takes arbitrary forms and…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper notes that ResNeXt has been adopted in Mask R-CNN, which achieves state-of-the-art results on COCO instance segmentation and object detection. The authors expect ResNeXt to generalize to other visual and non-visual recognition tasks, and they expect more carefully engineered implementations, for example in CUDA, to reduce its training overhead.",
+            "sources": [
+              {
+                "paraId": "p8-10",
+                "section": "5.4. Experiments on COCO object detection",
+                "page": 8,
+                "quote": "It is also worth noting that recently ResNeXt has been adopted in Mask R-CNN [12] that achieves state-of-the-art results on COCO instance segmentation and object detection tasks."
+              },
+              {
+                "paraId": "p2-7",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "we secured second place. This paper further evaluates ResNeXt on a larger ImageNet-5K set and the COCO object detection dataset [27], showing consistently better accuracy than its ResNet counterparts. We expect that ResNeXt will also generalize well to other visual (and…"
+              },
+              {
+                "paraId": "p7-2",
+                "section": "5.1. Experiments on ImageNet-1K",
+                "page": 7,
+                "quote": "Performance. For simplicity we use Torch’s built-in grouped convolution implementation, without special optimization. We note that this implementation was brute-force and not parallelization-friendly. On 8 GPUs of NVIDIA M40, training 32 × 4d ResNeXt-101 in Table 3 takes…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\n A[256-d input x] --> P1[Path 1 - 1x1 to 4 then 3x3 then 1x1 to 256]\n A --> P2[Path 2 - same shape]\n A --> P32[Path 32 - same shape]\n P1 --> S[Sum of all path outputs]\n P2 --> S\n P32 --> S\n A --> R[Add shortcut x]\n S --> R\n R --> O[Output y 256-d]\n S -.-> G[Equivalent form - 1x1 to 128 then grouped 3x3 with 32 groups then 1x1 to 256]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Convolutions and channels",
+        "explainer": "A convolution slides a small filter over an image and produces output channels. A 1×1 convolution mixes channels at each pixel, so it can shrink or grow the number of channels."
+      },
+      {
+        "name": "Residual (skip) connections",
+        "explainer": "A residual block computes y = x + F(x). The shortcut adds the input back to the block's output, which makes very deep networks easier to train."
+      },
+      {
+        "name": "FLOPs and top-1/top-5 error",
+        "explainer": "FLOPs count how many arithmetic operations a model needs, so they measure compute cost. Top-1 error is how often the best guess is wrong. Top-5 error is how often the true label is missing from the five best guesses."
+      }
+    ],
     "tags": [
-      "computer vision"
+      "resnext",
+      "cnn",
+      "image-classification",
+      "residual-networks",
+      "grouped-convolution"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "In PyTorch, build a small ResNet bottleneck block and a ResNeXt block that uses nn.Conv2d with the groups argument. Train both on CIFAR-10 with matched parameter counts, then vary cardinality (1, 2, 4, 8) and bottleneck width as in Table 2. Plot test error against cardinality."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
