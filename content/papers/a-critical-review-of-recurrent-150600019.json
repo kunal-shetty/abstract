@@ -13,31 +13,634 @@
     "cs.NE"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/1506.00019",
   "pageUrl": "https://arxiv.org/abs/1506.00019",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "Countless learning tasks require dealing with sequential data. Image captioning, speech synthesis, and music generation all require that a model produce outputs that are sequences. In other domains, such as time series prediction, video analysis, and musical information retrieval, a model must learn from inputs that are sequences. Interactive tasks, such as translating natural language, engaging in dialogue, and controlling a robot, often demand both capabilities. Recurrent neural networks (RNNs) are connectionist models that capture the dynamics of sequences via cycles in the network of nodes. Unlike standard feedforward neural networks, recurrent networks retain a state that can represent information from an arbitrarily long context window. Although recurrent neural networks have traditionally been difficult to train, and often contain millions of parameters, recent advances in network architectures, optimization techniques, and parallel computation have enabled successful large-scale learning with them. In recent years, systems based on long short-term memory (LSTM) and bidirectional (BRNN) architectures have demonstrated ground-breaking performance on tasks as varied as image captioning, language translation, and handwriting recognition. In this survey, we review and synthesize the research that over the past three decades first yielded and then made practical these powerful learning models. When appropriate, we reconcile conflicting notation and nomenclature. Our goal is to provide a self-contained explication of the state of the art together with a historical perspective and references to primary research.",
   "content": {
-    "kind": "abstract",
-    "hook": "RNNs and LSTMs, explained from scratch",
-    "whyItMatters": "A readable guide to recurrent networks for anyone starting sequence modelling.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
-    "figures": [],
-    "difficulty": "beginner",
-    "readTimeMin": 1,
-    "prerequisites": [],
-    "tags": [
-      "machine learning",
-      "neural networks"
+    "kind": "story",
+    "hook": "How RNNs learned to remember: the LSTM story",
+    "whyItMatters": "Language, speech and video are sequences; RNNs and LSTMs let models use earlier context that ordinary networks lose.",
+    "heroStat": {
+      "value": "81.5%",
+      "label": "word-level handwriting accuracy for a bidirectional LSTM, versus 70.1% for an HMM"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Standard neural networks forget everything after each example and expect fixed-length inputs. That fails for video frames, audio and sentences. A window of length 5 can never answer what the data point six steps ago was.",
+        "visual": {
+          "kind": "stat",
+          "value": "6 steps",
+          "label": "too far back for a context window of length 5"
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Recurrent networks add edges across time steps, so a hidden state carries information forward. LSTM memory cells with a self-connected edge of fixed weight one let gradients survive many steps.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Read one sequence element at a time",
+            "Keep a hidden state across steps",
+            "Use gates to control what enters and leaves memory",
+            "Train by backpropagation through time"
+          ]
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "At each step the hidden state mixes the current input with the previous hidden state. Unfolded over time, this is a deep network with shared weights, trained by backpropagation through time.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\nA[Input x at time t] --> B[Hidden state h at time t]\nC[Hidden state h at time t-1] --> B\nB --> D[Output y hat at time t]\nB --> E[Passed on to time t+1]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "On handwriting recognition, a bidirectional LSTM beat an HMM model. The survey also reports an LSTM translation system reaching BLEU 34.81 on English to French.",
+        "visual": {
+          "kind": "bars",
+          "unit": "% accuracy, higher is better",
+          "data": [
+            {
+              "label": "HMM",
+              "value": 70.1,
+              "highlight": false
+            },
+            {
+              "label": "Bidirectional LSTM",
+              "value": 81.5,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The authors suggest automating the search over model architectures, testing techniques on feedforward networks first, extending translation methods to longer texts, and building dialogue systems that keep the whole conversation as context.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Automate exploring model architectures",
+            "Test new techniques on classic feedforward networks first",
+            "Extend to longer texts",
+            "Build dialogue systems like translation models"
+          ]
+        }
+      }
     ],
-    "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "This paper is a survey of recurrent neural networks (RNNs) for learning from sequences. Many tasks involve sequences: captioning an image produces a sentence, forecasting a time series consumes numbers over time, and translation or dialogue needs both. The authors review three decades of research that first created and then made practical these models, and they try to settle conflicting notation along the way.",
+            "sources": [
+              {
+                "paraId": "p1-1",
+                "section": "Abstract",
+                "page": 1,
+                "quote": "Countless learning tasks require dealing with sequential data. Image captioning, speech synthesis, and music generation all require that a model produce outputs that are sequences. In other domains, such as time series prediction, video analysis, and musical information…"
+              },
+              {
+                "paraId": "p1-2",
+                "section": "1 Introduction",
+                "page": 1,
+                "quote": "Neural networks are powerful learning models that achieve state-of-the-art results in a wide range of supervised and unsupervised machine learning tasks."
+              }
+            ]
+          },
+          {
+            "text": "Why not use ordinary networks? Standard feedforward networks assume examples are independent, so the network's state is lost after each example. That is a problem when data points are related in time, such as video frames, audio snippets or words in a sentence. They also expect fixed-length vectors. One workaround is a sliding window of neighbouring inputs, but a window of length 5 could never answer the question what data point was seen six time steps ago. So long-range dependencies are out of reach.",
+            "sources": [
+              {
+                "paraId": "p2-2",
+                "section": "1 Introduction",
+                "page": 2,
+                "quote": "However, despite their power, standard neural networks have limitations. Most notably, they rely on the assumption of independence among the training and test examples. After each example (data point) is processed, the entire state of the network is lost. If each example is…"
+              },
+              {
+                "paraId": "p3-1",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "In light of the practical success and economic value of sequence-agnostic models, this is a fair question. Support vector machines, logistic regression, and feedforward networks have proved immensely useful without explicitly modeling time. Arguably, it is precisely the…"
+              },
+              {
+                "paraId": "p3-2",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Unfortunately, despite the usefulness of the independence assumption, it precludes modeling long-range dependencies. For example, a model trained using a finite-length context window of length 5 could never be trained to answer the simple question, “what was the data point…"
+              }
+            ]
+          },
+          {
+            "text": "Markov models also handle time, but hidden Markov models need a modestly sized discrete state space S. Their inference runs in time O of the square of the size of S, and the transition table has that same square size. Each state depends only on the previous one. Extending the context window makes the state space grow exponentially. RNNs avoid this because a hidden layer of N binary nodes can represent 2 to the power N states, while the complexity of inference and training grows at most quadratically.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "1 Introduction",
+                "page": 3,
+                "quote": "Recurrent neural networks are not the only models capable of representing time dependencies. Markov chains, which model transitions between states in an observed sequence, were first described by the mathematician Andrey Markov in 1906. Hidden Markov models (HMMs), which…"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "1 Introduction",
+                "page": 4,
+                "quote": "Given the limitations of Markov models, we ought to explain why it is reasonable that connectionist models, i.e., artificial neural networks, should fare better. First, recurrent neural networks can capture long-range time dependencies, overcoming the chief limitation of…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "An RNN is a feedforward network with extra edges that span adjacent time steps, called recurrent edges. At time t, the hidden nodes receive the current input and the hidden values from the previous step, so an input can influence outputs at the same time and later. If you unfold the network across time, it looks like a deep network with one layer per time step and shared weights. This lets you train it with backpropagation through time (BPTT), introduced by Werbos.",
+            "sources": [
+              {
+                "paraId": "p10-4",
+                "section": "3 Recurrent neural networks",
+                "page": 10,
+                "quote": "Recurrent neural networks are feedforward neural networks augmented by the inclusion of edges that span adjacent time steps, introducing a notion of time to the model. Like feedforward networks, RNNs may not have cycles among conventional edges. However, edges that connect…"
+              },
+              {
+                "paraId": "p11-2",
+                "section": "3 Recurrent neural networks",
+                "page": 11,
+                "quote": "The dynamics of the network depicted in Figure 3 across time steps can be visualized by unfolding it as in Figure 4. Given this picture, the network can be interpreted not as cyclic, but rather as a deep network with one layer per time step and shared weights across time…"
+              }
+            ]
+          },
+          {
+            "text": "Training is hard because of vanishing and exploding gradients. With the same recurrent weight reused at every step, the effect of an input at time tau on the error at a later time t either explodes or shrinks toward zero exponentially fast as the gap grows. Truncated BPTT limits how far errors travel, which tames exploding gradients but sacrifices long-range learning.",
+            "sources": [
+              {
+                "paraId": "p13-2",
+                "section": "3.2 Training recurrent networks",
+                "page": 13,
+                "quote": "Learning with recurrent networks has long been considered to be difficult. Even for standard feedforward networks, the optimization task is NP-complete Blum and Rivest [1993]. But learning with recurrent networks can be especially challenging due to the difficulty of learning…"
+              },
+              {
+                "paraId": "p14-1",
+                "section": "3.2 Training recurrent networks",
+                "page": 14,
+                "quote": "Which of the two phenomena occurs depends on whether the weight of the recurrent edge | w jj | > 1 or | w jj | < 1 and on the activation function in the hidden node (Figure 8). Given a sigmoid activation function, the vanishing gradient problem is more pressing, but with a…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "3.2 Training recurrent networks",
+                "page": 14,
+                "quote": "Truncated backpropagation through time (TBPTT) is one solution to the exploding gradient problem for continuously running networks [Williams and Zipser, 1989]. With TBPTT, some maximum number of time steps is set along which error can be propagated. While TBPTT with a small…"
+              }
+            ]
+          },
+          {
+            "text": "The Long Short-Term Memory (LSTM) network replaces ordinary hidden nodes with memory cells. Each cell has an internal state with a self-connected recurrent edge of fixed weight one, called the constant error carousel, so error can flow across many steps without vanishing or exploding. Gates, which are sigmoid units whose value multiplies another node, control the flow: an input gate decides what enters, a forget gate (added by Gers and colleagues in 2000) flushes the state, and an output gate decides what leaves. Peephole connections let the internal state feed the gates.",
+            "sources": [
+              {
+                "paraId": "p17-1",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 17,
+                "quote": "Hochreiter and Schmidhuber [1997] introduced the LSTM model primarily in order to overcome the problem of vanishing gradients. This model resembles a standard recurrent neural network with a hidden layer, but each ordinary node (Figure 1) in the hidden layer is replaced by a…"
+              },
+              {
+                "paraId": "p18-3",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 18,
+                "quote": "• Input gate: Gates are a distinctive feature of the LSTM approach. A gate is a sigmoidal unit that, like the input node, takes activation from the current data point x ( t ) as well as from the hidden layer at the previous time step. A gate is so-called because its value is…"
+              },
+              {
+                "paraId": "p18-4",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 18,
+                "quote": "• Internal state: At the heart of each memory cell is a node s c with linear activation, which is referred to in the original paper as the “internal state” of the cell. The internal state s c has a self-connected recurrent edge with fixed unit weight. Because this edge spans…"
+              },
+              {
+                "paraId": "p18-5",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 18,
+                "quote": "• Forget gate: These gates f c were introduced by Gers et al. [2000]. They provide a method by which the network can learn to flush the contents of the internal state. This is especially useful in continuously running networks. With forget gates, the equation to calculate the…"
+              },
+              {
+                "paraId": "p18-7",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 18,
+                "quote": "• Output gate: The value v c ultimately produced by a memory cell is the value of the internal state s c multiplied by the value of the output gate o c . It is customary that the internal state first be run through a tanh activation function, as this gives the output of each…"
+              },
+              {
+                "paraId": "p19-2",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 19,
+                "quote": "Since the original LSTM was introduced, several variations have been proposed. Forget gates, described above, were proposed in 2000 and were not part of the original LSTM design. However, they have proven effective and are standard in most modern implementations. That same…"
+              }
+            ]
+          },
+          {
+            "text": "A bidirectional RNN (BRNN) uses two hidden layers, one passing activation forward in time and one backward, so the output at any point can use both past and future. It is compatible with LSTM, giving the BLSTM. The neural Turing machine adds an addressable external memory, with a controller network and a memory matrix, and is still trainable end to end.",
+            "sources": [
+              {
+                "paraId": "p21-3",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 21,
+                "quote": "Along with the LSTM, one of the most used RNN architectures is the bidirectional recurrent neural network (BRNN) (Figure 12) first described by Schuster and Paliwal [1997]. In this architecture, there are two layers of hidden nodes. Both hidden layers are connected to input…"
+              },
+              {
+                "paraId": "p22-1",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 22,
+                "quote": "steps while in the second the direction of recurrent of connections is flipped, passing activation backwards along the sequence. Given an input sequence and a target sequence, the BRNN can be trained by ordinary backpropagation after unfolding across time. The following three…"
+              },
+              {
+                "paraId": "p22-7",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 22,
+                "quote": "The LSTM and BRNN are in fact compatible ideas. The former introduces a new basic unit from which to compose a hidden layer, while the latter concerns the wiring of the hidden layers, regardless of what nodes they contain. Such an approach, termed a BLSTM has been used to…"
+              },
+              {
+                "paraId": "p22-8",
+                "section": "4.3 Neural Turing machines",
+                "page": 22,
+                "quote": "The neural Turing machine (NTM) extends recurrent neural networks with an addressable external memory [Graves et al., 2014]. This work improves upon the ability of RNNs to perform complex algorithmic tasks such as sorting. The authors take inspiration from theories in…"
+              },
+              {
+                "paraId": "p22-9",
+                "section": "4.3 Neural Turing machines",
+                "page": 22,
+                "quote": "The two primary components of an NTM are a controller and memory matrix . The controller, which may be a recurrent or feedforward neural network, takes input and returns output to the outside world, as well as passing instructions to and reading from the memory. The memory is…"
+              },
+              {
+                "paraId": "p23-1",
+                "section": "4.3 Neural Turing machines",
+                "page": 23,
+                "quote": "the controller and the memory matrix. Despite these additional capabilities, the NTM is differentiable end-to-end and can be trained by variants of stochastic gradient descent using BPTT."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "Simple RNN: the hidden state h at time t is a sigmoid of three things added together: the input x at t times a weight matrix, the previous hidden state h at t minus 1 times a recurrent weight matrix, and a bias. The output is a softmax of the hidden state times a weight matrix plus a bias. In words, the new state is a squashed mix of what you see now and what you remembered. The softmax turns scores into probabilities that sum to one.",
+            "sources": [
+              {
+                "paraId": "p10-6",
+                "section": "3 Recurrent neural networks",
+                "page": 10,
+                "quote": "h ( t ) = σ ( W hx x ( t ) + W hh h ( t − 1) + b h )"
+              },
+              {
+                "paraId": "p11-1",
+                "section": "3 Recurrent neural networks",
+                "page": 11,
+                "quote": "Here W hx is the matrix of conventional weights between the input and the hidden layer and W hh is the matrix of recurrent weights between the hidden layer and itself at adjacent time steps. The vectors b h and b y are bias parameters which allow each node to learn an offset."
+              },
+              {
+                "paraId": "t11",
+                "section": "Tables, captions and short text (page 11)",
+                "page": 11,
+                "quote": "Figure 3: A simple recurrent network. At each time step t , activation is passed along solid edges as in a feedforward network. Dashed edges connect a source node at each time t to a target node at each following time t + 1. | ˆ y ( t ) = softmax( W yh h ( t ) + b y ) ."
+              },
+              {
+                "paraId": "p7-4",
+                "section": "2.2 Neural networks",
+                "page": 7,
+                "quote": "The denominator is a normalizing term consisting of the sum of the numerators, ensuring that the outputs of all nodes sum to one. For multilabel classification the activation function is simply a point-wise sigmoid, and for regression we typically have linear output."
+              }
+            ]
+          },
+          {
+            "text": "LSTM: the input node g is a tanh of the current input and previous hidden state. The input gate i, forget gate f and output gate o are sigmoids of the same ingredients, so each lies between zero and one. The internal state is s at t equals g times i, plus the previous s times f, where the circled dot means pointwise multiplication. So the new state is the new candidate, scaled by how much to let in, added to the old memory, scaled by how much to keep. The cell output h equals tanh of s times o, so the output gate decides how much memory is revealed.",
+            "sources": [
+              {
+                "paraId": "p20-2",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 20,
+                "quote": "g ( t ) = φ ( W gx x ( t ) + W gh h ( t − 1) + b g )"
+              },
+              {
+                "paraId": "p20-3",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 20,
+                "quote": "i ( t ) = σ ( W ix x ( t ) + W ih h ( t − 1) + b i )"
+              },
+              {
+                "paraId": "p20-4",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 20,
+                "quote": "f ( t ) = σ ( W fx x ( t ) + W fh h ( t − 1) + b f )"
+              },
+              {
+                "paraId": "p20-5",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 20,
+                "quote": "o ( t ) = σ ( W ox x ( t ) + W oh h ( t − 1) + b o )"
+              },
+              {
+                "paraId": "p20-6",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 20,
+                "quote": "s ( t ) = g ( t ) ⊙ i ( i ) + s ( t − 1) ⊙ f ( t )"
+              },
+              {
+                "paraId": "t20",
+                "section": "Tables, captions and short text (page 20)",
+                "page": 20,
+                "quote": "Figure 11: A recurrent neural network with a hidden layer consisting of two memory cells. The network is shown unfolded across two time steps. | h ( t ) = φ ( s ( t ) ) ⊙ o ( t ) ."
+              },
+              {
+                "paraId": "p18-6",
+                "section": "4.1 Long short-term memory (LSTM)",
+                "page": 18,
+                "quote": "s ( t ) = g ( t ) ⊙ i ( t ) + f ( t ) ⊙ s ( t − 1) ."
+              }
+            ]
+          },
+          {
+            "text": "BRNN: one hidden layer h depends on the previous step, another layer z depends on the next step, and the output softmax combines both. BLEU, the translation metric: it is the geometric mean of modified n-gram precisions for n from 1 up to N, with 4 typical, multiplied by a brevity penalty that punishes candidates shorter than the references. Modified precision counts candidate n-grams found in any reference, divided by all candidate n-grams.",
+            "sources": [
+              {
+                "paraId": "p22-2",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 22,
+                "quote": "h ( t ) = σ ( W hx x ( t ) + W hh h ( t − 1) + b h )"
+              },
+              {
+                "paraId": "p22-3",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 22,
+                "quote": "z ( t ) = σ ( W zx x ( t ) + W zz z ( t +1) + b z )"
+              },
+              {
+                "paraId": "p22-4",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 22,
+                "quote": "ˆ y ( t ) = softmax( W yh h ( t ) + W yz z ( t ) + b y )"
+              },
+              {
+                "paraId": "p26-2",
+                "section": "5.2 Evaluation methodology",
+                "page": 26,
+                "quote": "One commonly used metric for structured natural language output with multiple references is BLEU score. Developed in 2002, BLEU score is related to modified unigram precision [Papineni et al., 2002]. It is the geometric mean of the n -gram precisions for all values of n…"
+              },
+              {
+                "paraId": "p26-3",
+                "section": "5.2 Evaluation methodology",
+                "page": 26,
+                "quote": "where p n is the modified n -gram precision, which is the number of n -grams in the candidate translation that occur in any of the reference translations, divided by the total number of n -grams in the candidate translation. This is called modified precision because it is an…"
+              },
+              {
+                "paraId": "t26",
+                "section": "Tables, captions and short text (page 26)",
+                "page": 26,
+                "quote": "B = | ( | 1 if c > r e (1 − r/c ) if c ≤ r . | Then the BLEU score is | BLEU = B · exp |  | 1 N | N X | n =1 | log p n | ! | F α = P · R α · P + (1 − α ) · R | METEOR = (1 − M ) · F α ."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "This is a survey, so the results below are reported from the cited work. Elman's simple network was tested on a temporal XOR task where every third token is the XOR of the previous two. Random guessing gets 50% accuracy, a perfect system gets 66.7%, and the network approached that maximum.",
+            "sources": [
+              {
+                "paraId": "p13-1",
+                "section": "3.1 Early recurrent network designs",
+                "page": 13,
+                "quote": "the time domain by concatenating sequences of three tokens. For each threetoken segment, e.g. “011”, the first two tokens (“01”) are chosen randomly and the third (“1”) is set by performing xor on the first two. Random guessing should achieve accuracy of 50%. A perfect system…"
+              }
+            ]
+          },
+          {
+            "text": "Sutskever and colleagues used two multilayered LSTMs, an encoder and a decoder, for English to French translation. Feeding the input sentence in reverse order gave significantly better results. They reached a BLEU score of 34.81, and 36.5 when reranking candidates from another system. Training used eight GPUs and took 10 days, with 1000 nodes per hidden layer, an input vocabulary of 160,000 words and an output vocabulary of 80,000 words. Auli and colleagues reported a BLEU score of 28.5 on French to English, but the two cannot be compared because the directions differ.",
+            "sources": [
+              {
+                "paraId": "p27-4",
+                "section": "5.3 Natural language translation",
+                "page": 27,
+                "quote": "Sutskever et al. [2014] present a translation model using two multilayered LSTMs that demonstrates impressive performance translating from English to French. The first LSTM is used for encoding an input phrase from the source language and the second LSTM for decoding the…"
+              },
+              {
+                "paraId": "p27-5",
+                "section": "5.3 Natural language translation",
+                "page": 27,
+                "quote": "• The source phrase is fed to the encoding LSTM one word at a time, which does not output anything. The authors found that significantly better results are achieved when the input sentence is fed into the network in reverse order."
+              },
+              {
+                "paraId": "p29-1",
+                "section": "5.3 Natural language translation",
+                "page": 29,
+                "quote": "which words to output. A few among the most likely next words are chosen for expansion after each time step. The beam search ends when the network outputs an end-of-sentence ( EOS ) token. Sutskever et al. [2014] train the model using stochastic gradient descent without…"
+              },
+              {
+                "paraId": "p29-2",
+                "section": "5.3 Natural language translation",
+                "page": 29,
+                "quote": "The implementation which achieved these results involved eight GPUS. Nevertheless, training took 10 days to complete. One GPU was assigned to each layer of the LSTM, and an additional four GPUs were used simply to calculate softmax. The implementation was coded in C++, and…"
+              },
+              {
+                "paraId": "p29-3",
+                "section": "5.3 Natural language translation",
+                "page": 29,
+                "quote": "Another RNN approach to language translation is presented by Auli et al. [2013]. Their RNN model uses the word embeddings of Mikolov and a lattice representation of the decoder output to facilitate search over the space of possible translations. In the lattice, each node…"
+              }
+            ]
+          },
+          {
+            "text": "For image captioning, Vinyals and colleagues encode an image with a convolutional network and decode with an LSTM. Karpathy and Fei-Fei used Flickr8K, Flickr30K and COCO, with 8000, 30,000 and 328,000 images. For handwriting recognition, a bidirectional LSTM reached 81.5% word-level accuracy versus 70.1% for an HMM. A network reading programs one character at a time predicted outputs of simple programs, including adding two nine-digit numbers, with 99% accuracy.",
+            "sources": [
+              {
+                "paraId": "p29-5",
+                "section": "5.4 Image captioning",
+                "page": 29,
+                "quote": "Vinyals et al. [2015] follow up on the success in language to language translation by considering captioning as a case of image to language translation. Instead of both encoding and decoding with LSTMs, they introduce the idea of encoding an image with a convolutional neural…"
+              },
+              {
+                "paraId": "p30-2",
+                "section": "5.4 Image captioning",
+                "page": 30,
+                "quote": "To convey a sense of the scale of these problems, Karpathy and Fei-Fei [2014] focus on three datasets of captioned images: Flickr8K, Flickr30K, and COCO, of size 50MB (8000 images), 200MB (30,000 images), and 750MB (328,000 images) respectively. The implementation uses the…"
+              },
+              {
+                "paraId": "p30-3",
+                "section": "5.5 Further applications",
+                "page": 30,
+                "quote": "Handwriting recognition is an application area where bidirectional LSTMs have been used to achieve state of the art results. In work by Liwicki et al. [2007] and Graves et al. [2009], data is collected from an interactive whiteboard. Sensors record the ( x, y ) coordinates of…"
+              },
+              {
+                "paraId": "p30-5",
+                "section": "5.5 Further applications",
+                "page": 30,
+                "quote": "Zaremba and Sutskever [2014] experiment with networks which read computer programs one character at a time and predict their output. They focus on programs which output integers and find that for simple programs, including adding two nine-digit numbers, their network, which…"
+              }
+            ]
+          },
+          {
+            "text": "In the neural Turing machine tests on five algorithmic tasks such as copy and priority sort, both NTM variants significantly outperformed an LSTM RNN on training performance and on generalization to longer inputs.",
+            "sources": [
+              {
+                "paraId": "p23-2",
+                "section": "4.3 Neural Turing machines",
+                "page": 23,
+                "quote": "Graves et al. [2014] select five algorithmic tasks to test the performance of the NTM model. By algorithmic we mean that for each task, the target output for a given input can be calculated by following a simple program, as might be easily implemented in any universal…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The authors note several limits. RNN training has long been difficult, and optimizing even a single hidden-layer feedforward network is NP-complete. BRNNs cannot run continuously because they need a fixed endpoint in both directions, and they are unsuited to online settings where future elements are unknown. Truncated BPTT costs the ability to learn long-range dependencies.",
+            "sources": [
+              {
+                "paraId": "p13-2",
+                "section": "3.2 Training recurrent networks",
+                "page": 13,
+                "quote": "Learning with recurrent networks has long been considered to be difficult. Even for standard feedforward networks, the optimization task is NP-complete Blum and Rivest [1993]. But learning with recurrent networks can be especially challenging due to the difficulty of learning…"
+              },
+              {
+                "paraId": "p14-3",
+                "section": "3.2 Training recurrent networks",
+                "page": 14,
+                "quote": "The issue of local optima is an obstacle to effective training that cannot be dealt with simply by modifying the network architecture. Optimizing even a single hidden-layer feedforward network is an NP-complete problem [Blum and Rivest, 1993]. However, recent empirical and…"
+              },
+              {
+                "paraId": "p14-2",
+                "section": "3.2 Training recurrent networks",
+                "page": 14,
+                "quote": "Truncated backpropagation through time (TBPTT) is one solution to the exploding gradient problem for continuously running networks [Williams and Zipser, 1989]. With TBPTT, some maximum number of time steps is set along which error can be propagated. While TBPTT with a small…"
+              },
+              {
+                "paraId": "p22-6",
+                "section": "4.2 Bidirectional recurrent neural networks (BRNNs)",
+                "page": 22,
+                "quote": "One limitation of the BRNN is that cannot run continuously, as it requires a fixed endpoint in both the future and in the past. Further, it is not an appropriate machine learning algorithm for the online setting, as it is implausible to receive information from the future,…"
+              }
+            ]
+          },
+          {
+            "text": "Evaluation is another weak spot. BLEU correlates with human judgement over large sets but is not an accurate predictor for single sentences. METEOR agrees better with humans but is harder to reproduce, since you must replicate stemming and synonym matching exactly. Metrics are weak proxies, so systems may overfit them. The authors also observe that progress has come from new architectures rather than fundamentally new algorithms, and the field is largely heuristic and empirical.",
+            "sources": [
+              {
+                "paraId": "p26-4",
+                "section": "5.2 Evaluation methodology",
+                "page": 26,
+                "quote": "BLEU scores are commonly used in recent papers to evaluate both translation and captioning systems. While BLEU score does appear highly correlated with human judgments, there is no guarantee that any given translation with a higher BLEU score is superior to another which…"
+              },
+              {
+                "paraId": "p27-1",
+                "section": "5.2 Evaluation methodology",
+                "page": 27,
+                "quote": "Empirically, this metric has been found to agree with human raters more than BLEU score. However, METEOR is less straightforward to calculate than BLEU . To replicate the METEOR score reported by another party, one must exactly replicate their stemming and synonym matching,…"
+              },
+              {
+                "paraId": "p27-2",
+                "section": "5.2 Evaluation methodology",
+                "page": 27,
+                "quote": "Even in the straightforward case of binary classification, without sequential dependencies, commonly used performance metrics like F1 give rise to optimal thresholding strategies which may not accord with intuition about what should constitute good performance [Lipton et al.,…"
+              },
+              {
+                "paraId": "p31-2",
+                "section": "6 Discussion",
+                "page": 31,
+                "quote": "While LSTMs and BRNNs have set records in accuracy on many tasks in recent years, it is noteworthy that advances come from novel architectures rather than from fundamentally novel algorithms. Therefore, automating exploration of the space of possible models, for example via…"
+              },
+              {
+                "paraId": "p5-2",
+                "section": "1.4 Comparison to prior literature",
+                "page": 5,
+                "quote": "Among the most useful resources are a recent book on supervised sequence labeling with recurrent neural networks [Graves, 2012] and an earlier doctoral thesis [Gers, 2001]. A recent survey covers recurrent neural nets for language modeling [De Mulder et al., 2015]. Various…"
+              }
+            ]
+          },
+          {
+            "text": "Second-order methods are costly: Newton's method needs the Hessian, which scales quadratically with the number of parameters, and even the approximate saddle-free version is expensive compared with SGD.",
+            "sources": [
+              {
+                "paraId": "p16-2",
+                "section": "3.2 Training recurrent networks",
+                "page": 16,
+                "quote": "For some tasks, freely available software can be run on a single GPU and produce compelling results in hours [Karpathy, 2015]. Martens and Sutskever [2011] reported success training recurrent neural networks with a Hessian-free truncated Newton approach, and applied the…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The discussion proposes several directions. Because researchers mix and match techniques much like a genetic algorithm, automating the exploration of model space, for example with genetic algorithms or Markov chain Monte Carlo, could be promising. The authors also suggest testing new techniques first on classic feedforward networks with established benchmarks before using them in recurrent settings with less reliable evaluation.",
+            "sources": [
+              {
+                "paraId": "p31-2",
+                "section": "6 Discussion",
+                "page": 31,
+                "quote": "While LSTMs and BRNNs have set records in accuracy on many tasks in recent years, it is noteworthy that advances come from novel architectures rather than from fundamentally novel algorithms. Therefore, automating exploration of the space of possible models, for example via…"
+              },
+              {
+                "paraId": "p31-3",
+                "section": "6 Discussion",
+                "page": 31,
+                "quote": "This inference suggests two corollaries. First, as just stated, this body of research could benefit from automated procedures to explore the space of models. Second, as we build systems designed to perform more complex tasks, we would benefit from improved fitness functions.…"
+              }
+            ]
+          },
+          {
+            "text": "Finally, they expect that extending the language successes to longer texts would be fruitful, and that dialogue systems could be built like translation systems, encoding prompts and generating responses while keeping the whole conversation history as context.",
+            "sources": [
+              {
+                "paraId": "p31-4",
+                "section": "6 Discussion",
+                "page": 31,
+                "quote": "Lastly, the rapid success of recurrent neural networks on natural language tasks leads us to believe that extensions of this work to longer texts would be fruitful. Additionally, we imagine that dialogue systems could be built along similar principles to the architectures…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nX[Input x at t and h at t-1] --> G[Input node g tanh]\nX --> I[Input gate i sigmoid]\nX --> F[Forget gate f sigmoid]\nX --> O[Output gate o sigmoid]\nG --> M1[Multiply g by i]\nI --> M1\nM1 --> S[Internal state s at t]\nP[Previous state s at t-1] --> M2[Multiply by f]\nF --> M2\nM2 --> S\nS --> T[tanh of s]\nT --> M3[Multiply by o]\nO --> M3\nM3 --> H[Output h at t]",
+    "figures": [],
+    "difficulty": "intermediate",
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Feedforward networks and backpropagation",
+        "explainer": "A network passes inputs through layers of weighted sums and nonlinear functions. Backpropagation uses the chain rule to find how the loss changes with each weight, and gradient descent then nudges the weights to reduce it."
+      },
+      {
+        "name": "Gradients and the chain rule",
+        "explainer": "A gradient says how much the loss changes if you tweak a parameter. Multiplying many small numbers makes a gradient shrink toward zero, and multiplying many large numbers makes it blow up. That is the core of vanishing and exploding gradients."
+      },
+      {
+        "name": "Sigmoid, tanh and softmax",
+        "explainer": "Sigmoid squashes a number into the range 0 to 1, which suits gates. Tanh squashes into -1 to 1. Softmax turns a list of scores into probabilities that add up to one."
+      }
+    ],
+    "tags": [
+      "rnn",
+      "lstm",
+      "sequence-learning",
+      "survey",
+      "deep-learning"
+    ],
+    "askedInInterviews": true,
+    "buildThis": {
+      "idea": "Build a character-level text generator in PyTorch with a simple RNN and then an LSTM on a small text file, such as song lyrics. Compare their samples and training loss, and test how far back each can remember, for example a closing quote or bracket."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
