@@ -15,30 +15,638 @@
     "cs.CV"
   ],
   "topic": "ai-ml",
-  "license": "arXiv non-exclusive distribution (abstract: arXiv metadata, CC0)",
+  "license": "arXiv non-exclusive distribution",
   "pdfUrl": "https://arxiv.org/pdf/2111.06377",
   "pageUrl": "https://arxiv.org/abs/2111.06377",
   "bucket": "classic",
-  "trendScore": 0.5,
+  "trendScore": 0.0,
   "status": "published",
   "reviewed": false,
   "abstract": "This paper shows that masked autoencoders (MAE) are scalable self-supervised learners for computer vision. Our MAE approach is simple: we mask random patches of the input image and reconstruct the missing pixels. It is based on two core designs. First, we develop an asymmetric encoder-decoder architecture, with an encoder that operates only on the visible subset of patches (without mask tokens), along with a lightweight decoder that reconstructs the original image from the latent representation and mask tokens. Second, we find that masking a high proportion of the input image, e.g., 75%, yields a nontrivial and meaningful self-supervisory task. Coupling these two designs enables us to train large models efficiently and effectively: we accelerate training (by 3x or more) and improve accuracy. Our scalable approach allows for learning high-capacity models that generalize well: e.g., a vanilla ViT-Huge model achieves the best accuracy (87.8%) among methods that use only ImageNet-1K data. Transfer performance in downstream tasks outperforms supervised pre-training and shows promising scaling behavior.",
   "content": {
-    "kind": "abstract",
-    "hook": "Hide 75% of an image and learn by filling it in",
-    "whyItMatters": "MAE brought BERT-style pre-training to vision with a simple, scalable recipe.",
-    "slides": [],
-    "summary": [],
-    "diagram": "",
+    "kind": "story",
+    "hook": "Hide 75% of an image and the AI learns to see better",
+    "whyItMatters": "Shows vision models can learn from unlabeled images with simple, fast pre-training, as language models do with text.",
+    "heroStat": {
+      "value": "87.8%",
+      "label": "ImageNet-1K accuracy from a vanilla ViT-Huge using only ImageNet-1K data"
+    },
+    "slides": [
+      {
+        "title": "Problem",
+        "text": "Vision lags behind language in masked autoencoding. Images are redundant, so a missing patch is easy to guess from neighbours. Pixel decoders also output low-level content, and older convolutional networks struggled with mask tokens.",
+        "visual": {
+          "kind": "steps",
+          "items": [
+            "Images are spatially redundant",
+            "Pixels carry less meaning than words",
+            "Convolutions handle mask tokens awkwardly"
+          ]
+        }
+      },
+      {
+        "title": "Key idea",
+        "text": "Mask a very high share of random patches, e.g. 75%, and let the encoder see only the visible ones. A small decoder adds mask tokens and reconstructs the missing pixels.",
+        "visual": {
+          "kind": "stat",
+          "value": "75%",
+          "label": "of image patches masked out during pre-training"
+        }
+      },
+      {
+        "title": "How it works",
+        "text": "Split the image into patches, hide most at random, encode only visible ones, add mask tokens, then decode to pixels. Loss is mean squared error on masked patches. The decoder is dropped after pre-training.",
+        "visual": {
+          "kind": "mermaid",
+          "code": "flowchart LR\n A[Image patches] --> B[Random masking 75 percent]\n B --> C[Encoder on visible patches only]\n C --> D[Add mask tokens]\n D --> E[Lightweight decoder]\n E --> F[Reconstruct pixels]"
+        }
+      },
+      {
+        "title": "Results",
+        "text": "With ViT-L fine-tuning on ImageNet-1K, MAE reaches 85.9%. ViT-Huge at 448 size reaches 87.8% using only ImageNet-1K data. Skipping mask tokens in the encoder speeds up pre-training by 3× or more.",
+        "visual": {
+          "kind": "bars",
+          "unit": "ViT-L fine-tuning top-1 accuracy % on ImageNet-1K (higher is better)",
+          "data": [
+            {
+              "label": "Scratch, our impl.",
+              "value": 82.6,
+              "highlight": false
+            },
+            {
+              "label": "MoCo v3",
+              "value": 84.1,
+              "highlight": false
+            },
+            {
+              "label": "BEiT",
+              "value": 85.2,
+              "highlight": false
+            },
+            {
+              "label": "MAE",
+              "value": 85.9,
+              "highlight": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Impact today",
+        "text": "The paper reports MAE transfers better than supervised pre-training on COCO detection and ADE20K segmentation, and improves with model size. It hopes vision can follow NLP's self-supervised path, and warns the model may reflect data biases.",
+        "visual": {
+          "kind": "stat",
+          "value": "4.0 points",
+          "label": "higher box AP than supervised pre-training with ViT-L on COCO (53.3 vs 49.3)"
+        }
+      }
+    ],
+    "summary": [
+      {
+        "heading": "Background",
+        "paragraphs": [
+          {
+            "text": "Language models such as GPT and BERT are trained with self-supervised pretraining: you remove a portion of the data and teach the model to predict the removed content, with no human labels needed. This approach now lets NLP train models with over one hundred billion parameters. Vision has a similar need. The paper notes that models today can easily overfit one million images and begin to demand hundreds of millions of labeled images, which are often not publicly accessible.",
+            "sources": [
+              {
+                "paraId": "p1-2",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "Deep learning has witnessed an explosion of architectures of continuously growing capability and capacity [ 33 , 25 , 57 ]. Aided by the rapid gains in hardware, models today can easily overfit one million images [ 13 ] and begin to demand hundreds of millions of—often…"
+              },
+              {
+                "paraId": "p1-3",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "This appetite for data has been successfully addressed in natural language processing (NLP) by self-supervised pretraining. The solutions, based on autoregressive language modeling in GPT [ 47 , 48 , 4 ] and masked autoencoding in BERT [ 14 ], are conceptually simple: they…"
+              }
+            ]
+          },
+          {
+            "text": "An autoencoder has an encoder that maps an input to a latent representation (a compact internal description) and a decoder that maps it back to the input. A denoising autoencoder first corrupts the input and then learns to recover the original. A masked autoencoder uses masking as the corruption. Vision has lagged behind NLP here, and the authors give three reasons. First, convolutional networks work on regular grids, so adding mask tokens or positional embeddings is awkward. Vision Transformers (ViT) removed this obstacle. Second, language is information-dense, while images have heavy spatial redundancy: a missing patch can be recovered from its neighbours without much high-level understanding. Third, a vision decoder outputs pixels, which carry less meaning than the words a language decoder predicts, so decoder design plays a key role in the meaning of the learned representation.",
+            "sources": [
+              {
+                "paraId": "p3-2",
+                "section": "2. Related Work",
+                "page": 3,
+                "quote": "Autoencoding is a classical method for learning representations. It has an encoder that maps an input to a latent representation and a decoder that reconstructs the input. For example, PCA and k-means are autoencoders [ 29 ]. Denoising autoencoders (DAE) [ 58 ] are a class of…"
+              },
+              {
+                "paraId": "p1-5",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "in vision [ 59 , 46 ] preceded BERT. However, despite significant interest in this idea following the success of BERT, progress of autoencoding methods in vision lags behind NLP. We ask: what makes masked autoencoding different between vision and language ? We attempt to…"
+              },
+              {
+                "paraId": "p1-6",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "(i) Until recently, architectures were different. In vision, convolutional networks [ 34 ] were dominant over the last decade [ 33 ]. Convolutions typically operate on regular grids and it is not straightforward to integrate ‘indicators’ such as mask tokens [ 14 ] or…"
+              },
+              {
+                "paraId": "p1-7",
+                "section": "1. Introduction",
+                "page": 1,
+                "quote": "(ii) Information density is different between language and vision. Languages are human-generated signals that are highly semantic and information-dense. When training a model to predict only a few missing words per sentence, this task appears to induce sophisticated language…"
+              },
+              {
+                "paraId": "p2-2",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "derstanding of parts, objects, and scenes. To overcome this difference and encourage learning useful features, we show that a simple strategy works well in computer vision: masking a very high portion of random patches. This strategy largely reduces redundancy and creates a…"
+              },
+              {
+                "paraId": "p2-3",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "(iii) The autoencoder’s decoder , which maps the latent representation back to the input, plays a different role between reconstructing text and images. In vision, the decoder reconstructs pixels , hence its output is of a lower semantic level than common recognition tasks.…"
+              }
+            ]
+          },
+          {
+            "text": "Earlier masked image work includes Context Encoder, iGPT, and BEiT, which predicts discrete tokens. Contrastive learning, which compares two or more views of an image, depends strongly on data augmentation. Autoencoding goes in a conceptually different direction.",
+            "sources": [
+              {
+                "paraId": "p3-3",
+                "section": "2. Related Work",
+                "page": 3,
+                "quote": "Masked image encoding methods learn representations from images corrupted by masking. The pioneering work of [ 59 ] presents masking as a noise type in DAE. Context Encoder [ 46 ] inpaints large missing regions using convolutional networks. Motivated by the success in NLP,…"
+              },
+              {
+                "paraId": "p3-4",
+                "section": "2. Related Work",
+                "page": 3,
+                "quote": "Self-supervised learning approaches have seen significant interest in computer vision, often focusing on different pretext tasks for pre-training [ 15 , 61 , 42 , 70 , 45 , 17 ]. Recently, contrastive learning [ 3 , 22 ] has been popular, e.g ., [ 62 , 43 , 23 , 7 ], which…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Method",
+        "paragraphs": [
+          {
+            "text": "The masked autoencoder (MAE) divides an image into regular non-overlapping patches, as ViT does. It samples a subset of patches at random, without replacement and with a uniform distribution, and removes the rest. A high masking ratio, such as 75%, removes redundancy, so the task cannot be solved by simply extending visible neighbours. Uniform sampling also avoids a center bias, where more masked patches sit near the image center.",
+            "sources": [
+              {
+                "paraId": "p3-6",
+                "section": "3. Approach",
+                "page": 3,
+                "quote": "Masking. Following ViT [ 16 ], we divide an image into regular non-overlapping patches. Then we sample a subset of patches and mask ( i.e ., remove) the remaining ones. Our sampling strategy is straightforward: we sample random patches without replacement, following a uniform…"
+              },
+              {
+                "paraId": "p3-7",
+                "section": "3. Approach",
+                "page": 3,
+                "quote": "Random sampling with a high masking ratio ( i.e ., the ratio of removed patches) largely eliminates redundancy, thus creating a task that cannot be easily solved by extrapolation from visible neighboring patches (see Figures 2 – 4 ). The uniform distribution prevents a…"
+              }
+            ]
+          },
+          {
+            "text": "The encoder is a ViT applied only to the visible patches. Each patch is embedded by a linear projection with a positional embedding added, then passed through Transformer blocks. No mask tokens enter the encoder. With only about 25% of patches visible, the encoder needs just a fraction of the compute and memory, which makes very large encoders practical.",
+            "sources": [
+              {
+                "paraId": "p3-8",
+                "section": "3. Approach",
+                "page": 3,
+                "quote": "MAE encoder. Our encoder is a ViT [ 16 ] but applied only on visible, unmasked patches . Just as in a standard ViT, our encoder embeds patches by a linear projection with added positional embeddings, and then processes the resulting set via a series of Transformer blocks.…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "lightweight and reconstructs the input from the latent representation along with mask tokens (Figure 1 ). Shifting the mask tokens to the small decoder in our asymmetric encoder-decoder results in a large reduction in computation. Under this design, a very high masking ratio…"
+              }
+            ]
+          },
+          {
+            "text": "The decoder receives the full set of tokens: the encoded visible patches plus mask tokens. A mask token is a shared, learned vector that says a patch is missing and must be predicted. Positional embeddings are added to all tokens, otherwise mask tokens would not know where they belong. The decoder is used only in pre-training, so it can be small and designed independently. The default decoder uses under 10% of the computation per token of the encoder. After pre-training, the decoder is discarded and the encoder is applied to full, uncorrupted images.",
+            "sources": [
+              {
+                "paraId": "p3-9",
+                "section": "3. Approach",
+                "page": 3,
+                "quote": "MAE decoder. The input to the MAE decoder is the full set of tokens consisting of (i) encoded visible patches, and (ii) mask tokens. See Figure 1 . Each mask token [ 14 ] is a shared, learned vector that indicates the presence of a miss-"
+              },
+              {
+                "paraId": "p4-1",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "ing patch to be predicted. We add positional embeddings to all tokens in this full set; without this, mask tokens would have no information about their location in the image. The decoder has another series of Transformer blocks."
+              },
+              {
+                "paraId": "p4-2",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "The MAE decoder is only used during pre-training to perform the image reconstruction task (only the encoder is used to produce image representations for recognition). Therefore, the decoder architecture can be flexibly designed in a manner that is independent of the encoder…"
+              },
+              {
+                "paraId": "t1",
+                "section": "Tables, captions and short text (page 1)",
+                "page": 1,
+                "quote": "Masked Autoencoders Are Scalable Vision Learners | Kaiming He ∗ , † Xinlei Chen ∗ Saining Xie Yanghao Li Piotr Doll ́ar Ross Girshick | ∗ equal technical contribution † project lead | Facebook AI Research (FAIR) | encoder | .... | .... | decoder | input target | Figure 1. Our…"
+              }
+            ]
+          },
+          {
+            "text": "The implementation needs no sparse operations. The model generates a token for every patch, randomly shuffles the list, and drops the last portion according to the masking ratio. After encoding, mask tokens are appended and the list is unshuffled so every token lines up with its target. The shuffling overhead is negligible.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "Simple implementation. Our MAE pre-training can be implemented efficiently, and importantly, does not require any specialized sparse operations. First we generate a token for every input patch (by linear projection with an added positional embedding). Next we randomly shuffle…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Key equations in plain words",
+        "paragraphs": [
+          {
+            "text": "The text gives the main formulas in words rather than as numbered equations. The first is the loss. The decoder's last layer is a linear projection whose number of outputs equals the number of pixel values in a patch, and the output is reshaped into an image. The loss is the mean squared error (MSE), the average of squared differences between predicted and true pixel values. It is computed only on masked patches, similar to BERT. In plain words, the model is graded only on the parts it could not see. Computing the loss on all pixels gave a slight accuracy decrease of about 0.5%.",
+            "sources": [
+              {
+                "paraId": "p4-3",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "Reconstruction target. Our MAE reconstructs the input by predicting the pixel values for each masked patch. Each element in the decoder’s output is a vector of pixel values representing a patch. The last layer of the decoder is a linear projection whose number of output…"
+              },
+              {
+                "paraId": "p4-6",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "1 Computing the loss only on masked patches differs from traditional denoising autoencoders [ 58 ] that compute the loss on all pixels. This choice is purely result-driven: computing the loss on all pixels leads to a slight decrease in accuracy ( e.g ., ∼ 0.5%)."
+              }
+            ]
+          },
+          {
+            "text": "The second is the normalized target. For each masked patch, compute the mean and standard deviation of all its pixels and use them to normalize that patch. The model then predicts these normalized values. In plain words, each patch is rescaled so the target is about local pattern rather than overall brightness, and the paper says this enhances contrast locally and improves representation quality.",
+            "sources": [
+              {
+                "paraId": "p4-4",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "We also study a variant whose reconstruction target is the normalized pixel values of each masked patch. Specifically, we compute the mean and standard deviation of all pixels in a patch and use them to normalize this patch. Using normalized pixels as the reconstruction…"
+              },
+              {
+                "paraId": "p6-1",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "Reconstruction target. We compare different reconstruction targets in Table 1d . Our results thus far are based on pixels without (per-patch) normalization. Using pixels with normalization improves accuracy. This per-patch normalization enhances the contrast locally. In…"
+              }
+            ]
+          },
+          {
+            "text": "The third is the sampling rule. Shuffling tokens and keeping the first portion is equivalent to sampling patches without replacement. With a masking ratio of 75%, the encoder sees the remaining 25% of patches.",
+            "sources": [
+              {
+                "paraId": "p4-5",
+                "section": "3. Approach",
+                "page": 4,
+                "quote": "Simple implementation. Our MAE pre-training can be implemented efficiently, and importantly, does not require any specialized sparse operations. First we generate a token for every input patch (by linear projection with an added positional embedding). Next we randomly shuffle…"
+              },
+              {
+                "paraId": "p2-5",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "lightweight and reconstructs the input from the latent representation along with mask tokens (Figure 1 ). Shifting the mask tokens to the small decoder in our asymmetric encoder-decoder results in a large reduction in computation. Under this design, a very high masking ratio…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Experiments",
+        "paragraphs": [
+          {
+            "text": "Pre-training uses the ImageNet-1K training set. Representations are then evaluated by end-to-end fine-tuning or by linear probing, where only a linear classifier is trained on frozen features. The paper reports top-1 validation accuracy of a single 224 × 224 crop. Ablations use ViT-L/16. Trained from scratch with a strong recipe, ViT-L reaches 82.5%. Fine-tuned from the baseline MAE, it reaches 84.9%, using 50 fine-tuning epochs versus 200 from scratch.",
+            "sources": [
+              {
+                "paraId": "p4-7",
+                "section": "4. ImageNet Experiments",
+                "page": 4,
+                "quote": "We do self-supervised pre-training on the ImageNet-1K (IN1K) [ 13 ] training set. Then we do supervised training to evaluate the representations with (i) end-to-end fine-tuning or (ii) linear probing. We report top-1 validation accuracy of a single 224 × 224 crop. Details are…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. ImageNet Experiments",
+                "page": 4,
+                "quote": "Baseline: ViT-Large. We use ViT-Large (ViT-L/16) [ 16 ] as the backbone in our ablation study. ViT-L is very big (an order of magnitude bigger than ResNet-50 [ 25 ]) and tends to overfit. The following is a comparison between ViT-L trained from scratch vs . fine-tuned from…"
+              },
+              {
+                "paraId": "p4-9",
+                "section": "4. ImageNet Experiments",
+                "page": 4,
+                "quote": "We note that it is nontrivial to train supervised ViT-L from scratch and a good recipe with strong regularization is needed (82.5%, see Appendix A.2 ). Even so, our MAE pretraining contributes a big improvement. Here fine-tuning is only for 50 epochs ( vs . 200 from scratch),…"
+              }
+            ]
+          },
+          {
+            "text": "On masking ratio, 75% is good for both linear probing and fine-tuning. BERT typically uses 15%, and related vision work uses 20% to 50%. Linear probing improves steadily up to the sweet spot, a gap of up to about 20% (54.6% vs. 73.5%). Fine-tuning is less sensitive, and 40–80% all work well.",
+            "sources": [
+              {
+                "paraId": "p4-10",
+                "section": "4.1. Main Properties",
+                "page": 4,
+                "quote": "Masking ratio. Figure 5 shows the influence of the masking ratio. The optimal ratios are surprisingly high. The ratio of 75% is good for both linear probing and fine-tuning. This behavior is in contrast with BERT [ 14 ], whose typical masking ratio is 15%. Our masking ratios…"
+              },
+              {
+                "paraId": "p5-5",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "curacy increases steadily with the masking ratio until the sweet point: the accuracy gap is up to ∼ 20% (54.6% vs . 73.5%). For fine-tuning, the results are less sensitive to the ratios, and a wide range of masking ratios (40–80%) work well. All fine-tuning results in Figure…"
+              }
+            ]
+          },
+          {
+            "text": "A deeper decoder helps linear probing by up to 8% but matters less for fine-tuning, where a one-block decoder still gets 84.8%. The default decoder has 8 blocks and width 512, and only 9% of the FLOPs per token of ViT-L. Giving the encoder mask tokens lowers linear probing accuracy by 14% and raises training FLOPs by 3.3×. Skipping them gives a 2.8× wall-clock speedup for ViT-L, and 3.5–4.1× with a smaller decoder or ViT-H, measured on 128 TPU-v3 cores.",
+            "sources": [
+              {
+                "paraId": "p5-6",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "Table 1a varies the decoder depth (number of Transformer blocks). A sufficiently deep decoder is important for linear probing. This can be explained by the gap between a pixel reconstruction task and a recognition task: the last several layers in an autoencoder are more…"
+              },
+              {
+                "paraId": "p5-7",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "Interestingly, our MAE with a single -block decoder can perform strongly with fine-tuning (84.8%). Note that a single Transformer block is the minimal requirement to propagate information from visible tokens to mask tokens. Such a small decoder can further speed up training."
+              },
+              {
+                "paraId": "p5-9",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "Overall, our default MAE decoder is lightweight. It has 8 blocks and a width of 512-d ( gray in Table 1 ). It only has 9% FLOPs per token vs . ViT-L (24 blocks, 1024-d). As such, while the decoder processes all tokens, it is still a small fraction of the overall compute."
+              },
+              {
+                "paraId": "p5-13",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "If the encoder uses mask tokens, it performs worse : its accuracy drops by 14% in linear probing. In this case, there is a gap between pre-training and deploying: this encoder has a large portion of mask tokens in its input in pretraining, which does not exist in uncorrupted…"
+              },
+              {
+                "paraId": "p5-14",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "Moreover, by skipping the mask token in the encoder, we greatly reduce training computation. In Table 1c , we reduce the overall training FLOPs by 3.3 × . This leads to a 2.8 × wall-clock speedup in our implementation (see Table 2 ). The wall-clock speedup is even bigger…"
+              },
+              {
+                "paraId": "p5-10",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "encoder dec. depth ft acc hours speedup ViT-L, w/ [M] 8 84.2 42.4 - ViT-L 8 84.9 15.4 2.8 × ViT-L 1 84.8 11.6 3.7 × ViT-H, w/ [M] 8 - 119.6 † - ViT-H 8 85.8 34.5 3.5 × ViT-H 1 85.9 29.3 4.1 ×"
+              },
+              {
+                "paraId": "p5-11",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "Table 2. Wall-clock time of our MAE training (800 epochs), benchmarked in 128 TPU-v3 cores with TensorFlow. The speedup is relative to the entry whose encoder has mask tokens ( gray ). The decoder width is 512, and the mask ratio is 75%. † : This entry is estimated by…"
+              }
+            ]
+          },
+          {
+            "text": "Predicting normalized pixels gives 85.4% fine-tuning versus 84.9% for unnormalized pixels. Predicting dVAE tokens gives 85.3% but lowers linear probing, and the tokenizer needs an extra pre-training stage on 250M images. MAE works with cropping-only augmentation and decently with none, unlike BYOL and SimCLR, which lose 13% and 28% with cropping-only. Random masking at 75% beats block-wise and grid-wise masking.",
+            "sources": [
+              {
+                "paraId": "p5-1",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "case ft lin pixel (w/o norm) 84.9 73.5 pixel (w/ norm) 85.4 73.9 PCA 84.6 72.3 dVAE token 85.3 71.6"
+              },
+              {
+                "paraId": "p6-2",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "We also compare an MAE variant that predicts tokens , the target used in BEiT [ 2 ]. Specifically for this variant, we use the DALLE pre-trained dVAE [ 50 ] as the tokenizer, following [ 2 ]. Here the MAE decoder predicts the token indices using cross-entropy loss. This…"
+              },
+              {
+                "paraId": "p6-3",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "Our pixel -based MAE is much simpler than tokenization. The dVAE tokenizer requires one more pre-training stage, which may depend on extra data (250M images [ 50 ]). The dVAE encoder is a large convolutional network (40% FLOPs of ViT-L) and adds nontrivial overhead. Using…"
+              },
+              {
+                "paraId": "p6-4",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "Our MAE works well using cropping-only augmentation, either fixed-size or random-size (both having random horizontal flipping). Adding color jittering degrades the results and so we do not use it in other experiments."
+              },
+              {
+                "paraId": "p6-5",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "Surprisingly, our MAE behaves decently even if using no data augmentation (only center-crop, no flipping). This property is dramatically different from contrastive learning and related methods [ 62 , 23 , 7 , 21 ], which heavily rely on data augmentation. It was observed [ 21…"
+              },
+              {
+                "paraId": "p6-6",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "and 28% respectively for BYOL [ 21 ] and SimCLR [ 7 ]. In addition, there is no evidence that contrastive learning can work without augmentation: the two views of an image are the same and can easily satisfy a trivial solution."
+              },
+              {
+                "paraId": "p6-10",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "Simple random sampling works the best for our MAE. It allows for a higher masking ratio, which provides a greater speedup benefit while also enjoying good accuracy."
+              },
+              {
+                "paraId": "p5-3",
+                "section": "4.1. Main Properties",
+                "page": 5,
+                "quote": "case ratio ft lin random 75 84.9 73.5 block 50 83.9 72.3 block 75 82.8 63.9 grid 75 84.0 66.0"
+              }
+            ]
+          },
+          {
+            "text": "Longer training helps. From 800 to 1600 epochs, ViT-L fine-tuning rises from 84.9% to 85.1% and linear probing from 73.5% to 75.1%, with no saturation yet. In Table 3, MAE gets 83.6% (ViT-B), 85.9% (ViT-L), 86.9% (ViT-H) and 87.8% (ViT-H at 448), versus a previous best of 87.1% for IN1K-only methods. Training ViT-L takes 31 hours for MAE (1600 epochs) versus 36 hours for MoCo v3 (300 epochs).",
+            "sources": [
+              {
+                "paraId": "p6-11",
+                "section": "4.1. Main Properties",
+                "page": 6,
+                "quote": "Training schedule. Our ablations thus far are based on 800-epoch pre-training. Figure 7 shows the influence of the training schedule length. The accuracy improves steadily with longer training. Indeed, we have not observed saturation of linear probing accuracy even at 1600…"
+              },
+              {
+                "paraId": "t6",
+                "section": "Tables, captions and short text (page 6)",
+                "page": 6,
+                "quote": "block 50% grid 75% random 75% | Figure 6. Mask sampling strategies determine the pretext task difficulty, influencing reconstruction quality and representations (Table 1f ). Here each output is from an MAE trained with the specified masking strategy. Left: random sampling…"
+              },
+              {
+                "paraId": "p7-1",
+                "section": "4.1. Main Properties",
+                "page": 7,
+                "quote": "method pre-train data ViT-B ViT-L ViT-H ViT-H 448 scratch, our impl. - 82.3 82.6 83.1 - DINO [ 5 ] IN1K 82.8 - - - MoCo v3 [ 9 ] IN1K 83.2 84.1 - - BEiT [ 2 ] IN1K+DALLE 83.2 85.2 - - MAE IN1K 83.6 85.9 86.9 87.8"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4.2. Comparisons with Previous Results",
+                "page": 7,
+                "quote": "Our MAE can scale up easily and has shown steady improvement from bigger models. We obtain 86.9% accuracy using ViT-H (224 size). By fine-tuning with a 448 size, we achieve 87.8 % accuracy, using only IN1K data . The previous best accuracy, among all methods using only IN1K…"
+              },
+              {
+                "paraId": "p7-8",
+                "section": "4.2. Comparisons with Previous Results",
+                "page": 7,
+                "quote": "The MAE models in Table 3 are pre-trained for 1600 epochs for better accuracy (Figure 7 ). Even so, our total pre-training time is less than the other methods when trained on the same hardware. For example, training ViT-L on 128 TPU-v3 cores, our MAE’s training time is 31…"
+              }
+            ]
+          },
+          {
+            "text": "Fine-tuning just one Transformer block lifts ViT-L from 73.5% to 81.0%. On COCO, MAE beats supervised pre-training by 2.4 points with ViT-B (50.3 vs. 47.9) and 4.0 points with ViT-L (53.3 vs. 49.3). On ADE20K, it is 3.7 points better for ViT-L. Differences between tokens and normalized pixels are statistically insignificant.",
+            "sources": [
+              {
+                "paraId": "p7-12",
+                "section": "4.3. Partial Fine-tuning",
+                "page": 7,
+                "quote": "Figure 9 shows the results. Notably, fine-tuning only one Transformer block boosts the accuracy significantly from 73.5% to 81.0%. Moreover, if we fine-tune only “half” of the last block ( i.e ., its MLP sub-block), we can get 79.1%, much better than linear probing. This…"
+              },
+              {
+                "paraId": "p8-5",
+                "section": "5. Transfer Learning Experiments",
+                "page": 8,
+                "quote": "Compared to supervised pre-training, our MAE performs better under all configurations (Table 4 ). With the smaller ViT-B, our MAE is 2.4 points higher than supervised pretraining (50.3 vs . 47.9, AP box ). More significantly, with the larger ViT-L, our MAE pre-training…"
+              },
+              {
+                "paraId": "p8-7",
+                "section": "5. Transfer Learning Experiments",
+                "page": 8,
+                "quote": "Semantic segmentation. We experiment on ADE20K [ 72 ] using UperNet [ 63 ] (see A.4 ). Table 5 shows that our pretraining significantly improves results over supervised pretraining, e.g ., by 3.7 points for ViT-L. Our pixel-based MAE also outperforms the token-based BEiT.…"
+              },
+              {
+                "paraId": "p8-15",
+                "section": "5. Transfer Learning Experiments",
+                "page": 8,
+                "quote": "Table 7. Pixels vs . tokens as the MAE reconstruction target. △ is the difference between using dVAE tokens and using normalized pixels. The difference is statistically insignificant."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Limitations",
+        "paragraphs": [
+          {
+            "text": "The paper notes several caveats. MAE features are less linearly separable, and MoCo v3 has higher linear probing accuracy. Because no loss is computed on visible patches, the model output there looks qualitatively worse. Images are merely recorded light without a semantic breakdown into word-like units, random patches likely do not form a semantic segment, and pixels are not semantic entities. The headline results use a vanilla ViT, and the ablations use ViT-L.",
+            "sources": [
+              {
+                "paraId": "p7-13",
+                "section": "4.3. Partial Fine-tuning",
+                "page": 7,
+                "quote": "In Figure 9 we also compare with MoCo v3 [ 9 ], a contrastive method with ViT-L results available. MoCo v3 has higher linear probing accuracy; however, all of its partial fine-tuning results are worse than MAE. The gap is 2.6% when tuning 4 blocks. While the MAE…"
+              },
+              {
+                "paraId": "p2-1",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "(middle), and the ground-truth (right). The masking ratio is 80%, leaving only 39 out of 196 patches. More examples are in the appendix. † As no loss is computed on visible patches, the model output on visible patches is qualitatively worse. One can simply overlay the output…"
+              },
+              {
+                "paraId": "p8-17",
+                "section": "6. Discussion and Conclusion",
+                "page": 8,
+                "quote": "On the other hand, we note that images and languages are signals of a different nature and this difference must be addressed carefully. Images are merely recorded light without a semantic decomposition into the visual analogue of words. Instead of attempting to remove…"
+              },
+              {
+                "paraId": "p7-5",
+                "section": "4.2. Comparisons with Previous Results",
+                "page": 7,
+                "quote": "Our MAE can scale up easily and has shown steady improvement from bigger models. We obtain 86.9% accuracy using ViT-H (224 size). By fine-tuning with a 448 size, we achieve 87.8 % accuracy, using only IN1K data . The previous best accuracy, among all methods using only IN1K…"
+              },
+              {
+                "paraId": "p4-8",
+                "section": "4. ImageNet Experiments",
+                "page": 4,
+                "quote": "Baseline: ViT-Large. We use ViT-Large (ViT-L/16) [ 16 ] as the backbone in our ablation study. ViT-L is very big (an order of magnitude bigger than ResNet-50 [ 25 ]) and tends to overfit. The following is a comparison between ViT-L trained from scratch vs . fine-tuned from…"
+              }
+            ]
+          },
+          {
+            "text": "The broader impacts note says the method predicts content from learned statistics of the training data, so it will reflect biases in that data, including ones with negative societal impacts. The model may also generate inexistent content.",
+            "sources": [
+              {
+                "paraId": "p9-1",
+                "section": "6. Discussion and Conclusion",
+                "page": 9,
+                "quote": "Broader impacts. The proposed method predicts content based on learned statistics of the training dataset and as such will reflect biases in those data, including ones with negative societal impacts. The model may generate inexistent content. These issues warrant further…"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "heading": "Follow-up work",
+        "paragraphs": [
+          {
+            "text": "The paper points to several next steps. It expects advanced networks to perform better than the vanilla ViT it used. It hopes the scaling behavior will let vision explore a trajectory like NLP's, and that the view of rich hidden representations will inspire future work. It also says the bias and content issues deserve more research before others build image generation on top of it.",
+            "sources": [
+              {
+                "paraId": "p7-5",
+                "section": "4.2. Comparisons with Previous Results",
+                "page": 7,
+                "quote": "Our MAE can scale up easily and has shown steady improvement from bigger models. We obtain 86.9% accuracy using ViT-H (224 size). By fine-tuning with a 448 size, we achieve 87.8 % accuracy, using only IN1K data . The previous best accuracy, among all methods using only IN1K…"
+              },
+              {
+                "paraId": "p2-6",
+                "section": "1. Introduction",
+                "page": 2,
+                "quote": "Our MAE learns very high-capacity models that generalize well. With MAE pre-training, we can train datahungry models like ViT-Large/-Huge [ 16 ] on ImageNet-1K with improved generalization performance. With a vanilla ViT-Huge model, we achieve 87.8% accuracy when finetuned on…"
+              },
+              {
+                "paraId": "p8-16",
+                "section": "6. Discussion and Conclusion",
+                "page": 8,
+                "quote": "Simple algorithms that scale well are the core of deep learning. In NLP, simple self-supervised learning methods ( e.g ., [ 47 , 14 , 48 , 4 ]) enable benefits from exponentially scaling models. In computer vision, practical pre-training paradigms are dominantly supervised (…"
+              },
+              {
+                "paraId": "p8-17",
+                "section": "6. Discussion and Conclusion",
+                "page": 8,
+                "quote": "On the other hand, we note that images and languages are signals of a different nature and this difference must be addressed carefully. Images are merely recorded light without a semantic decomposition into the visual analogue of words. Instead of attempting to remove…"
+              },
+              {
+                "paraId": "p9-1",
+                "section": "6. Discussion and Conclusion",
+                "page": 9,
+                "quote": "Broader impacts. The proposed method predicts content based on learned statistics of the training dataset and as such will reflect biases in those data, including ones with negative societal impacts. The model may generate inexistent content. These issues warrant further…"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "diagram": "flowchart TD\nA[Input image] --> B[Split into patches]\nB --> C[Random masking 75 percent]\nC --> D[Visible patches 25 percent]\nC --> E[Masked patches held out as targets]\nD --> F[ViT encoder with positional embeddings]\nF --> G[Encoded visible tokens]\nG --> H[Add shared mask tokens and positional embeddings]\nH --> I[Lightweight decoder]\nI --> J[Predicted pixels per patch]\nJ --> K[MSE loss on masked patches only]\nE --> K\nF --> L[After pre-training keep encoder only]",
     "figures": [],
     "difficulty": "intermediate",
-    "readTimeMin": 1,
-    "prerequisites": [],
+    "readTimeMin": 6,
+    "prerequisites": [
+      {
+        "name": "Vision Transformer (ViT)",
+        "explainer": "A ViT cuts an image into fixed-size patches, turns each into a vector, adds position information, and processes the sequence with Transformer blocks, much like words in a sentence."
+      },
+      {
+        "name": "Autoencoders and self-supervised learning",
+        "explainer": "An autoencoder compresses an input into a latent representation with an encoder and rebuilds it with a decoder. Self-supervised learning creates its own training task from unlabeled data, such as predicting hidden parts."
+      },
+      {
+        "name": "Fine-tuning vs linear probing",
+        "explainer": "Fine-tuning updates the whole pre-trained network on a labeled task. Linear probing freezes the network and trains only a simple linear classifier on top, testing how good the features already are."
+      }
+    ],
     "tags": [
-      "computer vision"
+      "self-supervised-learning",
+      "computer-vision",
+      "vision-transformer",
+      "masked-autoencoder"
     ],
     "askedInInterviews": false,
-    "version": 0,
-    "model": "hook hand-written; abstract from arXiv; story not generated yet"
+    "buildThis": {
+      "idea": "Build a tiny MAE in PyTorch on CIFAR-10 with a small ViT encoder and a lighter decoder. Mask 75% of patches, train on unlabeled images, and plot reconstructions. Then compare a classifier fine-tuned from your encoder against one trained from scratch on few labels."
+    },
+    "version": 1,
+    "model": "claude-sonnet-5-5 · prompt v2"
   }
 }
